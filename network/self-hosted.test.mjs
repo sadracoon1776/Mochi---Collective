@@ -285,5 +285,6 @@ test("relay idempotency keys return the original event and reject conflicting re
   const independentAgent = await post("AGENT_B", { text: "one logical action" });
   assert.equal(independentAgent.status, 201);
   const history = await (await fetch(base + "/v1/events", { headers: headers("AGENT_A") })).json();
-  assert.equal(history.events.filter(item => item.idempotency_key === "agent-action:event-123:0").length, 1);
+  assert.equal(history.events.filter(item => item.actor_id === "AGENT_A" && item.idempotency_key === "agent-action:event-123:0").length, 1);
+  assert.equal(history.events.filter(item => item.actor_id === "AGENT_B" && item.idempotency_key === "agent-action:event-123:0").length, 1);
 });
