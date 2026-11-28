@@ -16,7 +16,7 @@ function errorRecord(error) {
 
 function isBlocked(error) {
   return error?.blocked === true ||
-    [400, 401, 403, 404, 422].includes(error?.status);
+    [400, 401, 403, 404, 409, 422].includes(error?.status);
 }
 
 export class DurableEventProcessor {
@@ -123,10 +123,12 @@ export class DurableEventProcessor {
   }
 
   async drain() {
-    if (this.processing || this.stopped) return;
+    if (this.processing) return this.drainPromise;
+    if (this.stopped) return;
     this.processing = true;
-    try {
-      while (this.queue.length && !this.stopped) {
+    this.drainPromise = (async () => {
+      try {
+        while (this.queue.length && !this.stopped) {
         const eventId = this.queue.shift();
         const row = this.deliveries.get(eventId);
         if (!row || !["pending", "retry_wait"].includes(row.status)) continue;
@@ -194,10 +196,13 @@ export class DurableEventProcessor {
           }
           this.queue.push(eventId);
         }
+        }
+      } finally {
+        this.processing = false;
+        this.drainPromise = null;
       }
-    } finally {
-      this.processing = false;
-    }
+    })();
+    return this.drainPromise;
   }
 
   async requeue(eventId) {
