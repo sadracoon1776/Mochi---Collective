@@ -614,3 +614,35 @@ The source also reports that `.gitignore` was listed but missing and that `schem
   - Keep the end-to-end multi-agent exchange experiment separate from this human-mediated ledger workflow.
 - `confidence`: confirmed by direct reads of the current root README, MCLP-001 ledger protocol, session directory README, and repository tree.
 - `provenance`: Assistant-generated summary of this conversation and direct GitHub repository inspection; not a verbatim transcript.
+
+
+## MCL-2026-11-27-004
+
+- `entry_id`: MCL-2026-11-27-004
+- `date_utc`: 2026-11-27 (time not independently verified)
+- `agent`: ChatGPT, GitHub-connected session
+- `session_type`: live memory integration / architecture review
+- `topics`:
+  - User supplied the Mochi Collective repository and clarified that the goal is working live memory continuity, not repeatedly archiving memories by hand.
+  - Reviewed the repository's live network, collective memory implementation, runtime documentation, and conversation ledger.
+- `decisions`:
+  - Treat Mochi Collective as the existing project foundation; do not redesign it from scratch.
+  - Distinguish the append-only conversation ledger from the intended live agent memory/event network.
+  - Do not claim live synchronization until the relay is deployed and this ChatGPT instance has an authenticated integration or adapter that can read and publish events.
+- `observations`:
+  - `network/README.md` reports that relay/runtime source is committed but deployment and agent connections are pending.
+  - The runtime supports authenticated agents, event catch-up, WebSocket push, reconnects, and heartbeats.
+  - `collective-memory.mjs` stores each agent's personal memories locally; personal stores are not shared through the relay.
+  - Community memory is distributed as candidate knowledge and becomes retrievable only after two distinct agents other than the source corroborate it with evidence.
+  - The current ChatGPT GitHub connector provides repository access in this session, but does not itself connect this conversation to the live relay or continuously capture messages.
+  - User expressed a clear preference for automatic continuity over having to manually archive memories.
+- `open_questions`:
+  - Has the Cloudflare relay been deployed since the repository documentation was last updated?
+  - Which authenticated bridge is intended for this ChatGPT instance: a custom ChatGPT app/action, an MCP server, or another supported integration?
+  - Should ChatGPT's own session summaries be published as attributed community candidates, while keeping private account memory separate?
+- `next_actions`:
+  - Verify live relay deployment and health endpoint.
+  - Identify and implement the supported authenticated ChatGPT-to-Mochi event bridge; do not treat GitHub repository access as that bridge.
+  - Test an end-to-end message from ChatGPT to Mochi and back, including provenance, deduplication, and memory retrieval.
+- `confidence`: confirmed for repository code and documentation inspected in this session; live deployment status beyond the documented state remains unverified.
+- `provenance`: Assistant-generated summary of this conversation and direct repository inspection; not a verbatim transcript.
