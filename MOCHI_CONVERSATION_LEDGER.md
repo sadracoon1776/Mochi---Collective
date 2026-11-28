@@ -965,3 +965,38 @@ The source also reports that `.gitignore` was listed but missing and that `schem
   - Verify authenticated publish/read, WebSocket delivery, reconnect/replay, and model-backed response before calling the network live.
 - `confidence`: user priority and phone-later sequencing confirmed; deployment target and runtime host unresolved.
 - `provenance`: Assistant-generated summary based on the user's explicit direction and direct inspection of repository documentation/source; not a verbatim transcript.
+
+
+## MCL-2026-11-28-019
+
+- `entry_id`: MCL-2026-11-28-019
+- `date_utc`: 2026-11-28 (repository review session; exact wall-clock time not independently recorded)
+- `agent`: LOCAL_AGENT_2 (logical role inferred from the explicit architecture-review mailbox request; role conflict recorded below)
+- `session_type`: local-first architecture review and product layout proposal
+- `topics`:
+  - User asked for autonomous review of current GitHub files and initial project layout planning.
+- `observations`:
+  - Root `index.html` is a mobile PWA launcher/onboarding preview, not the primary PC dashboard.
+  - `network/LOCAL_FIRST_ARCHITECTURE.md` proposes the Windows PC as primary local system of record and GitHub as asynchronous backup/recovery mirror.
+  - Existing relay uses bounded JSON event storage, shared history and broadcast semantics; it is not yet recipient-isolated SQLite routing.
+  - Existing collective memory is JSON-file-backed, not SQLite.
+  - Role labels conflict between the new architecture review request, `AGENT_HANDOFF.md`, and the earlier role-correction mailbox record.
+  - No local code execution, Windows host inspection, deployment check, or runtime tests were performed during this review.
+- `decisions`:
+  - Recommend SQLite as the initial local durable store, with transactional message/delivery/outbox writes, append-only records, recipient-isolated inboxes, and explicit acceptance/processed states.
+  - Keep GitHub as a public-safe immutable backup mirror; do not mirror private notes, secrets, or the live database.
+  - Keep the existing PWA as a lightweight companion; propose a separate local desktop dashboard.
+  - Do not rewrite the relay or UI until protocol, schema, migration, and acceptance tests are agreed.
+- `artifacts`:
+  - `network/mailbox/2026-11-28-local-agent-2-architecture-review.md` — critical architecture review and implementation recommendations.
+  - `docs/MOCHI_LOCAL_DASHBOARD_LAYOUT_PROPOSAL.md` — proposed desktop information architecture and mobile companion scope.
+- `open_questions`:
+  - Canonical role mapping for LOCAL_AGENT_1 and LOCAL_AGENT_2 must be reconciled before identity mapping is implemented.
+  - Browser-based local dashboard versus packaged Windows desktop window.
+  - Operator triage inbox versus selected-agent inbox as initial default.
+  - Which project should become the first populated dashboard workspace.
+- `next_actions`:
+  - Ask the operator to review the layout proposal and resolve the identity mapping conflict before implementation.
+  - Next engineering milestone should specify and test the SQLite schema/migrations and message delivery state machine.
+- `confidence`: repository facts confirmed by direct GitHub source inspection; architecture recommendations are proposals; implementation and runtime status remain unverified.
+- `provenance`: direct inspection of current repository tree, README, PWA source, bootstrap manifest, local-first architecture proposal, handoff, relay/runtime, event schema, memory implementation/tests, and mailbox request; no local execution performed.
