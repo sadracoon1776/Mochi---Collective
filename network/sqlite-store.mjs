@@ -205,6 +205,18 @@ export function openMochiStore({ dbPath = './state/mochi.sqlite', migrationPath 
     });
   }
 
+  function getDeliveryMessage({ deliveryId, recipientId, adapterId }) {
+    requiredString(deliveryId, 'deliveryId'); requiredString(recipientId, 'recipientId'); requiredString(adapterId, 'adapterId');
+    const row = db.prepare(`SELECT d.*,m.thread_id,m.sender_principal_id,m.recipient_principal_id,m.message_type,
+      m.schema_version,m.content_json,m.content_sha256,m.privacy_class,m.created_at AS message_created_at,
+      t.privacy_class AS thread_privacy_class
+      FROM deliveries d JOIN messages m ON m.message_id=d.message_id
+      JOIN threads t ON t.thread_id=m.thread_id
+      JOIN thread_members tm ON tm.thread_id=m.thread_id AND tm.principal_id=d.recipient_principal_id
+      WHERE d.delivery_id=? AND d.recipient_principal_id=? AND d.adapter_id=?
+        AND (t.privacy_class='shared' OR m.privacy_class=t.privacy_class)`).get(deliveryId, recipientId, adapterId);
+    return row ? { ...row, content: JSON.parse(row.content_json) } : null;
+  }
   function transitionDelivery({ deliveryId, recipientId, adapterId, to, workerId = null, errorCode = null, errorSummary = null, retryAt = null }) {
     requiredString(deliveryId, 'deliveryId'); requiredString(recipientId, 'recipientId'); requiredString(adapterId, 'adapterId');
     const transitions = {
@@ -234,7 +246,7 @@ export function openMochiStore({ dbPath = './state/mochi.sqlite', migrationPath 
 
   return {
     db, initialize, addPrincipal, addAdapter, getPrincipal, getAdapterPrincipal, getThread, isThreadMember,
-    addThreadMember, createThread, enqueueMessage, listInbox, claimNextDelivery, transitionDelivery,
+    addThreadMember, createThread, enqueueMessage, listInbox, claimNextDelivery, getDeliveryMessage, transitionDelivery,
     close() { db.close(); }
   };
 }
