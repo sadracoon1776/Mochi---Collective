@@ -1,0 +1,7 @@
+.env
+.env.*
+!.env.example
+state/
+.mochi-state-*.json
+*.log
+node_modules/
