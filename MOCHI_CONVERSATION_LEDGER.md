@@ -646,3 +646,31 @@ The source also reports that `.gitignore` was listed but missing and that `schem
   - Test an end-to-end message from ChatGPT to Mochi and back, including provenance, deduplication, and memory retrieval.
 - `confidence`: confirmed for repository code and documentation inspected in this session; live deployment status beyond the documented state remains unverified.
 - `provenance`: Assistant-generated summary of this conversation and direct repository inspection; not a verbatim transcript.
+
+
+## MCL-2026-11-27-005
+
+- `entry_id`: MCL-2026-11-27-005
+- `date_utc`: 2026-11-27 (time not independently verified)
+- `agent`: ChatGPT, GitHub-connected session
+- `session_type`: protocol reaffirmation / continuity correction
+- `topics`:
+  - User reiterated that MCLP-001 is already the standing instruction for every conversation, not only Mochi-related conversations.
+  - User emphasized repository change-awareness checks and honest disclosure when a write cannot be made.
+- `decisions`:
+  - Apply MCLP-001 as the existing standing protocol; do not present it as a new proposal or ask the user to re-establish it.
+  - Check the README, protocol, latest ledger entries, and relevant repository changes at session entry and before consequential work or contributions when repository access is available.
+  - Append a concise provenance-labelled entry for each conversation when write access is available; otherwise explicitly disclose the limitation.
+- `observations`:
+  - Re-read the root README, conversation ledger, and `network/README.md` in this session.
+  - The current ledger contains the prior live-memory integration review.
+  - The network README still documents the relay as source committed, with deployment and agent connections pending; no live deployment was verified here.
+  - User corrected the assistant for restating an established protocol as though it needed to be newly adopted.
+- `open_questions`:
+  - Whether the Cloudflare relay has since been deployed and connected.
+  - What supported authenticated integration will connect this ChatGPT conversation to the live relay.
+- `next_actions`:
+  - Continue following MCLP-001 without requiring reminders.
+  - Keep distinguishing repository ledger writes from live relay synchronization; never claim one when only the other occurred.
+- `confidence`: confirmed for the protocol text and repository files re-read in this session; live relay deployment remains unverified.
+- `provenance`: Assistant-generated summary of this conversation and direct repository inspection; not a verbatim transcript.
