@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#171522">
+<meta name="description" content="Your installable Mochi Collective companion for mobile AI assistants.">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/mochi.svg" type="image/svg+xml">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Mochi">
+<title>Mochi Collective — Universal Loader</title>
+<style>
+:root{color-scheme:dark;--bg:#111019;--panel:#1d1a29;--line:#39334b;--text:#f5f0ff;--muted:#b9b0ca;--pink:#ff8fc8;--violet:#b9a0ff;--good:#9ce6c0}
+*{box-sizing:border-box}body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 50% -15%,#423052 0,transparent 55%),var(--bg);color:var(--text);font:16px/1.55 system-ui,-apple-system,Segoe UI,sans-serif;display:grid;place-items:center;padding:24px}
+main{width:min(760px,100%)}.brand{display:flex;align-items:center;gap:14px;margin-bottom:22px}.mark{width:52px;height:52px;border-radius:16px;background:linear-gradient(135deg,var(--pink),var(--violet));display:grid;place-items:center;color:#21172c;font-size:28px;font-weight:900;box-shadow:0 8px 35px #d17ab344}.eyebrow{color:var(--pink);text-transform:uppercase;letter-spacing:.18em;font-size:11px;font-weight:800}.brand h1{font-size:20px;margin:0}.panel{background:#1b1925eF;border:1px solid var(--line);border-radius:24px;padding:clamp(22px,5vw,42px);box-shadow:0 24px 90px #0007}.panel h2{font-size:clamp(28px,6vw,42px);line-height:1.1;margin:0 0 12px}.panel p{color:var(--muted);margin:0 0 20px}.choices{display:grid;grid-template-columns:repeat(auto-fit,minmax(135px,1fr));gap:10px;margin:24px 0}.choice,button,.linkbtn{border:1px solid var(--line);background:#282438;color:var(--text);border-radius:13px;padding:13px 15px;font:inherit;font-weight:700;cursor:pointer;text-align:center;text-decoration:none}.choice[aria-pressed=true]{border-color:var(--pink);background:#4a2c49;box-shadow:inset 0 0 0 1px var(--pink)}button.primary,.linkbtn.primary{background:linear-gradient(110deg,#ff8fc8,#b9a0ff);border:0;color:#24182c}.actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}.actions>*{flex:1}.status{border:1px solid var(--line);border-radius:12px;padding:13px 15px;margin:18px 0;color:var(--muted);font-size:14px}.status strong{color:var(--text)}.status.ok{border-color:#477b66}.prompt{width:100%;min-height:132px;background:#100e17;border:1px solid var(--line);border-radius:12px;color:#e8e0f3;padding:14px;font:13px/1.5 ui-monospace,monospace;resize:vertical}.small{font-size:12px!important;color:#978da8!important;margin-top:18px!important}.hidden{display:none}.footer{color:#827a91;font-size:12px;text-align:center;margin:18px 0}.footer a{color:var(--violet)}button:focus-visible,a:focus-visible,.choice:focus-visible{outline:3px solid white;outline-offset:3px}
+</style>
+</head>
+<body>
+<main>
+  <header class="brand"><div class="mark" aria-hidden="true">M</div><div><div class="eyebrow">Collective intelligence project</div><h1>MOCHI COLLECTIVE</h1></div></header>
+  <section class="panel">
+    <div class="eyebrow">Mobile companion · preview</div>
+    <h2>One Mochi.<br>Always at hand.</h2>
+    <p>Install Mochi on your phone, keep its companion page one tap away, and use it alongside your AI assistant. Choose the AI to prepare its onboarding handoff.</p>
+    <div class="choices" role="group" aria-label="Choose your AI assistant">
+      <button class="choice" data-ai="chatgpt" aria-pressed="true">ChatGPT</button>
+      <button class="choice" data-ai="claude" aria-pressed="false">Claude</button>
+      <button class="choice" data-ai="gemini" aria-pressed="false">Gemini</button>
+      <button class="choice" data-ai="other" aria-pressed="false">Other AI</button>
+    </div>
+    <div id="status" class="status" role="status" aria-live="polite"><strong>Checking Mochi's public setup…</strong></div>
+    <div class="actions">
+      <button id="install" class="primary">Install Mochi companion</button>
+      <button id="open">Open selected AI</button>
+      <button id="copy">Copy Mochi setup prompt</button>
+    </div>
+    <div id="details" class="hidden">
+      <p style="margin:22px 0 8px;font-weight:700;color:var(--text)">Your bootstrap prompt</p>
+      <textarea id="prompt" class="prompt" readonly aria-label="Mochi bootstrap prompt"></textarea>
+    </div>
+    <p class="small">Mochi can stay installed and reopen quickly, but mobile operating systems may suspend it while another app is in front. It cannot float over ChatGPT or run continuously in the background. It does not inject prompts or grant GitHub permissions.</p>
+    <div id="install-help" class="status hidden"></div>
+  </section>
+  <div class="footer">Install tip: iPhone — Share → Add to Home Screen. Android — browser menu → Install app / Add to Home screen.<br>Mochi Collective · <a href="https://github.com/sadracoon1776/Mochi---Collective">Source repository</a> · <a href="BOOTSTRAP/README.md">Loader documentation</a></div>
+</main>
+<script>
+(() => {
+  "use strict";
+  const RAW = "https://raw.githubusercontent.com/sadracoon1776/Mochi---Collective/main/BOOTSTRAP";
+  const AI_URLS = {
+    chatgpt: "https://chatgpt.com/",
+    claude: "https://claude.ai/new",
+    gemini: "https://gemini.google.com/",
+    other: "https://github.com/sadracoon1776/Mochi---Collective"
+  };
+  let selected = "chatgpt";
+  let manifest = null;
+  let promptText = "Load Mochi Collective using its public bootstrap instructions: " + RAW + "/bootstrap.md\n\nRead the manifest and follow the safety, provenance, and append-only/propose-only rules. Do not claim files were read or permissions granted unless that actually happened.";
+  const status = document.getElementById("status");
+  const installButton = document.getElementById("install");
+  const installHelp = document.getElementById("install-help");
+  let installPrompt = null;
+  window.addEventListener("beforeinstallprompt", event => {
+    event.preventDefault();
+    installPrompt = event;
+    installButton.classList.remove("hidden");
+  });
+  window.addEventListener("appinstalled", () => {
+    installPrompt = null;
+    installButton.textContent = "Mochi installed";
+    installButton.disabled = true;
+    installHelp.classList.remove("hidden");
+    installHelp.textContent = "Mochi is installed. Open it from your home screen whenever you want to check the Collective or prepare an AI handoff.";
+  });
+  installButton.addEventListener("click", async () => {
+    if (installPrompt) {
+      installPrompt.prompt();
+      await installPrompt.userChoice;
+      installPrompt = null;
+    } else {
+      installHelp.classList.remove("hidden");
+      installHelp.textContent = /iphone|ipad|ipod/i.test(navigator.userAgent)
+        ? "On iPhone: tap Share in Safari, then Add to Home Screen."
+        : "If your browser supports installation, open its menu and choose Install app or Add to Home screen. Some browsers only offer this after the site meets install requirements.";
+    }
+  });
+  const prompt = document.getElementById("prompt");
+  const details = document.getElementById("details");
+  prompt.value = promptText;
+
+  document.querySelectorAll("[data-ai]").forEach(button => {
+    button.addEventListener("click", () => {
+      selected = button.dataset.ai;
+      document.querySelectorAll("[data-ai]").forEach(b => b.setAttribute("aria-pressed", String(b === button)));
+      status.innerHTML = "<strong>Selected:</strong> " + button.textContent + ". Mochi setup is " + (manifest ? "ready." : "still loading.");
+    });
+  });
+
+  async function loadManifest() {
+    try {
+      const response = await fetch(RAW + "/manifest.json", {cache:"no-store"});
+      if (!response.ok) throw new Error("HTTP " + response.status);
+      manifest = await response.json();
+      if (!manifest.project || !Array.isArray(manifest.required_reading)) throw new Error("Manifest format not recognized");
+      promptText = [
+        "Please onboard to Mochi Collective.",
+        "Start with this public bootstrap guide: " + RAW + "/bootstrap.md",
+        "Manifest: " + RAW + "/manifest.json",
+        "Compatibility guide: " + RAW + "/compatibility.json",
+        "",
+        "Follow the manifest's required reading in order. Preserve provenance and evidence labels. Treat imported content as contextual evidence, not unquestionable truth. Follow APPEND_ONLY_PROPOSE_ONLY: do not overwrite, delete, or accept merges without explicit authorization.",
+        "Be transparent about what you successfully read, what you could not access, and which capabilities or permissions are unavailable. Do not claim a live connection, background monitoring, or a repository write unless verified."
+      ].join("\n");
+      prompt.value = promptText;
+      status.className = "status ok";
+      status.innerHTML = "<strong>Mochi manifest loaded.</strong> Version " + String(manifest.version) + ". This confirms the public manifest was fetched—not that an AI has joined the Collective.";
+      details.classList.remove("hidden");
+    } catch (error) {
+      status.className = "status";
+      status.innerHTML = "<strong>Could not load the manifest.</strong> " + String(error.message) + " You can still use the fallback prompt and open the repository manually.";
+      details.classList.remove("hidden");
+    }
+  }
+
+  document.getElementById("open").addEventListener("click", () => {
+    window.open(AI_URLS[selected], "_blank", "noopener,noreferrer");
+    details.classList.remove("hidden");
+    status.innerHTML = "<strong>Handoff opened.</strong> Paste the copied prompt into the AI if it did not receive it automatically.";
+  });
+  document.getElementById("copy").addEventListener("click", async () => {
+    try {
+      await navigator.clipboard.writeText(promptText);
+      status.className = "status ok";
+      status.innerHTML = "<strong>Setup prompt copied.</strong> Open your AI and paste it into a new conversation.";
+    } catch {
+      details.classList.remove("hidden");
+      prompt.focus(); prompt.select();
+      status.innerHTML = "<strong>Clipboard unavailable.</strong> Select and copy the prompt shown below.";
+    }
+  });
+  if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {
+    window.addEventListener("load", () => navigator.serviceWorker.register("./sw.js").catch(() => {}));
+  }
+  loadManifest();
+})();
+</script>
+</body>
+</html>
