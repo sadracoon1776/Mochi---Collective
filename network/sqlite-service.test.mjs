@@ -61,6 +61,7 @@ test('sender identity is derived from adapter and inbox reads are recipient scop
   const sent = service.enqueueMessage(authA, input);
   assert.equal(sent.duplicate, false);
   assert.throws(() => service.enqueueMessage(authA, { ...input, senderId: 'agent-b' }), error => error.status === 400);
+  assert.throws(() => service.enqueueMessage(authA, { ...input, sender_id: 'agent-b' }), error => error.status === 400);
   assert.equal(service.listInbox(authA).length, 0);
   assert.equal(service.listInbox(authA, { recipientId: 'agent-b', adapterId: 'adapter-b' }).length, 0);
   const inboxB = service.listInbox(authB);
