@@ -801,3 +801,21 @@ verification:
     original: 3/3 PASS
     expanded: 5/5 PASS
   limitations: Unit tests do not validate the whole system or distributed collective-intelligence behaviour.
+
+# Added by MCLP-001 documentation alignment.
+conversation_logging_protocol:
+  protocol_id: MCLP-001
+  status: REQUIRED_FOR_PARTICIPATING_INSTANCES
+  canonical_instructions: MOCHI_CONVERSATION_LEDGER.md
+  receiving_instance_directive:
+    - At the start of each Mochi Collective session, read the canonical conversation ledger protocol and latest entries.
+    - At the end of each session, append one concise coded conversation note when repository access and write permission are available.
+    - Record topics, confirmed decisions, observations, experiments, artifacts, open questions, next actions, confidence, and provenance.
+    - Clearly distinguish user-reported information, assistant proposals, experimental results, tested facts, and verified facts.
+    - Never fabricate timestamps, session identifiers, tests, repository actions, or access.
+    - Never store credentials, API keys, tokens, private keys, or unnecessary sensitive personal information.
+    - If unable to access or write to the repository, disclose the limitation and provide a proposed note for manual addition; never claim a write occurred.
+    - Preserve original archive records and IDs. Follow APPEND_ONLY_PROPOSE_ONLY. Do not silently overwrite, delete, collapse conflicts, or accept merges.
+  automation_status: MANUAL_PER_SESSION
+  limitation: This instruction does not create background monitoring or automatic capture of conversations outside sessions where a connected instance performs a repository update.
+  provenance: Added by ChatGPT in response to the user's request on 2026-11-27; assistant-authored protocol extension.
