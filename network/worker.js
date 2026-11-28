@@ -1,5 +1,5 @@
-const MAX_BODY_BYTES = 16 * 1024;
-const MAX_EVENTS = 1000;
+const MAX_BODY_BYTES = 128 * 1024;
+const MAX_EVENTS = 500;
 const DEFAULT_LIMIT = 100;
 const REVIEW_QUORUM = { routine: 1, standard: 2, high: 3 };
 const EVENT_TYPES = new Set([
@@ -127,7 +127,7 @@ export class MochiHub {
       } catch {
         return json({ error: "invalid_json" }, 400);
       }
-      if (JSON.stringify(input).length > MAX_BODY_BYTES) return json({ error: "payload_too_large" }, 413);
+      if (new TextEncoder().encode(JSON.stringify(input)).byteLength > MAX_BODY_BYTES) return json({ error: "payload_too_large" }, 413);
       if (!input || typeof input !== "object" || !EVENT_TYPES.has(input.event_type) ||
           !input.payload || typeof input.payload !== "object" || Array.isArray(input.payload)) {
         return json({ error: "invalid_event" }, 400);
