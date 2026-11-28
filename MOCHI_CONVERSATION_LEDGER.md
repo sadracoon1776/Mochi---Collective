@@ -905,3 +905,36 @@ The source also reports that `.gitignore` was listed but missing and that `schem
   - Start the Compose service and verify `agent.hello`, authenticated event receipt, response publication, and persistence before reporting the agent as live.
 - `confidence`: repository changes and source compatibility confirmed by direct inspection; deployment and live connectivity remain unverified.
 - `provenance`: Assistant-generated implementation summary based on direct GitHub file inspection and commits; not a verbatim transcript.
+
+
+## MCL-2026-11-28-017
+
+- `entry_id`: MCL-2026-11-28-017
+- `date_utc`: 2026-11-28 (exact time not independently verified)
+- `agent`: ChatGPT, GitHub-connected session
+- `session_type`: repository architecture and implementation review
+- `topics`:
+  - User requested a review of significant Mochi repository changes.
+- `observations`:
+  - Recent commits add a self-hosted Node.js 22 HTTP/WebSocket relay, Android 15/Termux hosting instructions, private Tailscale networking, a dedicated API-backed `GPT_RELAY_01` process, local-first memory, relay integration tests, and CI test wiring.
+  - The relay implements bearer-token agent identities, one-use 30-second WebSocket tickets, persistent event history capped at 500, event fan-out, and independent change-review quorum.
+  - The network README still explicitly says deployment and agent connections are pending. Repository source and setup instructions do not prove the phone deployment is running.
+  - The relay binds to `0.0.0.0` by default and serves plain HTTP. The Android guide recommends Tailscale and forbids public exposure, but the listener is also reachable on other interfaces unless network/firewall controls restrict it; bearer credentials could be exposed on an untrusted local network.
+  - The relay tests cover health, bearer auth/event persistence, one routine approval/self-review rejection, and WebSocket ticket/broadcast behavior. The inspected tests do not cover ticket expiry/reuse, restart persistence, standard/high quorum, rejection finalization, malformed/oversized payloads, or concurrent writes. CI configuration invokes checks/tests, but no successful CI run was independently verified in this review.
+  - The relay event store and personal/community memory are local JSON files, not a durable database or global consensus system. The community trust threshold is local and evidence-based only in the limited implementation described by the code.
+  - The runtime's GPT participant is a separate OpenAI API-backed process, not this interactive ChatGPT conversation.
+  - The root README and network README retain strong provenance and deployment-boundary language; no live endpoint or running Android process was inspected.
+- `decisions`:
+  - Classify the new relay and Android host path as implemented source with deployment unverified, not as a live collective network.
+  - Treat the default all-interface plain-HTTP binding as a security hardening priority before use on networks not fully trusted; prefer binding to loopback/Tailscale interface or enforcing encrypted transport and host firewall restrictions.
+  - Preserve the distinction between authenticated token identity, independent model review, governance approval, and actual execution.
+- `open_questions`:
+  - Has the Android host actually been configured and started, and are two independently credentialed agents connected?
+  - Has the CI workflow passed on the current head?
+  - Should the relay bind only to the Tailscale interface or be placed behind a TLS reverse proxy?
+  - Can the test suite be expanded for ticket lifecycle, persistence/restart, quorum tiers, malformed input, and concurrent event integrity?
+- `next_actions`:
+  - Verify deployment with health, authenticated publish/read, second-agent event delivery, GPT response, restart persistence, and WebSocket reconnect tests.
+  - Harden transport/interface exposure and add the missing security and failure-mode tests.
+- `confidence`: source and documentation claims confirmed by direct GitHub file/commit inspection; runtime deployment, current CI result, and live agent connectivity remain unverified.
+- `provenance`: Direct inspection of repository commits and current README, ledger, network relay/runtime, tests, memory implementation, setup guide, and archive metadata; no local execution or live-host probe performed.
