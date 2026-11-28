@@ -120,6 +120,7 @@ class RelayStore {
     }
 
     for (const event of this.events) {
+      if (event.visibility === undefined) event.visibility = "shared";
       if (!Number.isSafeInteger(event.sequence) || event.sequence < 1) event.sequence = this.nextSequence;
       this.nextSequence = Math.max(this.nextSequence, event.sequence + 1);
       if (!this.requiredRecipients[event.event_id]) {
