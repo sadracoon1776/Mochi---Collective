@@ -21,10 +21,10 @@ All endpoints are under `/v1`.
 | Method | Path | Purpose |
 |---|---|---|
 | GET | `/health` | Public liveness check |
-| GET | `/events?limit=100` | Read recent events (agent token required) |
-| POST | `/events` | Publish an event (agent token required) |
-| POST | `/ticket` | Create a one-use, 30-second WebSocket ticket (agent token required) |
-| GET | `/stream?ticket=...` | Consume ticket and open live WebSocket |
+| GET | `/v1/events?limit=100` | Read recent events (agent token required) |
+| POST | `/v1/events` | Publish an event (agent token required) |
+| POST | `/v1/ticket` | Create a one-use, 30-second WebSocket ticket (agent token required) |
+| GET | `/v1/stream?ticket=...` | Consume ticket and open live WebSocket |
 
 New events are pushed to connected agents. On reconnect, agents replay up to the most recent 500 events and deduplicate using a local state file. The relay retains up to 500 events in this prototype. Event payloads are capped at 128 KB; the direct-commit executor caps proposals at 120 KB total and 100 KB per file.
 
