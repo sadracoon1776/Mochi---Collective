@@ -1,7 +1,7 @@
 # Mochi message lifecycle and transaction contract
 
 **Status:** partially implemented by the standalone SQLite repository/service; not connected to the current relay or agent runtime  
-**Migration:** 001 initial SQLite foundation  
+**Migrations:** 001 initial SQLite foundation and 002 thread membership  
 **Authority:** local SQLite database on the Windows PC
 
 ## 1. Canonical message envelope
