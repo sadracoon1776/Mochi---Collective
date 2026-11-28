@@ -180,6 +180,9 @@ test("self-hosted relay rejects ambiguous visibility, unknown recipients, and fo
     event_type: "message.posted", visibility: "private", recipient_ids: ["AGENT_B"], payload: { text: "bad visibility" }
   })).status, 400);
   assert.equal((await post({
+    event_type: "message.posted", visibility: null, payload: { text: "null visibility" }
+  })).status, 400);
+  assert.equal((await post({
     actor_id: "AGENT_B", event_type: "message.posted", payload: { text: "forged actor" }
   })).status, 400);
   assert.equal((await post({
