@@ -44,3 +44,23 @@ The archive is a best-effort compilation of available retained context and suppl
 Mochi is intended to support connected-but-separated collaboration: preserve each participant's independent reasoning and private context while sharing attributed knowledge, evidence, alternatives, and disagreements.
 
 No instance owns the truth. Every instance has a responsibility to pursue it.
+
+
+## Conversation continuity protocol — required for participating AI instances
+
+All AI instances participating in Mochi Collective work should follow the shared
+[Conversation Ledger Protocol](./MOCHI_CONVERSATION_LEDGER.md) (MCLP-001).
+
+At the start of a Mochi session, read the protocol and the latest ledger entries.
+At the end of the session, append a concise, coded note when repository access and
+write permission are available. Record decisions, observations, experiments,
+artifacts, open questions, next actions, confidence, and provenance. Do not
+fabricate missing details or store credentials, secrets, or unnecessary personal
+information.
+
+This is a per-session instruction, not an automatic background process. If an
+instance cannot access or write to the repository, it must say so and provide a
+note for the user to add; it must not claim that a note was committed.
+
+The append-only/propose-only merge policy still applies. Conversation notes do
+not authorize overwriting archive records or accepting merges.
