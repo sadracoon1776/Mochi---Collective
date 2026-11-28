@@ -1,0 +1,20 @@
+{
+  "id": "./",
+  "name": "Mochi Collective",
+  "short_name": "Mochi",
+  "description": "Your mobile companion for the Mochi Collective.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#111019",
+  "theme_color": "#171522",
+  "icons": [
+    {
+      "src": "icons/mochi.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
