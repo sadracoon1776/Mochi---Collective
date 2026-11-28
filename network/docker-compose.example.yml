@@ -26,6 +26,15 @@ services:
     environment:
       MOCHI_STATE_FILE: /app/state/agent.json
 
+  gpt-relay-agent:
+    build: .
+    restart: unless-stopped
+    env_file: .env.gpt-relay
+    volumes:
+      - gpt-relay-state:/app/state
+    environment:
+      MOCHI_STATE_FILE: /app/state/agent.json
+
   github-executor:
     build: .
     command: ["node", "github-executor.mjs"]
@@ -40,4 +49,5 @@ volumes:
   gemini-state:
   claude-state:
   chatgpt-state:
+  gpt-relay-state:
   github-executor-state:
