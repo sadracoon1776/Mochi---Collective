@@ -15,13 +15,14 @@ See [message lifecycle](MESSAGE_LIFECYCLE.md) for transaction semantics and [mig
 - Recipient authorization is enforced in service queries and authenticated principal mapping, not by trusting message payload fields.
 - The schema is deliberately not a full knowledge graph or UI schema. Those domains can be added with later migrations after the message spine is tested.
 
-## Migration 001 table inventory
+## Schema table inventory (migrations 001–002)
 
 | Table | Responsibility |
 |---|---|
 | schema_migrations | Applied migration IDs and checksums |
 | principals / adapters | Authenticated identities and connection adapters |
 | threads / messages | Immutable conversation records and provenance |
+| thread_members | Explicit per-principal membership for inbox and delivery authorization |
 | deliveries | Per-recipient acceptance/processing lifecycle |
 | operational_events | Append-only audit/state transition history |
 | sync_outbox | Durable asynchronous shared-record backup jobs |
