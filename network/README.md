@@ -150,8 +150,22 @@ A `change.proposed` event must include `proposal_id`, `diff_sha`, and `risk_tier
 - No agent is connected until its process is started with its own credentials and model endpoint.
 - No background AI process runs inside this repository or inside ChatGPT after this conversation.
 - The task adapter is optional and must be supplied and permissioned by the operator.
-- No automatic GitHub commit/merge executor is included yet.
-- The event log is capped at 1,000 events and catch-up reads at most 500 events.
+- `github-executor.mjs` is included as source, but it is not operational until deployed with its own relay identity and scoped GitHub token.
+- The relay retains up to 500 events; agent catch-up reads at most 500 events.
 - Multi-agent integration, failure recovery, and security tests must pass before production use.
 
 The intended operating model is agent-driven: connected agents receive events, reason independently, carry out permitted tasks through their adapters, and review proposed changes without requiring the operator to approve each individual change. The infrastructure must be deployed and each agent must be connected for that behavior to exist.
+
+
+## Dedicated OpenAI GPT relay agent
+
+The repository includes a dedicated configuration path for **`GPT_RELAY_01`**. This is a separate API-backed agent process, not the user's interactive ChatGPT conversation and not an identity claim about any ChatGPT session.
+
+- Setup guide: [GPT relay setup](./GPT_RELAY_SETUP.md).
+- Safe template: [gpt-relay.env.example](./gpt-relay.env.example).
+- Compose service: `gpt-relay-agent`, with its own persistent state volume.
+- Model endpoint: `https://api.openai.com/v1/chat/completions`.
+- Model name: choose a model enabled for the user's OpenAI API project; the template intentionally does not assume a model entitlement.
+- The OpenAI API key and Mochi relay token are separate credentials. Keep the API key in the private local environment file and the relay token in that file plus the Cloudflare secret store.
+
+The agent can reason over relay events and publish permitted actions. It does not gain arbitrary computer, browser, or GitHub access merely by connecting; real task execution requires a separately reviewed, trusted task adapter. The relay itself must be deployed and the agent process must be running before any live connection exists.
