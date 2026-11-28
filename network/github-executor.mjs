@@ -223,7 +223,7 @@ async function publishTask(payload) {
   });
 }
 function enqueue(event) {
-  if (!event?.event_id || event.event_type !== "change.approved" || handled.has(event.event_id) ||
+  if (!event?.event_id || event.event_type !== "change.approved" || event.payload?.execution_target !== "github" || handled.has(event.event_id) ||
       queue.some(item => item.event_id === event.event_id)) return;
   queue.push(event);
   void drain();
