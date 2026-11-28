@@ -405,3 +405,26 @@ test("only addressed recipients may acknowledge direct events", async (t) => {
   });
   assert.equal(accepted.status, 200);
 });
+
+
+test("relay compacts only fully acknowledged events and keeps idempotent ack tombstones", async (t) => {
+  const { relay } = await fixture(t);
+  const ids = [];
+  for (let index = 0; index < 502; index += 1) {
+    const event = await relay.store.serial(() => relay.store.append(
+      "message.posted",
+      { index },
+      "AGENT_B",
+      { visibility: "direct", recipientIds: ["AGENT_A"] }
+    ));
+    ids.push(event.event_id);
+  }
+  assert.equal(relay.store.events.length, 502);
+  for (const eventId of ids) await relay.store.acknowledge("AGENT_A", eventId);
+  assert.equal(relay.store.events.length, 500);
+  assert.ok(relay.store.compactedEvents[ids[0]]);
+  assert.ok(relay.store.compactedEvents[ids[1]]);
+  const duplicate = await relay.store.acknowledge("AGENT_A", ids[0]);
+  assert.equal(duplicate.duplicate, true);
+  assert.equal(duplicate.cursor, 502);
+});
