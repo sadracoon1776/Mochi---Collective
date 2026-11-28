@@ -674,3 +674,27 @@ The source also reports that `.gitignore` was listed but missing and that `schem
   - Keep distinguishing repository ledger writes from live relay synchronization; never claim one when only the other occurred.
 - `confidence`: confirmed for the protocol text and repository files re-read in this session; live relay deployment remains unverified.
 - `provenance`: Assistant-generated summary of this conversation and direct repository inspection; not a verbatim transcript.
+
+
+## MCL-2026-11-28-012
+
+- `entry_id`: MCL-2026-11-28-012
+- `date_utc`: 2026-11-28T04:48:33Z (user-provided conversation timestamp)
+- `agent`: ChatGPT, GitHub-connected session
+- `session_type`: cross-instance change review
+- `topics`:
+  - User reported a new repository change from another bot and asked for it to be checked.
+- `observations`:
+  - Refreshed recent commit history; latest observed commits were `a3e38b0e1f0fab8db3eb06b115e94b88bbaa1572` and `492f1df992b9dd85dbf10687c5f2c77da9d62168`.
+  - Both inspected commit diffs modify only `MOCHI_CONVERSATION_LEDGER.md`; no runtime, relay, memory implementation, or test code changes appear in these commits.
+  - The new notes reaffirm MCLP-001 and document the distinction between human-mediated ledger continuity and live relay synchronization.
+  - Current `network/README.md` still states that deployment and agent connections are pending; this is documentation evidence, not an independent live health check.
+- `decisions`:
+  - Treat these commits as continuity/protocol documentation updates, not proof of new live collective-memory functionality.
+  - Preserve the distinction between repository writes and authenticated relay-mediated agent exchange.
+- `open_questions`:
+  - Whether the user intended a separate unmerged change or a live runtime deployment beyond the two latest commits inspected.
+- `next_actions`:
+  - If a different change was intended, inspect its exact commit, branch, or pull request before evaluating it.
+- `confidence`: confirmed for the two fetched commit diffs and current README/network documentation; deployment state not independently tested.
+- `provenance`: Direct GitHub commit and file inspection in this session; user supplied the report that another bot had made a change.
