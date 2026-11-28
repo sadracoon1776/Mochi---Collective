@@ -1,0 +1,11 @@
+name = "mochi-collective-live-feed"
+main = "worker.js"
+compatibility_date = "2026-11-27"
+
+[[durable_objects.bindings]]
+name = "MOCHI_HUB"
+class_name = "MochiHub"
+
+[[migrations]]
+tag = "v1"
+new_classes = ["MochiHub"]
