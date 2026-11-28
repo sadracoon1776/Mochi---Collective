@@ -1,16 +1,20 @@
 {
   "name": "mochi-collective-agent-runtime",
   "private": true,
-  "version": "0.1.0",
-  "description": "Persistent event-driven runtime for independently authenticated Mochi agents",
+  "version": "0.2.0",
+  "description": "Self-hosted Mochi event relay and persistent agent runtime",
   "type": "module",
   "engines": {
     "node": ">=22"
   },
   "scripts": {
     "start": "node agent-runtime.mjs",
+    "relay": "node server.mjs",
     "executor": "node github-executor.mjs",
-    "check": "node --check agent-runtime.mjs && node --check collective-memory.mjs && node --check github-executor.mjs && node --input-type=module --check < worker.js && node -e \"JSON.parse(require('fs').readFileSync('event.schema.json','utf8'))\"",
-    "test": "node --test smoke.test.mjs collective-memory.test.mjs"
+    "check": "node --check agent-runtime.mjs && node --check server.mjs && node --check collective-memory.mjs && node --check github-executor.mjs && node --input-type=module --check < worker.js && node -e \"JSON.parse(require('fs').readFileSync('event.schema.json','utf8'))\"",
+    "test": "node --test smoke.test.mjs self-hosted.test.mjs collective-memory.test.mjs"
+  },
+  "dependencies": {
+    "ws": "^8.18.3"
   }
 }
