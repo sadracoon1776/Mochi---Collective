@@ -60,7 +60,7 @@ set -a && . ./.env.gpt-relay && set +a
 npm start
 ```
 
-The relay listens on `0.0.0.0:8787` by default. The GPT process on the same phone uses `http://127.0.0.1:8787`. Remote agents should use the phone's Tailscale IP and their own unique relay tokens. Do not expose the plain-HTTP listener directly to the public internet.
+Historical behavior only: the old Android relay used `0.0.0.0:8787` and phone-local `127.0.0.1:8787`. This is retired. The current self-hosted Node relay now binds to `127.0.0.1` by default; any private-network exposure must be explicitly configured and secured.
 
 ## Legacy additional-agent deployment notes
 
