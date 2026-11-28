@@ -92,6 +92,17 @@ export class DurableEventProcessor {
     await fs.rename(temp, this.statePath);
   }
 
+  pruneCompleted() {
+    const rows = [...this.deliveries.entries()]
+      .filter(([, row]) => row.status === "completed")
+      .sort((a, b) => Date.parse(a[1].completed_at || a[1].updated_at) -
+        Date.parse(b[1].completed_at || b[1].updated_at));
+    while (rows.length > 2000) {
+      const [eventId] = rows.shift();
+      this.deliveries.delete(eventId);
+    }
+  }
+
   async enqueue(event) {
     if (!event || typeof event.event_id !== "string" || !event.event_id || this.has(event.event_id)) return false;
     let row = this.deliveries.get(event.event_id);
@@ -165,6 +176,8 @@ export class DurableEventProcessor {
             row.completed_at = isoNow();
             this.completed.add(eventId);
             while (this.completed.size > 2000) this.completed.delete(this.completed.values().next().value);
+            row.event = { event_id: eventId, event_type: row.event?.event_type || "unknown" };
+            this.pruneCompleted();
           }
           row.next_attempt_at = null;
         } catch (error) {
@@ -213,7 +226,7 @@ export class DurableEventProcessor {
     }
     row.status = "pending";
     row.attempt_count = 0;
-    row.requeue_count += 1;
+    row.requeue_count = (row.requeue_count || 0) + 1;
     row.next_attempt_at = null;
     row.last_error = null;
     row.requeued_at = isoNow();
