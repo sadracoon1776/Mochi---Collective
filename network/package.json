@@ -12,7 +12,8 @@
     "relay": "node server.mjs",
     "executor": "node github-executor.mjs",
     "sqlite:check": "node ./scripts/sqlite-check.mjs",
-    "check": "node --check agent-runtime.mjs && node --check agent-runtime-state.mjs && node --check agent-state.mjs && node --check server.mjs && node --check collective-memory.mjs && node --check github-executor.mjs && node --check sqlite-store.mjs && node --check sqlite-service.mjs && node --check scripts/sqlite-check.mjs && node --input-type=module --check < worker.js && node -e \"JSON.parse(require('fs').readFileSync('event.schema.json','utf8')); JSON.parse(require('fs').readFileSync('emitted-event.schema.json','utf8'))\"",
+    "sqlite:serve": "node ./sqlite-service-server.mjs",
+    "check": "node --check agent-runtime.mjs && node --check agent-runtime-state.mjs && node --check agent-state.mjs && node --check server.mjs && node --check collective-memory.mjs && node --check github-executor.mjs && node --check sqlite-store.mjs && node --check sqlite-service.mjs && node --check sqlite-service-server.mjs && node --check scripts/sqlite-check.mjs && node --input-type=module --check < worker.js && node -e \"JSON.parse(require('fs').readFileSync('event.schema.json','utf8')); JSON.parse(require('fs').readFileSync('emitted-event.schema.json','utf8'))\"",
     "test": "node --test agent-runtime-state.test.mjs smoke.test.mjs self-hosted.test.mjs collective-memory.test.mjs sqlite-store.test.mjs sqlite-service.test.mjs",
     "agent:state": "node agent-state.mjs"
   },
