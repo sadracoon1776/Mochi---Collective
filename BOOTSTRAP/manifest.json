@@ -1,0 +1,56 @@
+{
+  "project": "Mochi Collective",
+  "manifest_version": 1,
+  "version": "0.1.0",
+  "status": "preview",
+  "repository": "https://github.com/sadracoon1776/Mochi---Collective",
+  "default_branch": "main",
+  "loader": "https://sadracoon1776.github.io/Mochi---Collective/",
+  "description": "A platform-neutral onboarding entry point for AI assistants participating in Mochi Collective.",
+  "required_reading": [
+    {
+      "path": "README.md",
+      "url": "https://raw.githubusercontent.com/sadracoon1776/Mochi---Collective/main/README.md",
+      "purpose": "Project orientation, merge policy, evidence classifications, and repository operating rules."
+    },
+    {
+      "path": "MOCHI_CONVERSATION_LEDGER.md",
+      "url": "https://raw.githubusercontent.com/sadracoon1776/Mochi---Collective/main/MOCHI_CONVERSATION_LEDGER.md",
+      "purpose": "Conversation continuity protocol and operational limitations."
+    },
+    {
+      "path": "MOCHI_COLLECTIVE_MERGE_READY_2026-11-28.yaml",
+      "url": "https://raw.githubusercontent.com/sadracoon1776/Mochi---Collective/main/MOCHI_COLLECTIVE_MERGE_READY_2026-11-28.yaml",
+      "purpose": "Current merge-ready knowledge archive; preserve provenance and classifications."
+    }
+  ],
+  "onboarding": {
+    "instructions": "https://raw.githubusercontent.com/sadracoon1776/Mochi---Collective/main/BOOTSTRAP/bootstrap.md",
+    "compatibility": "https://raw.githubusercontent.com/sadracoon1776/Mochi---Collective/main/BOOTSTRAP/compatibility.json"
+  },
+  "policy": {
+    "merge_mode": "APPEND_ONLY_PROPOSE_ONLY",
+    "imported_records_are": "contextual_evidence",
+    "require_explicit_authorization_for": [
+      "accepted_merges",
+      "overwrites",
+      "deletions",
+      "external_actions",
+      "repository_writes"
+    ],
+    "never_claim_unverified_access": true,
+    "never_import_credentials_or_secrets": true
+  },
+  "capabilities": {
+    "automatic_ai_app_detection": false,
+    "automatic_prompt_injection": false,
+    "automatic_repository_write": false,
+    "background_monitoring": false,
+    "public_manifest_fetch": true,
+    "manual_prompt_handoff": true,
+    "installable_pwa_companion": true,
+    "offline_app_shell": true,
+    "background_execution": false,
+    "floating_overlay": false
+  }
+}
