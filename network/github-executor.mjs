@@ -21,7 +21,8 @@ export function validateApproval(proposal, approval) {
   if (!proposal || !approval ||
       proposal.proposal_id !== approval.proposal_id ||
       proposal.diff_sha !== approval.diff_sha ||
-      !Object.hasOwn(REVIEW_QUORUM, approval.risk_tier)) {
+      !Object.hasOwn(REVIEW_QUORUM, approval.risk_tier) ||
+      proposal.risk_tier !== approval.risk_tier) {
     throw new Error("Approval does not identify this exact proposal revision");
   }
   const reviewers = approval.independent_reviewers;
@@ -37,7 +38,7 @@ export function validateApproval(proposal, approval) {
   }
 }
 
-function validateProposal(proposal, config) {
+export function validateProposal(proposal, config) {
   if (typeof proposal.proposal_id !== "string" || !/^[A-Za-z0-9._:-]{1,128}$/.test(proposal.proposal_id)) {
     throw new Error("Invalid proposal ID");
   }
@@ -234,6 +235,7 @@ async function execute(event) {
   );
   if (!proposalEvent) throw new Error("Approved proposal payload not found in retained event history");
   const proposal = proposalEvent.payload;
+  if (proposalEvent.actor_id !== approval.proposer) throw new Error("Approval proposer does not match the authenticated proposal author");
   const result = await applyApprovedChange({ proposal, approval, config });
   await publishTask({
     task_id: approval.proposal_id,
