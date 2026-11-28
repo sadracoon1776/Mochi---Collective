@@ -255,8 +255,8 @@ export async function createMochiServer(options = {}) {
     },
     async close() {
       for (const ws of sockets) ws.close(1001, "relay_shutdown");
+      await new Promise(resolve => wss.close(resolve));
       await new Promise(resolve => server.close(resolve));
-      wss.close();
     }
   };
 }
