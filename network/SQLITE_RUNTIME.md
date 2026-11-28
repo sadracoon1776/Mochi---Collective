@@ -44,6 +44,32 @@ npm run sqlite:check
 
 The focused tests use disposable temporary databases. They cover migration idempotency, transactional intake, recipient isolation, duplicate handling, private-data exclusion from the GitHub outbox, delivery lifecycle/lease ownership, and adapter-to-recipient foreign-key enforcement.
 
+## Authenticated service boundary (standalone; not a production cutover)
+
+The new `sqlite-service.mjs` module wraps the repository behind authenticated adapter contexts. The HTTP bootstrap is `sqlite-service-server.mjs` and is started explicitly with:
+
+```powershell
+$env:MOCHI_SQLITE_ADAPTER_TOKENS_JSON = '{"adapter-a":"<32+ character secret>","adapter-b":"<32+ character secret>"}'
+$env:MOCHI_SQLITE_DB = '.\\state\\mochi.sqlite'
+npm run sqlite:serve
+```
+
+Do not paste token values into GitHub or chat. Provision principals/adapters in the local database before starting the service. Tokens map to adapter IDs; the service derives the sender principal from that authenticated adapter and ignores no caller-supplied sender identity because it rejects spoofed sender fields.
+
+The standalone API binds to `127.0.0.1:8788` by default. Setting `MOCHI_SQLITE_HOST` to a non-loopback interface is an explicit exposure decision and requires a secured private network/firewall. Health is public; all other routes require a bearer token.
+
+Routes:
+- `POST /v1/threads` — create a thread; creator becomes its owner/member.
+- `POST /v1/threads/{threadId}/members` — creator/operator adds an authorized member.
+- `POST /v1/messages` — sender identity and source adapter are derived from auth; recipient adapter ownership and thread membership are checked.
+- `GET /v1/inbox` — recipient and adapter are derived from auth; caller-supplied recipient filters are not accepted.
+- `POST /v1/deliveries/claim` — leases only a delivery for the authenticated principal/adapter.
+- `POST /v1/deliveries/{deliveryId}/transition` — transitions only a delivery belonging to the authenticated principal/adapter.
+
+Migration 002 adds explicit thread membership and backfills existing thread creators, senders, and recipients. Private thread privacy is inherited by messages; private/operator-only messages are excluded from the GitHub sync outbox. Raw store methods remain a repository API for trusted code and must not be exposed directly to UI or adapters.
+
+This service remains a separate, opt-in local process. It is not connected to the existing relay, agent runtime, dashboard, or GitHub executor. Do not migrate production data or switch the live relay to SQLite until the Windows-side integration, recovery, and cutover plan is separately reviewed.
+
 ## Safety boundary
 
 This milestone does not alter `server.mjs`, `agent-runtime.mjs`, existing JSON state, credentials, or the GitHub executor. It does not import or migrate live data. Do not point the check script at a production database. Relay cutover requires a separate reviewed milestone after the Windows-side validation and integration tests.
