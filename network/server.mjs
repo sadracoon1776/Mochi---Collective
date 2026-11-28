@@ -77,9 +77,12 @@ function stableJson(value) {
   return `{${Object.keys(value).sort().map(key => `${JSON.stringify(key)}:${stableJson(value[key])}`).join(",")}}`;
 }
 
-function visibleTo(event, agentId) {
-  // Pre-policy history is shared by explicit backwards-compatibility policy.
-  if (event?.visibility === undefined || event.visibility === "shared") return true;
+function visibleTo(event, agentId, requiredRecipients = null) {
+  // Pre-policy history is normalized to shared during store initialization.
+  if (event?.visibility === undefined || event.visibility === "shared") {
+    const required = requiredRecipients?.[event.event_id];
+    return Array.isArray(required) ? required.includes(agentId) : true;
+  }
   if (event.visibility !== "direct" || !Array.isArray(event.recipient_ids)) return false;
   return event.recipient_ids.includes(agentId);
 }
@@ -223,7 +226,7 @@ class RelayStore {
       return { error: "invalid_event_cursor" };
     }
     const visible = this.events
-      .filter(event => event.sequence > after && visibleTo(event, agentId))
+      .filter(event => event.sequence > after && visibleTo(event, agentId, this.requiredRecipients))
       .sort((a, b) => a.sequence - b.sequence);
     const events = visible.slice(0, limit);
     const nextCursor = events.length ? events[events.length - 1].sequence : after;
@@ -272,7 +275,7 @@ class RelayStore {
         }
         throw Object.assign(new Error("event_not_found_or_not_acknowledgeable"), { status: 404 });
       }
-      if (!visibleTo(event, agentId)) {
+      if (!visibleTo(event, agentId, this.requiredRecipients)) {
         throw Object.assign(new Error("event_not_addressed_to_agent"), { status: 403 });
       }
       const current = this.cursor(agentId);
@@ -280,7 +283,7 @@ class RelayStore {
         return { acknowledged: true, duplicate: true, cursor: current };
       }
       const earlier = this.events.find(item =>
-        item.sequence > current && item.sequence < event.sequence && visibleTo(item, agentId)
+        item.sequence > current && item.sequence < event.sequence && visibleTo(item, agentId, this.requiredRecipients)
       );
       if (earlier) {
         throw Object.assign(new Error("ack_out_of_order"), { status: 409 });
@@ -467,7 +470,7 @@ export async function createMochiServer(options = {}) {
         for (const event of result.events || []) {
           const serialized = JSON.stringify(event);
           for (const [socket, subscriberId] of sockets) {
-            if (socket.readyState === WebSocket.OPEN && visibleTo(event, subscriberId)) socket.send(serialized);
+            if (socket.readyState === WebSocket.OPEN && visibleTo(event, subscriberId, store.requiredRecipients)) socket.send(serialized);
           }
         }
         return json(res, result.status, result.body);
