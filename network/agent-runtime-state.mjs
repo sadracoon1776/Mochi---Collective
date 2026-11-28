@@ -44,6 +44,7 @@ export class DurableEventProcessor {
     this.queue = [];
     this.processing = false;
     this.stopped = false;
+    this.paused = false;
   }
 
   async load() {
@@ -173,7 +174,7 @@ export class DurableEventProcessor {
       const waitMs = Math.max(0, Date.parse(row.next_attempt_at) - Date.now());
       if (waitMs) await this.sleep(waitMs);
       if (this.stopped) this.queue.unshift(eventId);
-      else this.queue.push(eventId);
+      else this.queue.unshift(eventId);
     }
   }
 
@@ -183,7 +184,7 @@ export class DurableEventProcessor {
     this.processing = true;
     this.drainPromise = (async () => {
       try {
-        while (this.queue.length && !this.stopped) {
+        while (this.queue.length && !this.stopped && !this.paused) {
           const eventId = this.queue.shift();
           const row = this.deliveries.get(eventId);
           if (!row || !["pending", "retry_wait", "ack_pending"].includes(row.status)) continue;
@@ -240,7 +241,10 @@ export class DurableEventProcessor {
                 this.queue.unshift(eventId);
                 break;
               }
-              this.queue.push(eventId);
+              this.queue.unshift(eventId);
+            } else {
+              this.paused = true;
+              break;
             }
             continue;
           }
@@ -255,7 +259,8 @@ export class DurableEventProcessor {
             row.next_attempt_at = null;
             row.updated_at = isoNow();
             await this.persist();
-            continue;
+            this.paused = true;
+            break;
           }
 
           // Local processing is durably recorded before the relay is acknowledged.
@@ -267,6 +272,10 @@ export class DurableEventProcessor {
           await this.persist();
           try {
             await this.completeAfterAck(eventId, row);
+            if (row.status === "ack_dead_letter") {
+              this.paused = true;
+              break;
+            }
           } catch (error) {
             this.onError(error);
             // The persisted ack_pending state is recovered without rerunning the handler.
@@ -297,7 +306,8 @@ export class DurableEventProcessor {
     row.last_ack_error = null;
     row.requeued_at = isoNow();
     row.updated_at = row.requeued_at;
-    if (!this.queue.includes(eventId)) this.queue.push(eventId);
+    if (!this.queue.includes(eventId)) this.queue.unshift(eventId);
+    this.paused = false;
     await this.persist();
     return { event_id: eventId, status: row.status, requeue_count: row.requeue_count };
   }
