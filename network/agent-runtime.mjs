@@ -9,6 +9,7 @@ import fs from "node:fs/promises";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
 import { CollectiveMemory } from "./collective-memory.mjs";
+import { DurableEventProcessor } from "./agent-runtime-state.mjs";
 
 const env = process.env;
 const required = ["MOCHI_AGENT_ID", "MOCHI_AGENT_TOKEN", "MOCHI_NETWORK_URL"];
@@ -37,26 +38,10 @@ const allowedOutputs = new Set([
 let stopped = false;
 let socket = null;
 let taskAdapter = null;
-const handled = new Set();
-const queue = [];
-let processing = false;
-const attempts = new Map();
+let processor = null;
 let heartbeatTimer = null;
 
-async function loadState() {
-  try {
-    const data = JSON.parse(await fs.readFile(statePath, "utf8"));
-    for (const id of (data.handled_event_ids || []).slice(-2000)) handled.add(id);
-  } catch (error) {
-    if (error.code !== "ENOENT") throw error;
-  }
-}
-async function saveState() {
-  const temp = statePath + ".tmp";
-  await fs.mkdir(path.dirname(statePath), { recursive: true });
-  await fs.writeFile(temp, JSON.stringify({ handled_event_ids: [...handled].slice(-2000) }, null, 2), { mode: 0o600 });
-  await fs.rename(temp, statePath);
-}
+
 function authHeaders(extra = {}) {
   return { Authorization: `Bearer ${env.MOCHI_AGENT_TOKEN}`, ...extra };
 }
@@ -67,7 +52,11 @@ async function api(pathname, options = {}) {
     signal: options.signal || AbortSignal.timeout(15000)
   });
   const body = await response.json().catch(() => ({}));
-  if (!response.ok) throw new Error(`Mochi API ${response.status}: ${body.error || response.statusText}`);
+  if (!response.ok) {
+    const error = new Error(`Mochi API ${response.status}: ${body.error || response.statusText}`);
+    error.status = response.status;
+    throw error;
+  }
   return body;
 }
 async function publish(eventType, payload) {
@@ -77,13 +66,8 @@ async function publish(eventType, payload) {
     body: JSON.stringify({ event_type: eventType, payload })
   });
 }
-async function markHandled(eventId) {
-  handled.add(eventId);
-  while (handled.size > 2000) handled.delete(handled.values().next().value);
-  await saveState();
-}
 function eligible(event) {
-  if (!event || !event.event_id || handled.has(event.event_id)) return false;
+  if (!event || !event.event_id || processor?.has(event.event_id)) return false;
   if (event.actor_id === agentId) return false;
   return [
     "message.posted", "discovery.reported", "question.asked",
@@ -93,44 +77,29 @@ function eligible(event) {
 }
 async function catchUp() {
   const { events = [] } = await api("/v1/events?limit=500");
-  // The API returns newest-first; enqueue oldest-first to preserve event order.
-  for (const event of events.reverse()) if (eligible(event)) enqueue(event);
+  // The API returns newest-first; persist/enqueue oldest-first to preserve order.
+  for (const event of events.reverse()) if (eligible(event)) await enqueue(event);
 }
-function enqueue(event) {
-  if (!eligible(event) || queue.some(item => item.event_id === event.event_id)) return;
-  queue.push(event);
-  void drain();
-}
-async function drain() {
-  if (processing) return;
-  processing = true;
-  try {
-    while (queue.length && !stopped) {
-      const event = queue.shift();
-      try {
-        await handleEvent(event);
-        attempts.delete(event.event_id);
-        await markHandled(event.event_id);
-      } catch (error) {
-        const count = (attempts.get(event.event_id) || 0) + 1;
-        console.error(`[${agentId}] event ${event.event_id} attempt ${count} failed:`, error.message);
-        if (count >= 3) {
-          attempts.delete(event.event_id);
-          await markHandled(event.event_id);
-          console.error(`[${agentId}] dropping event after three failed attempts`);
-        } else {
-          attempts.set(event.event_id, count);
-          await new Promise(resolve => setTimeout(resolve, 1000 * (2 ** (count - 1))));
-          queue.push(event);
-        }
-      }
-    }
-  } finally {
-    processing = false;
-  }
+async function enqueue(event) {
+  if (!eligible(event)) return false;
+  return processor.enqueue(event);
 }
 async function handleEvent(event) {
   console.log(`[${agentId}] received ${event.event_type} from ${event.actor_id}`);
+  if (event.event_type === "task.updated" &&
+      event.payload?.status === "assigned" &&
+      (!event.payload.assignee || event.payload.assignee === agentId)) {
+    await executeAssignedTask(event);
+    return { status: "completed" };
+  }
+  if (!modelUrl || !modelName) {
+    console.warn(`[${agentId}] event ${event.event_id} blocked: configure an LLM endpoint and model`);
+    return {
+      status: "blocked",
+      code: "model_not_configured",
+      reason: "Configure MOCHI_MODEL_URL and MOCHI_MODEL, then requeue this event"
+    };
+  }
   if (event.event_type === "discovery.reported" && event.payload?.collective_memory) {
     await memoryStore.addCommunityCandidate(event.payload.collective_memory, event.actor_id, { summary: event.payload.evidence || "" });
   }
@@ -140,23 +109,11 @@ async function handleEvent(event) {
       await memoryStore.corroborateCommunity(review.candidate_id, event.actor_id, review.evidence);
     }
   }
-  if (event.event_type === "task.updated" &&
-      event.payload?.status === "assigned" &&
-      (!event.payload.assignee || event.payload.assignee === agentId)) {
-    await executeAssignedTask(event);
-    return;
-  }
   if (event.event_type === "change.proposed") {
     const proposal = event.payload || {};
-    if (!proposal.proposal_id || !proposal.diff_sha) return;
-    if (!modelUrl || !modelName) {
-      console.warn(`[${agentId}] cannot review proposal: configure an LLM endpoint and model`);
-      return;
+    if (!proposal.proposal_id || !proposal.diff_sha) {
+      return { status: "blocked", code: "invalid_proposal", reason: "Proposal is missing proposal_id or diff_sha" };
     }
-  }
-  if (!modelUrl || !modelName) {
-    console.warn(`[${agentId}] no model configured; event recorded without autonomous response`);
-    return;
   }
   const actions = await askModel(event);
   for (const action of actions.slice(0, maxActions)) {
@@ -171,6 +128,7 @@ async function handleEvent(event) {
     }
     await publish(action.event_type, action.payload);
   }
+  return { status: "completed" };
 }
 async function executeAssignedTask(event) {
   if (!taskAdapter || typeof taskAdapter.executeTask !== "function") {
@@ -243,7 +201,11 @@ async function askModel(event) {
     }),
     signal: AbortSignal.timeout(modelTimeoutMs)
   });
-  if (!response.ok) throw new Error(`Model endpoint ${response.status}: ${(await response.text()).slice(0, 500)}`);
+  if (!response.ok) {
+    const error = new Error(`Model endpoint ${response.status}: ${(await response.text()).slice(0, 500)}`);
+    error.status = response.status;
+    throw error;
+  }
   const data = await response.json();
   const content = data.choices?.[0]?.message?.content;
   if (typeof content !== "string") throw new Error("Model response did not contain message content");
@@ -270,7 +232,7 @@ async function connectStream() {
     ws.addEventListener("message", message => {
       try {
         const event = JSON.parse(String(message.data));
-        if (event.event_id) enqueue(event);
+        if (event.event_id) void enqueue(event).catch(error => console.warn(`[${agentId}] durable enqueue failed:`, error.message));
       } catch (error) {
         console.warn(`[${agentId}] ignored malformed stream message:`, error.message);
       }
@@ -285,7 +247,16 @@ async function connectStream() {
   });
 }
 async function run() {
-  await loadState();
+  processor = new DurableEventProcessor({
+    statePath,
+    handleEvent,
+    maxAttempts: Number(env.MOCHI_MAX_EVENT_ATTEMPTS || 3),
+    baseDelayMs: Number(env.MOCHI_RETRY_BASE_DELAY_MS || 1000),
+    onError: error => console.error(`[${agentId}] durable processor error:`, error.message)
+  });
+  const restored = await processor.load();
+  console.log(`[${agentId}] restored ${restored.restored} pending deliveries; ${restored.completed} completed IDs`);
+  await processor.start();
   if (env.MOCHI_AGENT_TOOLS_MODULE) {
     const moduleUrl = pathToFileURL(path.resolve(env.MOCHI_AGENT_TOOLS_MODULE)).href;
     taskAdapter = await import(moduleUrl);
@@ -321,6 +292,7 @@ async function run() {
 }
 function shutdown() {
   stopped = true;
+  processor?.stop();
   if (heartbeatTimer) clearInterval(heartbeatTimer);
   try { socket?.close(1000, "agent_shutdown"); } catch {}
 }
