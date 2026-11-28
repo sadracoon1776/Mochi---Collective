@@ -81,7 +81,7 @@ async function markHandled(eventId) {
 }
 function eligible(event) {
   if (!event || !event.event_id || handled.has(event.event_id)) return false;
-  if (event.actor_id === agentId || event.actor_id === "mochi-governance") return false;
+  if (event.actor_id === agentId) return false;
   return [
     "message.posted", "discovery.reported", "question.asked",
     "task.updated", "change.proposed", "change.reviewed",
