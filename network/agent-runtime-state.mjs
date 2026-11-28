@@ -5,6 +5,17 @@ const isoNow = () => new Date().toISOString();
 const truncate = (value, max = 1000) => String(value ?? "").slice(0, max);
 const sleepDefault = ms => new Promise(resolve => setTimeout(resolve, ms));
 
+const MODEL_EVENT_TYPES = new Set([
+  "message.posted", "discovery.reported", "question.asked", "task.updated",
+  "change.proposed", "change.reviewed", "change.approved", "change.revision_requested"
+]);
+
+// Every visible event must be completed or explicitly blocked so the relay cursor can advance.
+// Self-authored and non-reasoning events are acknowledged as no-op completions.
+export function shouldInvokeModelForEvent(event, agentId) {
+  return Boolean(event && event.actor_id !== agentId && MODEL_EVENT_TYPES.has(event.event_type));
+}
+
 function errorRecord(error) {
   return {
     at: isoNow(),
