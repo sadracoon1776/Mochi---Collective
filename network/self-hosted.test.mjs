@@ -269,11 +269,11 @@ test("relay idempotency keys return the original event and reject conflicting re
     });
   }
 
-  const first = await post("AGENT_A", { text: "one logical action" });
+  const first = await post("AGENT_A", { text: "one logical action", meta: { b: 2, a: 1 } });
   assert.equal(first.status, 201);
   const firstBody = await first.json();
 
-  const duplicate = await post("AGENT_A", { text: "one logical action" });
+  const duplicate = await post("AGENT_A", { meta: { a: 1, b: 2 }, text: "one logical action" });
   assert.equal(duplicate.status, 200);
   const duplicateBody = await duplicate.json();
   assert.equal(duplicateBody.duplicate, true);
