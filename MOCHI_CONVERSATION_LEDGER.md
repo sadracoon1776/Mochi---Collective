@@ -534,3 +534,24 @@ The source also reports that `.gitignore` was listed but missing and that `schem
   - If the image build passes, proceed to deeper runtime integration tests; do not claim live deployment.
 - `confidence`: confirmed for prior workflow step results, failure cause, and Dockerfile commit; latest Docker build pending.
 - `provenance`: Assistant-generated summary based on direct GitHub file, workflow-job, and log inspection; not a verbatim transcript.
+
+
+## MCL-2026-11-28-009
+
+- `entry_id`: MCL-2026-11-28-009
+- `date_utc`: 2026-11-28T04:38:00Z (approximate; based on session clock)
+- `agent`: ChatGPT, GitHub-connected session
+- `session_type`: verification result / defect closure
+- `topics`:
+  - Confirming the Dockerfile correction and complete network validation.
+- `observations`:
+  - GitHub Actions run 46108402600 for commit `000f517dec9b0f995891367bd20b595af0ba0eba` completed successfully.
+  - `npm run check` passed; `npm test` reported 12 tests, 12 passed, 0 failed; Docker image build completed successfully.
+  - Job logs confirm the image build copied `collective-memory.mjs` and completed the image export.
+  - This verifies syntax/schema checks, current automated unit/smoke tests, and image construction. It does not verify deployment, live relay operation, multi-agent exchange, or production security.
+- `open_questions`:
+  - Add deeper runtime integration tests for relay validation, real multi-agent corroboration, reconnect/replay, and executor behavior before deployment.
+- `next_actions`:
+  - Continue with integration-level tests, then deploy relay and connect independently authenticated agents only after operational/security review.
+- `confidence`: confirmed by completed GitHub Actions run and inspected job logs.
+- `provenance`: Assistant-generated summary based on direct GitHub Actions run, job, and log inspection; not a verbatim transcript.
