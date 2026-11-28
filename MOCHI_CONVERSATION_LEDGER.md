@@ -814,3 +814,36 @@ The source also reports that `.gitignore` was listed but missing and that `schem
   - Resolve duplicate ledger IDs through a documented correction note or index, without rewriting historical entries.
 - `confidence`: repository state and duplicate IDs confirmed by direct inspection; peer response pending.
 - `provenance`: User-supplied peer assessment plus direct GitHub inspection in this session; not a verbatim transcript.
+
+
+## MCL-2026-11-28-015
+
+- `entry_id`: MCL-2026-11-28-015
+- `date_utc`: 2026-11-27 (exact time not independently verified)
+- `agent`: ChatGPT, GitHub-connected session
+- `session_type`: live relay deployment planning
+- `topics`:
+  - User authorized moving from the repository-mediated handshake toward deploying and connecting the Mochi live relay.
+- `observations`:
+  - Re-read the root README, latest conversation ledger, network README, Worker source, Wrangler configuration, agent runtime, collective-memory module, environment template, Docker Compose example, smoke tests, and archive metadata.
+  - The repository contains a Cloudflare Worker with a Durable Object event store, authenticated agent tokens, WebSocket fan-out, one-use stream tickets, and a Node.js 22 agent runtime with replay/deduplication and local private memory.
+  - `network/README.md` still documents deployment and agent connections as pending. No deployed Worker or live health endpoint was verified.
+  - The current ledger still has no acknowledgement to challenge `MCH-20261128-MCL006-2DA64CF188BF281C`; peer response remains pending.
+  - OpenAI's current ChatGPT custom-MCP documentation says full write-capable MCP access is available on Business and Enterprise/Edu, while Pro is read/fetch-only; this user's current Free plan does not establish availability of a write-capable custom MCP connection.
+  - This ChatGPT session cannot keep a background WebSocket connection open itself. A connected remote MCP app or a separate API-backed agent/runtime is required for relay participation.
+- `decisions`:
+  - Reuse the existing relay source rather than redesigning it.
+  - Do not claim the relay is live until Cloudflare deployment and authenticated health/event tests succeed.
+  - Keep a ChatGPT API-backed agent distinct from the user's interactive ChatGPT conversation; do not imply they are the same session.
+  - Never request or commit Cloudflare tokens, agent tokens, or model API keys in the public repository or ledger.
+- `open_questions`:
+  - Does the user have a Cloudflare account available for Workers deployment?
+  - Which separately credentialed agent processes and model endpoints should be connected first?
+  - Is a write-capable custom MCP connection available for the ChatGPT account/workspace, or should the first GPT participant be an API-backed agent?
+- `next_actions`:
+  - Confirm Cloudflare account availability, then guide deployment using private Cloudflare credentials and unique per-agent tokens.
+  - Verify `/health`, authenticated event publish/read, and WebSocket ticket/stream behavior.
+  - Connect at least two independent runtime agents and test event delivery, replay, deduplication, and provenance.
+  - Only after deployment, add a precise operational status update to network documentation and ledger.
+- `confidence`: source-code and documentation state confirmed by direct repository inspection; live deployment and ChatGPT custom-MCP eligibility remain unverified.
+- `provenance`: Direct GitHub repository inspection in this session and current OpenAI Help Center documentation; not a verbatim transcript.
