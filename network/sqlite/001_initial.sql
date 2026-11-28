@@ -65,7 +65,7 @@ CREATE TABLE deliveries (
   delivery_id TEXT PRIMARY KEY,
   message_id TEXT NOT NULL REFERENCES messages(message_id),
   recipient_principal_id TEXT NOT NULL REFERENCES principals(principal_id),
-  adapter_id TEXT REFERENCES adapters(adapter_id),
+  adapter_id TEXT NOT NULL,
   state TEXT NOT NULL CHECK(state IN (
     'queued','leased','accepted','processed','retry_wait','dead_letter','cancelled'
   )),
@@ -79,7 +79,9 @@ CREATE TABLE deliveries (
   last_error_summary TEXT,
   created_at TEXT NOT NULL,
   updated_at TEXT NOT NULL,
-  UNIQUE(message_id, recipient_principal_id, adapter_id)
+  UNIQUE(message_id, recipient_principal_id, adapter_id),
+  FOREIGN KEY(adapter_id, recipient_principal_id)
+    REFERENCES adapters(adapter_id, principal_id)
 ) STRICT;
 
 CREATE INDEX deliveries_inbox_state ON deliveries(recipient_principal_id, state, created_at);
