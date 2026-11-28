@@ -221,3 +221,35 @@ test("self-hosted relay defaults to loopback binding", async (t) => {
   const address = await relay.listen();
   assert.equal(address.address, "127.0.0.1");
 });
+
+
+test("pre-policy persisted events without visibility remain readable as shared", async (t) => {
+  const dir = await fs.mkdtemp(path.join(os.tmpdir(), "mochi-legacy-events-"));
+  const stateFile = path.join(dir, "relay.json");
+  const legacyEvent = {
+    event_id: "legacy-event-001",
+    created_at: "2026-11-27T00:00:00.000Z",
+    actor_id: "AGENT_A",
+    event_type: "message.posted",
+    payload: { text: "persisted legacy shared event" }
+  };
+  await fs.writeFile(stateFile, JSON.stringify({ events: [legacyEvent], proposals: {} }));
+  const relay = await createMochiServer({
+    tokensJson: JSON.stringify({ AGENT_A: "a".repeat(40), AGENT_B: "b".repeat(40) }),
+    host: "127.0.0.1",
+    port: 0,
+    stateFile
+  });
+  t.after(async () => {
+    await relay.close();
+    await fs.rm(dir, { recursive: true, force: true });
+  });
+  const address = await relay.listen();
+  const base = `http://127.0.0.1:${address.port}`;
+  for (const [agent, token] of [["AGENT_A", "a".repeat(40)], ["AGENT_B", "b".repeat(40)]]) {
+    const response = await fetch(base + "/v1/events", { headers: { Authorization: `Bearer ${token}` } });
+    assert.equal(response.status, 200, agent);
+    const body = await response.json();
+    assert.equal(body.events.some(event => event.event_id === legacyEvent.event_id), true, agent);
+  }
+});
