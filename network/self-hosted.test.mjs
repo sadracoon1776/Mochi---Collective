@@ -430,6 +430,82 @@ test("relay compacts only fully acknowledged events and keeps idempotent ack tom
 });
 
 
+test("failed acknowledgement persistence rolls back the in-memory cursor", async (t) => {
+  const { base, headers, relay, stateFile } = await fixture(t);
+  const posted = await fetch(base + "/v1/events", {
+    method: "POST",
+    headers: { ...headers("AGENT_A"), "Content-Type": "application/json" },
+    body: JSON.stringify({ event_type: "message.posted", payload: { text: "ack durability" } })
+  });
+  const eventId = (await posted.json()).event.event_id;
+  const persist = relay.store.persist.bind(relay.store);
+  let fail = true;
+  relay.store.persist = async () => {
+    if (fail) {
+      fail = false;
+      throw new Error("simulated disk failure");
+    }
+    return persist();
+  };
+
+  const failed = await fetch(base + "/v1/ack", {
+    method: "POST",
+    headers: { ...headers("AGENT_A"), "Content-Type": "application/json" },
+    body: JSON.stringify({ event_id: eventId })
+  });
+  assert.equal(failed.status, 500);
+  assert.equal(relay.store.cursor("AGENT_A"), 0);
+  assert.equal(relay.store.events.some(event => event.event_id === eventId), true);
+  const beforeRetry = JSON.parse(await fs.readFile(stateFile, "utf8"));
+  assert.equal(beforeRetry.consumer_cursors.AGENT_A, 0);
+
+  const retried = await fetch(base + "/v1/ack", {
+    method: "POST",
+    headers: { ...headers("AGENT_A"), "Content-Type": "application/json" },
+    body: JSON.stringify({ event_id: eventId })
+  });
+  assert.equal(retried.status, 200);
+  assert.equal(relay.store.cursor("AGENT_A"), 1);
+  const afterRetry = JSON.parse(await fs.readFile(stateFile, "utf8"));
+  assert.equal(afterRetry.consumer_cursors.AGENT_A, 1);
+});
+
+test("failed event persistence rolls back sequence, event, and idempotency index", async (t) => {
+  const { base, headers, relay, stateFile } = await fixture(t);
+  const persist = relay.store.persist.bind(relay.store);
+  let fail = true;
+  relay.store.persist = async () => {
+    if (fail) {
+      fail = false;
+      throw new Error("simulated disk failure");
+    }
+    return persist();
+  };
+  const post = () => fetch(base + "/v1/events", {
+    method: "POST",
+    headers: { ...headers("AGENT_A"), "Content-Type": "application/json" },
+    body: JSON.stringify({
+      event_type: "message.posted",
+      idempotency_key: "durability-test:event-1",
+      payload: { text: "persist before success" }
+    })
+  });
+
+  assert.equal((await post()).status, 500);
+  assert.equal(relay.store.events.length, 0);
+  assert.equal(relay.store.nextSequence, 1);
+  assert.equal(relay.store.findIdempotent("AGENT_A", "durability-test:event-1"), null);
+
+  const retry = await post();
+  assert.equal(retry.status, 201);
+  const event = (await retry.json()).event;
+  assert.equal(event.sequence, 1);
+  const saved = JSON.parse(await fs.readFile(stateFile, "utf8"));
+  assert.equal(saved.events.length, 1);
+  assert.equal(saved.events[0].event_id, event.event_id);
+  assert.equal(saved.next_sequence, 2);
+});
+
 test("shared event recipient set is fixed when the event is created", async (t) => {
   const dir = await fs.mkdtemp(path.join(os.tmpdir(), "mochi-agent-roster-"));
   const stateFile = path.join(dir, "relay.json");
