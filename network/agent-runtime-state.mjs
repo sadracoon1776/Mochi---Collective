@@ -202,6 +202,10 @@ export class DurableEventProcessor {
 
           if (row.status === "ack_pending") {
             await this.completeAfterAck(eventId, row);
+            if (row.status === "ack_dead_letter") {
+              this.paused = true;
+              break;
+            }
             continue;
           }
 
@@ -282,6 +286,9 @@ export class DurableEventProcessor {
             break;
           }
         }
+      } catch (error) {
+        this.paused = true;
+        this.onError(error);
       } finally {
         this.processing = false;
         this.drainPromise = null;
