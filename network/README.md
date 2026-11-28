@@ -157,3 +157,10 @@ The repository includes a dedicated configuration path for **`GPT_RELAY_01`**. T
 - The OpenAI API key and Mochi relay token are separate credentials. Keep the API key in the private local environment file and the relay token in that file plus the phone's private relay environment.
 
 The agent can reason over relay events and publish permitted actions. It does not gain arbitrary computer, browser, or GitHub access merely by connecting; real task execution requires a separately reviewed, trusted task adapter. The phone-hosted relay must be running and the agent process must be connected before any live connection exists.
+
+
+## Architecture direction superseding earlier host instructions
+
+**The current user-approved target is PC-primary and local-first.** The user's Windows PC is the primary repository, durable message store, bridge/router, dashboard host, and GitHub sync coordinator. GitHub is a secondary backup/recovery mirror. The Android/Termux and Tailscale setup described earlier in this document is retained as historical prototype/deployment reference only; it is not the current target architecture.
+
+See [LOCAL_FIRST_ARCHITECTURE.md](./LOCAL_FIRST_ARCHITECTURE.md) and [AGENT_HANDOFF.md](./AGENT_HANDOFF.md) for the authoritative design and migration plan. The existing relay/runtime described above are prototype components and have not yet been migrated to the new architecture. Do not treat this document's earlier Android startup commands as the current Windows setup instructions.
