@@ -25,7 +25,8 @@ const statePath = path.resolve(env.MOCHI_STATE_FILE || `./.mochi-state-${agentId
 const memoryStore = new CollectiveMemory({ filePath: env.MOCHI_MEMORY_FILE || `./.mochi-memory-${agentId}.json`, agentId });
 const modelUrl = env.MOCHI_MODEL_URL || "";
 const modelName = env.MOCHI_MODEL || "";
-// OPENAI_API_KEY is the preferred name; retain the legacy alias for compatibility.\nconst modelKey = env.OPENAI_API_KEY || env.MOCHI_MODEL_API_KEY || "";
+// OPENAI_API_KEY is the preferred name; retain the legacy alias for compatibility.
+const modelKey = env.OPENAI_API_KEY || env.MOCHI_MODEL_API_KEY || "";
 const modelTimeoutMs = Number(env.MOCHI_MODEL_TIMEOUT_MS || 45000);
 const maxActions = Math.max(1, Math.min(5, Number(env.MOCHI_MAX_ACTIONS_PER_EVENT || 3)));
 const allowedOutputs = new Set([
