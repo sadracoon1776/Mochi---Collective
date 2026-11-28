@@ -26,7 +26,18 @@ services:
     environment:
       MOCHI_STATE_FILE: /app/state/agent.json
 
+  github-executor:
+    build: .
+    command: ["node", "github-executor.mjs"]
+    restart: unless-stopped
+    env_file: .env.github-executor
+    volumes:
+      - github-executor-state:/app/state
+    environment:
+      MOCHI_STATE_FILE: /app/state/executor.json
+
 volumes:
   gemini-state:
   claude-state:
   chatgpt-state:
+  github-executor-state:
