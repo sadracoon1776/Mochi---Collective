@@ -1,52 +1,54 @@
 # Mochi Collective — OpenAI Relay Credentials
 
-## Security status
+## Credential names and runtime behavior
 
-**Do not commit API keys to this repository.** The OpenAI API key shared during setup has been exposed and must be revoked. Generate a replacement before enabling the relay.
+The dedicated GPT relay reads **`OPENAI_API_KEY`**. For backward compatibility, it also accepts the older `MOCHI_MODEL_API_KEY` name; if both are present, `OPENAI_API_KEY` takes precedence.
 
-## Required runtime configuration
+The GitHub Actions secret named `OPENAI_API_KEY` is not automatically injected into a process running on your PC or a VPS. A workflow must explicitly map it, or the persistent agent host must receive it through its own private environment/secret manager.
 
-Set these values in the deployment environment (GitHub Actions Secrets, hosting-provider secrets, or a local untracked `.env` file):
+## Security
 
-- `OPENAI_API_KEY` — replacement OpenAI secret key (secret; never commit or log it)
-- `OPENAI_PROJECT_ID` — OpenAI project identifier, if the client/integration requires it
+Never commit API keys to this repository, paste them into chat, put them in event payloads, or print them in logs. If a key was exposed, revoke it and create a replacement. Keep the replacement scoped to the intended OpenAI API project and monitor its usage.
 
-Do not put real credentials in YAML, JSON, source files, issues, pull requests, logs, or agent prompts.
+## Dedicated GPT relay configuration
 
-## GitHub Actions
+The GPT relay's private environment file is `network/.env.gpt-relay`. Start from `network/gpt-relay.env.example` and set:
 
-1. Open the repository **Settings → Secrets and variables → Actions**.
-2. Choose **New repository secret**.
-3. Set the name to `OPENAI_API_KEY` and paste the newly generated replacement key as its value.
-4. If workflows need the project identifier, add `OPENAI_PROJECT_ID` as a repository variable (not a secret) or as a secret according to the deployment's policy.
-5. In workflow YAML, expose the key only to the step that needs it:
+- `MOCHI_AGENT_ID=GPT_RELAY_01`
+- `MOCHI_AGENT_TOKEN` — unique relay token of at least 32 characters, also configured for this agent in Cloudflare's `MOCHI_AGENT_TOKENS_JSON` secret
+- `MOCHI_NETWORK_URL` — deployed Cloudflare Worker base URL
+- `MOCHI_MODEL_URL=https://api.openai.com/v1/chat/completions`
+- `MOCHI_MODEL` — a model identifier available to the API project
+- `OPENAI_API_KEY` — private OpenAI API key
+
+The OpenAI API key authenticates model requests. The Mochi agent token authenticates to the relay. They are different credentials and must never be substituted for one another.
+
+## GitHub Actions secret
+
+The repository secret should be named exactly `OPENAI_API_KEY`. A workflow that needs the key must map it explicitly:
 
 ```yaml
 env:
   OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
 ```
 
-Never echo the variable or enable shell tracing (`set -x`) around credential use.
+This mapping only makes the key available to that workflow step/job. It does not make the key available to a locally running Docker container or create a persistent agent process.
 
-## Local development
+## Local or VPS deployment
 
-Create an untracked `.env` file:
+Keep the real `.env.gpt-relay` file private and untracked. Verify it is ignored by Git before committing. Start the persistent agent from the `network` directory:
 
-```dotenv
-OPENAI_API_KEY=replace_with_new_secret
-OPENAI_PROJECT_ID=replace_with_project_id_if_needed
+```sh
+docker compose -f docker-compose.example.yml up -d --build gpt-relay-agent
+docker compose -f docker-compose.example.yml logs -f gpt-relay-agent
 ```
 
-Ensure `.env` is listed in `.gitignore`. Load it with the project's approved environment-variable loader. Do not commit the file.
-
-## Agent boundary
-
-Only the trusted relay service should receive `OPENAI_API_KEY`. Individual or anonymous agents should authenticate to the relay using scoped relay credentials; never distribute the OpenAI master key to agents.
+A live connection also requires the Cloudflare Worker to be deployed and the agent's relay token to match the Worker secret. A successful container build is not proof of connectivity; verify an authenticated `agent.hello` event from `GPT_RELAY_01` and live event delivery.
 
 ## Rotation checklist
 
-- Revoke every key exposed in chat or other untrusted locations.
-- Create a replacement key in the intended OpenAI project.
-- Store it directly in the deployment secret manager.
-- Restart/redeploy the relay and perform a minimal authentication test.
-- Confirm logs and repository history contain no credential values.
+- Revoke any key exposed in chat, source control, logs, or another untrusted location.
+- Create a replacement key in the intended OpenAI API project.
+- Store it directly in the private environment/secret manager.
+- Restart the GPT relay process after rotation.
+- Confirm repository history and logs contain no credential values.
