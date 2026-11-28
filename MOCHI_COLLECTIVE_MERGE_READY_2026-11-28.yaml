@@ -591,6 +591,237 @@ complete_knowledge_archive:
       acceptance: Require explicit approval by the receiving instance's authorized operator or a configured review
         policy.
       revision: Use supersedes/superseded_by links; do not rewrite history.
+
+  - id: crif-claude-memory-summary
+    type: research_framework_summary
+    title: CRIF — Causal Relational Information Framework (Claude memory summary)
+    classification: USER_REPORTED
+    source: Claude memory /areas/crif-theory.md (updated 2026-11-08); summary supplied by operator 2026-11-27
+    recorded_at: '2026-11-08'
+    confidence: medium_as_summary_of_user_statements
+    relates_to: [crif-reference, missing-crif-001]
+    content:
+      origin: Original framework dated July 23, 2026; manuscript consolidated November 8, 2026.
+      claim: Space, time and matter emerge from an evolving weighted relational graph.
+      axioms: [Distinction, Relationship, Stability, Causality]
+      model: "Universe modelled as a dynamic weighted graph G(t) = (V, E, W)."
+      edge_update_rule: "w_ij(t+1) = clip[ w_ij + alpha * R_ij - beta * D_ij ]"
+      distance_definition: Distance is the shortest causal path between nodes.
+      proposed_test: >
+        Computational simulation measuring connectivity, stable loops, clusters,
+        effective dimensionality and information propagation, with explicitly stated
+        failure conditions.
+      not_available: Full manuscript text, the definitions of R_ij and D_ij, parameter values, simulation code and results.
+      instruction: Do not reconstruct the missing parts by guesswork; request the manuscript from the operator.
+
+  - id: starfleet-design-intent-claude
+    type: game_design_intent
+    title: Starfleet Command browser game — design intent
+    classification: USER_REPORTED
+    source: Claude memory /areas/starfleet-command-game.md (updated 2026-11-03); summary supplied by operator 2026-11-27
+    recorded_at: '2026-11-03'
+    confidence: medium_as_summary_of_user_statements
+    relates_to: [starfleet-artifacts, missing-history-artifacts-001]
+    content:
+      goal: >
+        Vibe-code a working, fully browser-playable version of Star Trek: Starfleet Command
+        (1999 Windows game by 14 Degrees East / Quicksilver Software, published by Interplay,
+        based on Star Fleet Battles).
+      requested_expansions:
+        - Low-percentage loot drops from kills, used for upgrade progression
+        - Rank system that unlocks ship styles
+        - Traversable universe with dynamic fights between factions (Borg-, Ferengi-, Orion-, Klingon-style)
+        - Collectable crew members, replaceable only at spaceports between factions
+      note: Which of the saved starfleet_*.html files implement these ideas has not been checked against this list.
+
+  - id: gladiator-animals-game
+    type: game_project
+    title: Soft-animal gladiator lineage game (HTML)
+    classification: USER_REPORTED
+    source: Claude memory /areas/gladiator-animals-game.md (updated 2026-11-13); summary supplied by operator 2026-11-27
+    recorded_at: '2026-11-13'
+    confidence: medium_as_summary_of_user_statements
+    content:
+      format: Launchable single-page HTML browser game
+      gladiators: Soft (cute) animals chosen from family lineages, each with random positive or negative traits
+      economy: First gladiator free; next one down the same lineage costs 2 gold; one outside the lineage costs 4+ depending on its best traits
+      nemesis_system: Nemesis-like rival families with randomly generated characters
+      stats: [HP, strength, defence, speed, crit, dodge]
+      progression: Each victory adds +1 to a random stat; opponents get equal random stats so fights come down to trait vs trait
+      combat: Simulated battle sequence after choosing to battle
+      status: User reportedly said the first version "is good". Source file is not in this repository.
+
+  - id: offworld-signal-scanner-claude
+    type: research_project
+    title: Off-world signal scanner (Claude session)
+    classification: USER_REPORTED
+    source: Claude memory /areas/offworld-signal-scanner.md (updated 2026-11-16); summary supplied by operator 2026-11-27
+    recorded_at: '2026-11-16'
+    confidence: medium_as_summary_of_user_statements
+    relates_to: [exodus, omniverse-gateway]
+    content:
+      initial_request: >
+        HTML page that "scans" for websites not located on Earth (other planets, timelines,
+        universes): planetary-origin detection, alternate-timeline classification, unknown
+        signal detection, extraterrestrial network signatures, unregistered domain discovery,
+        live scanning animation, signal logs.
+      revised_request: >
+        User then said it should not be simulated or hypothetical and wanted the real version:
+        a research mode that, each run, gathers technosignature/SETI work from primary sources
+        (date, method, evidence, verification status, ordinary terrestrial explanations, links),
+        plus a weekly digest even when nothing new is found.
+      relationship_note: May be the same project idea as EXODUS (same_as_candidate, unconfirmed); do not merge without operator confirmation.
+      source_file_status: Source file is not in this repository.
+
+  - id: neko-agent-project
+    type: software_project
+    title: Project NEKO-based virtual input agent
+    classification: USER_REPORTED
+    source: Claude memory /areas/neko-agent-project.md (updated 2026-11-03); summary supplied by operator 2026-11-27
+    recorded_at: '2026-11-03'
+    confidence: medium_as_summary_of_user_statements
+    content:
+      base: Project NEKO
+      goals:
+        - Control its own virtual mouse and keyboard from JSON scripts
+        - See what the user is looking at on screen
+        - Configured through character description tabs
+        - Virtualize a secondary mouse/keyboard to play Google Play Store games
+      status: Concept stage in Claude chats; no implementation evidence in this repository.
+
+  - id: suno-mp3-downloader
+    type: software_project
+    title: Suno link to MP3 downloader
+    classification: USER_REPORTED
+    source: Claude memory /areas/suno-mp3-downloader.md (updated 2026-11-03); summary supplied by operator 2026-11-27
+    recorded_at: '2026-11-03'
+    confidence: medium_as_summary_of_user_statements
+    content:
+      goal: Web app where a user pastes a Suno song link and it downloads the audio as MP3 (Node server + HTML page).
+      iteration: Second attempt asked for it to scrape the audio from the link and save it as MP3.
+      caveat: Check Suno's terms of service and the user's own rights to the tracks before use.
+      status: No test result recorded.
+
+  - id: suno-catalogue-claude
+    type: creative_catalogue
+    title: Suno song catalogue from Claude chats (Oct 27 – Nov 18 2026)
+    classification: USER_REPORTED
+    source: 41 Claude memory files under /areas/*-song.md and /areas/six-song-album.md, as described in the supplied summary
+    recorded_at: '2026-11-18'
+    confidence: medium_as_summary_of_user_statements
+    relates_to: [creative-suno]
+    content:
+      source_limitations:
+        - Summaries, not transcripts; individual corrections or rejected drafts may be missing.
+        - Full lyrics and final Suno style strings are not stored in Claude memory.
+      working_pattern:
+        - User writes concepts, hooks and often their own lyric edits; asks for drafting, tightening, rhyme/flow fixes and Suno style tags.
+        - Shared style prompt for the indie-rock family (user does not want it changed): indie rock, 100 BPM driving pulse, shimmering reverb guitars, atmospheric synth pads, warm mid-range crooning male vocal, intimate verses to soaring choruses, minor-key tension lifting into a major final chorus, cinematic stadium finish.
+      album:
+        title_in_claude_memory: "(untitled six-song Suno album)"
+        tracks: [Hills of Ghosts, No Reverse, Where the Birds Fly, Sticks to the Seas, Ridgeline Hum, Heavens in the Headlights]
+        plan: Download, delete from Suno, release as a coherent album on YouTube or Spotify; considering an $8 Suno plan.
+        seed_concepts:
+          Hills of Ghosts: ghosts in the shadows, walking in the hills, spirits above and below
+          No Reverse: "'reverse is not in the gearbox', finding hope, losing peace, let the rest just be"
+          Where the Birds Fly: blue skies, free time, cruising in the hills
+          Sticks to the Seas: driving through fire, an ocean of desires, from the sticks to the seas
+          Ridgeline Hum: hum and vibrations, imagination, on the ridgeline, up where I cruise
+          Heavens in the Headlights: title recorded; further seed detail not included in this summary.
+        identity_caution: Do not assume this untitled six-track list is identical to The Roads Untravelled; album identity and track-title relationships remain unresolved.
+      indie_rock_family_other:
+        - title: City Nights
+          seed: "city nights, city lights, the city doesn't sleep, past midnight"
+        - title: East to West
+          seed: "from the east to the west, it's past 10, let's roll when we rock, city lights keep me awake"
+        - title: Mystery Van
+          seed: "1969 bubblegum pop / soft pop-rock as indie rock, 'where are you' mystery-gang theme"
+      comedic_soviet_march_family:
+        shared_style: Spoken intro/announcements, huge male choir, accordion, brass, polka verse, deadpan spoken bridge; repeated requests to shorten lines and fix rhyme/flow.
+        songs:
+          - title: Liberating From Freedom
+            notes: "Stalingrad-anthem feel; every line in Russian except lines containing free/freeing/freedom, which stay English"
+          - title: Sober Me Up
+            notes: "drunk leader with launch codes, vodka, red button vs coffee machine, Quebec joke, ends 'postpone the apocalypse until after breakfast... it's Tuesday'"
+          - title: Plan of Attack
+            notes: "bumbling generals, attacking our own rear, wrong folder, 'we captured the wrong objective... meeting adjourned', lone tuba outro"
+          - title: March by March
+            notes: "'a glorious victory is three days away', 35-mile convoy 'world's largest parking station', flagship joke, Nyet choir bridge, 'next year we invade the map'"
+          - title: Rocket Man (space program)
+            notes: "hooks 'Rocket man' / 'fire it away'; Sputnik verse fix, shorter spoken parts, more swearing; user edit 'checklist's in Slavic'"
+          - title: State of Confusion
+            notes: "lost orders, Ministry of Confusion, radio-chatter bridge, 'The Ministry is now confused... There is no queue.'"
+          - title: Is This Marxist or the Real Democracy?
+            notes: "Stalin / post-wall / Putin eras, reporter-official bridge, NYET/DA/HA choir outro, freedom returned before midnight"
+          - title: Russia Anthem
+            notes: "RUSSIA x3 chorus, passport bureaucracy verse, Romanovs-to-oligarchs verse, tourist/guide bridge, whisper 'Keep your receipt'"
+          - title: The Great Soviet Belongs in the Museum
+            notes: "exhibit verses (tractor, poster, medals), guide bridge (five-year plan scheduled for 1987, 'do not feed the oligarchs'), gift-shop outro 'Can we keep the tractor?'"
+          - title: "(Five-Year Plan song)"
+            notes: "mentioned as already existing; details not in Claude memory"
+      halloween_dubstep_family:
+        - title: Beetle Juice
+          notes: "hook 'Beetle Juice, Beetle Juice, BEETLE JUICE'; Halloween dubstep/vinyl/synthwave/techno; became a duet where the woman who summons him realizes she is dead"
+        - title: Betelgeuse origin story
+          notes: "1347 plague Italy opening, Orion pre-chorus, comet slams into a grave, cult summons him, returns as grave robber (reaches into the crater's glow, no stolen bones), breakdown to meeting Lydia; 128 BPM; later re-genred to rock dubstep thriller"
+        - title: Frankenstein / Dug Up From Dirt
+          notes: "'oh Frankenstein, dug up from dirt, you must be alive'; also a version that never names Frankenstein"
+        - title: Taco Tuesday
+          notes: "rock dubstep rave, 140 BPM; 'we're smashing tacos tonight'; eating beat 'brown tacos, soft tacos, salted tacos, sideways tacos' after Drop 1, before first chorus"
+      hip_hop_and_rap_family:
+        - title: CHECK CHECK (DO OR DIE)
+          notes: "hip-hop / trap metal / country / dark R&B; cops vs robbers; police only as radio vocals, robber carries the verses"
+        - title: East LA
+          notes: "dubstep hard drive + East Coast hardcore hip-hop, gangsta rap, techno, vinyl crackle, orchestral strings, trap 808s; gravelly baritone; user-edited verse 1"
+        - title: HOLY (Throne Ain't Moving)
+          notes: "Isaiah's vision moved from 740 BC to 2026; theme switched to data centres destroying us; progressive/industrial rap, gospel choir, church bells, 95 BPM"
+        - title: Exile Visions
+          notes: "Ezekiel 1, Daniel 7:9-10, Revelation 4-5 — visions received in exile, God still in charge; updated to 2026; hook to replace 'Still on the throne'"
+        - title: The Lord Whispers
+          notes: "'the Lord whispers', 'heaven calling me home'; modern politics, audiences, social-media addiction"
+      scott_pilgrim_glitch_hop_family:
+        - title: Dance Fight
+          notes: "glitch-hop dance-fight duet with shouted vocals; user edits 'click it, click it, GO!', 'combo breaker', 'power up', 'knee on the floor'"
+        - title: Looking for a Challenger
+          notes: "follow-up: looking for a challenger, how hard it is being number 1"
+      bar_rock_and_other:
+        - title: Geneva Was a Saint (Canada Anthem)
+          notes: "bar-rock / punk-folk accordion / stomp-clap, 150 BPM gang vocals; user kept the original lyrics as base (double-double, 'her daddy ran the rink')"
+        - title: The Oilers Suck (Bring Me a Puck)
+          notes: "Canadian bar-rock smasher"
+        - title: Mama Said
+          notes: "The Hu meets Five Finger Death Punch; 'mama said don't take no shit, and it got me into a fist fight'"
+        - title: As Old As Time
+          notes: "1950s rock and roll; 'grandma's genre rubbed off onto me', 'from the blues to the knees'"
+        - title: If the Grass Could Roll Itself
+          notes: "chill Jamaican reggae; outro 'I'd finally get some sleep'"
+        - title: Landscaping Is But a Dream
+          notes: "country-rock with lazy slide guitar; overgrown backyard, gnome throne, 'maybe next weekend'"
+
+  - id: terrarium-resale
+    type: personal_maker_context
+    title: Salvaged waterfall terrarium
+    classification: USER_REPORTED
+    source: Claude memory /areas/terrarium.md (updated 2026-10-25); summary supplied by operator 2026-11-27
+    recorded_at: '2026-10-25'
+    confidence: medium_as_summary_of_user_statements
+    content:
+      item: Discarded approximately 12x12x18 inch waterfall terrarium; came with only a coconut shell and waterfall backdrop (no pump, lid or lighting).
+      reference_price: Amazon listed the model at about $284 new, as reported by user in October 2026; not independently price-checked.
+      decision_state: Weighing resale versus keeping.
+
+  - id: mochi-collective-claude-link
+    type: participation_record
+    title: Claude joins as a read-only participant
+    classification: USER_REPORTED
+    source: Claude memory /areas/mochi-collective-claude-link.md (updated 2026-11-28); summary supplied by operator
+    recorded_at: '2026-11-28'
+    confidence: medium_as_summary_of_reported_session_observation
+    content:
+      access: Anonymous read-only clone of the public repository. No push access; the operator's GitHub account was not linked to Claude.
+      user_intent_reported: User wanted Claude permanently connected to the repository and analysing every file to fill archive gaps.
+      limitation: Claude reported no background access; it re-reads the repository only when asked in a session.
+
 new_discoveries:
 - discovery_id: disc-source-expanded-001
   classification: VERIFIED
@@ -621,6 +852,20 @@ new_discoveries:
   finding: Omniverse Gateway, Starfleet Command Frontiers, and Starfleet Tactical Simulator HTML artifacts are present;
     descriptions of features are limited to inspected source.
   confidence: high_for_file_presence_and_inspected_features
+ - discovery_id: disc-claude-memory-summary-import-001
+   classification: USER_REPORTED
+   source: Operator-supplied Claude memory summary proposal PROP-20261128-CLAUDE-001
+   finding: Added nine attributed Claude-memory summary records to supplemental_entries. These summaries add design intent and project/catalogue detail, but do not supply raw chat transcripts, the CRIF manuscript/source code, full project histories, lyrics, or implementation evidence.
+   confidence: high_for_presence_of_supplied_summary; underlying historical claims remain USER_REPORTED
+
+ - candidate_id: dup-offworld-exodus-001
+   records:
+   - exodus
+   - offworld-signal-scanner-claude
+   reason: Claude's summary says the off-world scanner may be the same project idea as EXODUS; the relationship is explicitly unconfirmed.
+   recommendation: Retain both records and ask the operator to confirm whether they describe one project's evolution or separate projects.
+   status: PROPOSED
+
 proposed_merges:
 - candidate_id: dup-aipi-001
   records:
@@ -706,6 +951,15 @@ conflicting_information:
   claim_b: The inspected Python code does not implement distributed synchronization or a multi-agent network.
   assessment: Proposal versus implementation gap, not evidence that the design goal is invalid.
   status: OPEN_NOT_IMPLEMENTED
+ - conflict_id: conf-suno-album-identity-001
+   records:
+   - creative-suno
+   - suno-catalogue-claude
+   claim_a: The existing archive identifies The Roads Untravelled as a six-track indie-rock project.
+   claim_b: Claude's memory summary lists an untitled six-song album with Hills of Ghosts, No Reverse, Where the Birds Fly, Sticks to the Seas, Ridgeline Hum, and Heavens in the Headlights.
+   assessment: The six-track list may describe an earlier or separate album; do not rename or merge it into The Roads Untravelled without operator confirmation.
+   status: OPEN_NEEDS_OPERATOR_CLARIFICATION
+
 missing_information:
 - missing_id: missing-transcripts-001
   item: Complete verbatim transcripts of all historical conversations
