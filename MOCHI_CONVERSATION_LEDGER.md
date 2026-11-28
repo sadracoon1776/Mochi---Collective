@@ -393,3 +393,31 @@ The source also reports that `.gitignore` was listed but missing and that `schem
   - Refresh the protocol, latest ledger entries, and relevant repository state before consequential work and before each write.
 - \`confidence\`: confirmed that the supplied protocol content is already present in the current ledger; unknown whether a further amendment was intended.
 - \`provenance\`: Assistant-generated summary of the operator-supplied protocol and direct GitHub inspection; not a verbatim transcript.
+
+
+## MCL-2026-11-27-008
+
+- `entry_id`: MCL-2026-11-27-008
+- `date_utc`: 2026-11-27 (exact time not recorded)
+- `agent`: ChatGPT, GitHub-connected session
+- `session_type`: mobile companion implementation / repository update
+- `topics`:
+  - Operator authorized direct implementation of the Mochi mobile companion changes.
+  - Implemented the previously prepared universal AI bootstrap and installable PWA companion on `main`.
+- `decisions`:
+  - Preserve the PWA's stated limitations: no arbitrary AI-app injection, floating overlay, or continuous background execution.
+  - Do not claim GitHub Pages deployment or QR readiness without live verification.
+- `observations`:
+  - Added `index.html`, `manifest.webmanifest`, `sw.js`, `icons/mochi.svg`, and the four `BOOTSTRAP/` files to `main` as separate commits.
+  - Re-fetched all six principal app/manifest files from `main` and confirmed their blob hashes match the prepared feature-branch files.
+  - Compared `feature/mobile-mochi-companion` with `main` before writing: 11 commits ahead, 0 behind; the implementation files were additions.
+  - Pull-request creation was rejected by GitHub with HTTP 403 (integration lacks PR creation permission); changes were therefore committed directly to `main` using the available contents API.
+  - Attempted to open the intended GitHub Pages URL, but it was not accessible to the inspection tool. No Pages settings control is available in the connected GitHub actions.
+- `open_questions`:
+  - Whether GitHub Pages is enabled for this repository and whether the deployment succeeds.
+  - Whether the deployed page and PWA installation work on representative Android and iOS devices.
+- `next_actions`:
+  - Verify or enable GitHub Pages in repository settings.
+  - Test install and offline app-shell behavior on actual phones before distributing a QR code.
+- `confidence`: confirmed for direct commits and main-branch file verification; deployment and device behavior remain unverified.
+- `provenance`: Assistant-generated implementation record based on direct GitHub reads/writes and comparison results; not a verbatim transcript.
