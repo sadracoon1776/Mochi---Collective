@@ -78,6 +78,10 @@ candidates after generation.
   `collective_memory` object. They remain `UNVERIFIED_CANDIDATE` and are excluded
   from retrieval until two distinct agents, other than the original source, add
   corroborations with evidence.
+- A corroboration is carried in a `discovery.reported` event with
+  `collective_memory_review: { candidate_id, decision: "corroborate", evidence }`.
+  The receiving agent records the authenticated event actor as the reviewer; the
+  source agent cannot corroborate its own candidate and duplicate reviews are ignored.
 - Provenance, source agent IDs, evidence notes, and timestamps are retained.
 - Obvious credential-like strings and selected sensitive-data patterns are rejected
   from automatic memory storage. This is a conservative filter, not a guarantee that
