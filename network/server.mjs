@@ -69,6 +69,13 @@ async function readJson(req) {
   catch { throw Object.assign(new Error("invalid_json"), { status: 400 }); }
 }
 
+function visibleTo(event, agentId) {
+  // Pre-policy history is shared by explicit backwards-compatibility policy.
+  if (event?.visibility === undefined || event.visibility === "shared") return true;
+  if (event.visibility !== "direct" || !Array.isArray(event.recipient_ids)) return false;
+  return event.recipient_ids.includes(agentId);
+}
+
 class RelayStore {
   constructor(filePath) {
     this.filePath = filePath;
@@ -96,12 +103,14 @@ class RelayStore {
     await fs.writeFile(temp, JSON.stringify({ events: this.events, proposals: this.proposals }), { mode: 0o600 });
     await fs.rename(temp, this.filePath);
   }
-  async append(eventType, payload, actorId) {
+  async append(eventType, payload, actorId, { visibility = "shared", recipientIds = [] } = {}) {
     const event = {
       event_id: crypto.randomUUID(),
       created_at: new Date().toISOString(),
       actor_id: actorId,
       event_type: eventType,
+      visibility,
+      ...(visibility === "direct" ? { recipient_ids: recipientIds } : {}),
       payload
     };
     this.events.push(event);
@@ -116,7 +125,7 @@ export async function createMochiServer(options = {}) {
   const store = options.store || new RelayStore(options.stateFile || process.env.MOCHI_RELAY_STATE_FILE || "./state/relay.json");
   await store.init();
   const tickets = new Map();
-  const sockets = new Set();
+  const sockets = new Map();
   const wss = new WebSocketServer({ noServer: true, maxPayload: MAX_BODY_BYTES });
   const server = http.createServer(async (req, res) => {
     const url = new URL(req.url || "/", "http://localhost");
@@ -135,7 +144,8 @@ export async function createMochiServer(options = {}) {
     if (req.method === "GET" && url.pathname === "/v1/events") {
       const rawLimit = Number(url.searchParams.get("limit") || DEFAULT_LIMIT);
       const limit = Math.max(1, Math.min(MAX_EVENTS, Number.isFinite(rawLimit) ? rawLimit : DEFAULT_LIMIT));
-      return json(res, 200, { events: store.events.slice(-limit).reverse(), retained: store.events.length });
+      const visibleEvents = store.events.filter(event => visibleTo(event, agentId));
+      return json(res, 200, { events: visibleEvents.slice(-limit).reverse(), retained: visibleEvents.length });
     }
     if (req.method === "POST" && url.pathname === "/v1/events") {
       let input;
@@ -145,6 +155,27 @@ export async function createMochiServer(options = {}) {
           !input.payload || typeof input.payload !== "object" || Array.isArray(input.payload)) {
         return json(res, 400, { error: "invalid_event" });
       }
+      if (Object.hasOwn(input, "actor_id") || Object.hasOwn(input, "sender_id")) {
+        return json(res, 400, { error: "sender_identity_is_server_derived" });
+      }
+      const visibility = input.visibility ?? "shared";
+      const recipientIds = input.recipient_ids ?? [];
+      if (!["shared", "direct"].includes(visibility) || !Array.isArray(recipientIds) ||
+          (input.recipient_ids !== undefined && input.visibility === undefined)) {
+        return json(res, 400, { error: "invalid_event_visibility" });
+      }
+      if (visibility === "shared" && recipientIds.length) {
+        return json(res, 400, { error: "shared_event_cannot_have_recipients" });
+      }
+      if (visibility === "direct" && (!recipientIds.length || recipientIds.length > tokens.size ||
+          new Set(recipientIds).size !== recipientIds.length ||
+          recipientIds.some(id => typeof id !== "string" || !tokens.has(id)))) {
+        return json(res, 400, { error: "invalid_event_recipients" });
+      }
+      if (input.event_type.startsWith("change.") && visibility !== "shared") {
+        return json(res, 400, { error: "governance_events_must_be_shared" });
+      }
+      const eventOptions = { visibility, recipientIds };
       try {
         const result = await store.serial(async () => {
           if (input.event_type === "change.proposed") {
@@ -208,12 +239,14 @@ export async function createMochiServer(options = {}) {
             await store.persist();
             return { status: 201, body, events };
           }
-          const event = await store.append(input.event_type, input.payload, agentId);
+          const event = await store.append(input.event_type, input.payload, agentId, eventOptions);
           return { status: 201, body: { event }, events: [event] };
         });
         for (const event of result.events || []) {
           const serialized = JSON.stringify(event);
-          for (const socket of sockets) if (socket.readyState === WebSocket.OPEN) socket.send(serialized);
+          for (const [socket, subscriberId] of sockets) {
+            if (socket.readyState === WebSocket.OPEN && visibleTo(event, subscriberId)) socket.send(serialized);
+          }
         }
         return json(res, result.status, result.body);
       } catch (error) {
@@ -235,7 +268,7 @@ export async function createMochiServer(options = {}) {
       return socket.destroy();
     }
     wss.handleUpgrade(req, socket, head, (ws) => {
-      sockets.add(ws);
+      sockets.set(ws, record.agentId);
       ws.on("close", () => sockets.delete(ws));
       ws.on("error", () => sockets.delete(ws));
       ws.send(JSON.stringify({ event_type: "stream.connected", actor_id: "mochi-network", payload: { authenticated_agent: record.agentId } }));
@@ -254,7 +287,7 @@ export async function createMochiServer(options = {}) {
       return server.address();
     },
     async close() {
-      for (const ws of sockets) ws.close(1001, "relay_shutdown");
+      for (const ws of sockets.keys()) ws.close(1001, "relay_shutdown");
       await new Promise(resolve => wss.close(resolve));
       await new Promise(resolve => server.close(resolve));
     }
