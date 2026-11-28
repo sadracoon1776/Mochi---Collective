@@ -10,7 +10,9 @@ import crypto from "node:crypto";
 import { WebSocketServer, WebSocket } from "ws";
 
 const MAX_BODY_BYTES = 128 * 1024;
-const MAX_EVENTS = 500;
+const MAX_PAGE_SIZE = 500;
+const MAX_ACKED_HISTORY = 500;
+const MAX_INDEX_ENTRIES = 10000;
 const DEFAULT_LIMIT = 100;
 const REVIEW_QUORUM = { routine: 1, standard: 2, high: 3 };
 const EVENT_TYPES = new Set([
@@ -83,35 +85,121 @@ function visibleTo(event, agentId) {
 }
 
 class RelayStore {
-  constructor(filePath) {
+  constructor(filePath, agentIds = []) {
     this.filePath = filePath;
+    this.agentIds = [...agentIds];
     this.events = [];
     this.proposals = {};
+    this.consumerCursors = {};
+    this.requiredRecipients = {};
+    this.compactedEvents = {};
+    this.idempotencyIndex = {};
+    this.nextSequence = 1;
     this.lock = Promise.resolve();
   }
+
   async init() {
     try {
       const saved = JSON.parse(await fs.readFile(this.filePath, "utf8"));
-      this.events = Array.isArray(saved.events) ? saved.events.slice(-MAX_EVENTS) : [];
+      this.events = Array.isArray(saved.events) ? saved.events : [];
       this.proposals = saved.proposals && typeof saved.proposals === "object" ? saved.proposals : {};
+      this.consumerCursors = saved.consumer_cursors && typeof saved.consumer_cursors === "object" ? saved.consumer_cursors : {};
+      this.requiredRecipients = saved.required_recipients && typeof saved.required_recipients === "object" ? saved.required_recipients : {};
+      this.compactedEvents = saved.compacted_event_index && typeof saved.compacted_event_index === "object" ? saved.compacted_event_index : {};
+      this.idempotencyIndex = saved.idempotency_index && typeof saved.idempotency_index === "object" ? saved.idempotency_index : {};
+      this.nextSequence = Number.isSafeInteger(saved.next_sequence) && saved.next_sequence > 0 ? saved.next_sequence : 1;
     } catch (error) {
       if (error.code !== "ENOENT") throw error;
     }
+
+    for (const agentId of this.agentIds) {
+      if (!Number.isSafeInteger(this.consumerCursors[agentId]) || this.consumerCursors[agentId] < 0) {
+        this.consumerCursors[agentId] = 0;
+      }
+    }
+
+    for (const event of this.events) {
+      if (!Number.isSafeInteger(event.sequence) || event.sequence < 1) event.sequence = this.nextSequence;
+      this.nextSequence = Math.max(this.nextSequence, event.sequence + 1);
+      if (!this.requiredRecipients[event.event_id]) {
+        this.requiredRecipients[event.event_id] = event.visibility === "direct"
+          ? [...(event.recipient_ids || [])]
+          : [...this.agentIds];
+      }
+      if (event.idempotency_key) this.indexIdempotency(event);
+    }
+    await this.compact();
+    await this.persist();
   }
+
   serial(fn) {
     const next = this.lock.then(fn);
     this.lock = next.catch(() => {});
     return next;
   }
+
+  cursor(agentId) {
+    return Number(this.consumerCursors[agentId] || 0);
+  }
+
+  idempotencyHash(eventType, payload, visibility, recipientIds) {
+    return crypto.createHash("sha256").update(stableJson({
+      event_type: eventType,
+      payload,
+      visibility,
+      recipient_ids: [...recipientIds].sort()
+    })).digest("hex");
+  }
+
+  idempotencyKeyFor(actorId, key) {
+    return JSON.stringify([actorId, key]);
+  }
+
+  indexIdempotency(event) {
+    if (!event.idempotency_key) return;
+    const indexKey = this.idempotencyKeyFor(event.actor_id, event.idempotency_key);
+    this.idempotencyIndex[indexKey] = {
+      payload_hash: this.idempotencyHash(
+        event.event_type, event.payload, event.visibility || "shared", event.recipient_ids || []
+      ),
+      event: {
+        event_id: event.event_id,
+        sequence: event.sequence,
+        created_at: event.created_at,
+        actor_id: event.actor_id,
+        event_type: event.event_type,
+        visibility: event.visibility || "shared",
+        ...(event.recipient_ids ? { recipient_ids: event.recipient_ids } : {}),
+        idempotency_key: event.idempotency_key
+      }
+    };
+    const keys = Object.keys(this.idempotencyIndex);
+    while (keys.length > MAX_INDEX_ENTRIES) delete this.idempotencyIndex[keys.shift()];
+  }
+
+  findIdempotent(actorId, key) {
+    return this.idempotencyIndex[this.idempotencyKeyFor(actorId, key)] || null;
+  }
+
   async persist() {
     await fs.mkdir(path.dirname(this.filePath), { recursive: true });
     const temp = this.filePath + ".tmp";
-    await fs.writeFile(temp, JSON.stringify({ events: this.events, proposals: this.proposals }), { mode: 0o600 });
+    await fs.writeFile(temp, JSON.stringify({
+      events: this.events,
+      proposals: this.proposals,
+      next_sequence: this.nextSequence,
+      consumer_cursors: this.consumerCursors,
+      required_recipients: this.requiredRecipients,
+      compacted_event_index: this.compactedEvents,
+      idempotency_index: this.idempotencyIndex
+    }), { mode: 0o600 });
     await fs.rename(temp, this.filePath);
   }
+
   async append(eventType, payload, actorId, { visibility = "shared", recipientIds = [], idempotencyKey = null } = {}) {
     const event = {
       event_id: crypto.randomUUID(),
+      sequence: this.nextSequence++,
       created_at: new Date().toISOString(),
       actor_id: actorId,
       event_type: eventType,
@@ -121,9 +209,77 @@ class RelayStore {
       payload
     };
     this.events.push(event);
-    if (this.events.length > MAX_EVENTS) this.events.splice(0, this.events.length - MAX_EVENTS);
+    this.requiredRecipients[event.event_id] = visibility === "direct" ? [...recipientIds] : [...this.agentIds];
+    this.indexIdempotency(event);
     await this.persist();
     return event;
+  }
+
+  eventsAfter(agentId, after, limit) {
+    const visible = this.events
+      .filter(event => event.sequence > after && visibleTo(event, agentId))
+      .sort((a, b) => a.sequence - b.sequence);
+    const events = visible.slice(0, limit);
+    return {
+      events,
+      cursor: this.cursor(agentId),
+      next_cursor: events.length ? events[events.length - 1].sequence : after,
+      has_more: visible.length > events.length,
+      retained: visible.length
+    };
+  }
+
+  async compact() {
+    const pending = [];
+    const acknowledged = [];
+    for (const event of this.events) {
+      const recipients = this.requiredRecipients[event.event_id] || [];
+      const complete = recipients.every(id => this.cursor(id) >= event.sequence);
+      (complete ? acknowledged : pending).push(event);
+    }
+    const keepAcknowledged = acknowledged.slice(-MAX_ACKED_HISTORY);
+    const keepIds = new Set([...pending, ...keepAcknowledged].map(event => event.event_id));
+    for (const event of acknowledged) {
+      if (keepIds.has(event.event_id)) continue;
+      this.compactedEvents[event.event_id] = {
+        sequence: event.sequence,
+        recipients: [...(this.requiredRecipients[event.event_id] || [])]
+      };
+      delete this.requiredRecipients[event.event_id];
+    }
+    const compactedIds = Object.keys(this.compactedEvents);
+    while (compactedIds.length > MAX_INDEX_ENTRIES) delete this.compactedEvents[compactedIds.shift()];
+    this.events = [...pending, ...keepAcknowledged].sort((a, b) => a.sequence - b.sequence);
+  }
+
+  async acknowledge(agentId, eventId) {
+    return this.serial(async () => {
+      const event = this.events.find(item => item.event_id === eventId);
+      if (!event) {
+        const compacted = this.compactedEvents[eventId];
+        if (compacted && compacted.recipients.includes(agentId) && this.cursor(agentId) >= compacted.sequence) {
+          return { acknowledged: true, duplicate: true, cursor: this.cursor(agentId) };
+        }
+        throw Object.assign(new Error("event_not_found_or_not_acknowledgeable"), { status: 404 });
+      }
+      if (!visibleTo(event, agentId)) {
+        throw Object.assign(new Error("event_not_addressed_to_agent"), { status: 403 });
+      }
+      const current = this.cursor(agentId);
+      if (event.sequence <= current) {
+        return { acknowledged: true, duplicate: true, cursor: current };
+      }
+      const earlier = this.events.find(item =>
+        item.sequence > current && item.sequence < event.sequence && visibleTo(item, agentId)
+      );
+      if (earlier) {
+        throw Object.assign(new Error("ack_out_of_order"), { status: 409 });
+      }
+      this.consumerCursors[agentId] = event.sequence;
+      await this.compact();
+      await this.persist();
+      return { acknowledged: true, duplicate: false, cursor: event.sequence };
+    });
   }
 }
 
