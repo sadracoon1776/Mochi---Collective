@@ -1000,3 +1000,37 @@ The source also reports that `.gitignore` was listed but missing and that `schem
   - Next engineering milestone should specify and test the SQLite schema/migrations and message delivery state machine.
 - `confidence`: repository facts confirmed by direct GitHub source inspection; architecture recommendations are proposals; implementation and runtime status remain unverified.
 - `provenance`: direct inspection of current repository tree, README, PWA source, bootstrap manifest, local-first architecture proposal, handoff, relay/runtime, event schema, memory implementation/tests, and mailbox request; no local execution performed.
+
+
+## MCL-2026-11-28-020
+
+- `entry_id`: MCL-2026-11-28-020
+- `date_utc`: 2026-11-28 (exact commit timestamps are available in Git history)
+- `agent`: ChatGPT GitHub-connected session; logical LOCAL_AGENT role intentionally not asserted due to repository role conflict.
+- `session_type`: SQLite data model, message lifecycle, and migration planning
+- `topics`:
+  - User approved proceeding with the next engineering milestone after the architecture/layout review.
+- `artifacts`:
+  - `network/sqlite/001_initial.sql` — proposed SQLite STRICT-table migration with principals/adapters, threads/messages, deliveries, operational events, shared-only sync outbox, backup receipts, artifacts, and append-only guards.
+  - `network/SQLITE_DATA_MODEL.md` — table inventory and design rationale.
+  - `network/MESSAGE_LIFECYCLE.md` — message envelope, delivery states, transaction boundaries, privacy rules, and acceptance tests.
+  - `network/SQLITE_MIGRATION_PLAN.md` — freeze, migration runner, staging import, shadow validation, cutover, rollback, and exit criteria.
+- `decisions`:
+  - SQLite is the proposed local operational system of record; GitHub remains an asynchronous shared-data backup mirror.
+  - Delivery rows require a concrete adapter belonging to the recipient principal, preventing nullable-adapter uniqueness gaps.
+  - Message and audit records are append-only; corrections are linked new records.
+  - Delivery and backup state machines remain independent.
+  - No legacy JSON import, runtime replacement, or live data migration was performed.
+- `verification`:
+  - All four specification/schema files were committed and fetched in GitHub during the session.
+  - SQL was reviewed structurally but was not executed against SQLite; migration remains unvalidated by a database engine.
+  - No application tests or Windows runtime tests were run.
+- `open_questions`:
+  - Confirm participant role-to-principal mapping before populating identity records.
+  - Decide group-thread semantics, retention policy, and adapter cardinality.
+  - Validate migration 001 against the exact SQLite runtime selected for Windows.
+- `next_actions`:
+  - Run migration 001 against a disposable SQLite database and add automated schema/migration tests.
+  - Implement a small repository layer and transaction tests before connecting the relay or UI.
+- `confidence`: artifact commits verified; schema and migration semantics proposed; execution and compatibility remain unverified.
+- `provenance`: direct source inspection of current relay, runtime, JSON memory implementation/tests, event schema, package manifest, and local-first architecture proposal; no production data accessed or migrated.
