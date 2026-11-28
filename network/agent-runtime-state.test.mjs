@@ -67,7 +67,7 @@ test("missing configuration is blocked, not completed, and operator requeue resu
   configured = true;
   const result = await processor.requeue("event-001");
   assert.equal(result.status, "pending");
-  await processor.drain();
+  await processor.start();
   assert.equal(calls, 2);
   assert.equal(processor.completed.has("event-001"), true);
   assert.equal(processor.listFailures().length, 0);
@@ -75,10 +75,6 @@ test("missing configuration is blocked, not completed, and operator requeue resu
 
 test("transient failure remains retry_wait across restart and is then completed", async (t) => {
   let first;
-  first = new DurableEventProcessor({
-    statePath: path.join(t.tmpDir || os.tmpdir(), "unused"),
-    handleEvent: async () => { throw new Error("unused"); }
-  });
   // Use a real isolated path and stop during the retry backoff to simulate process exit.
   const dir = await fs.mkdtemp(path.join(os.tmpdir(), "mochi-retry-restart-"));
   const statePath = path.join(dir, "state", "agent.json");
