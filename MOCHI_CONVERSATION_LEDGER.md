@@ -208,3 +208,70 @@ monitoring that was not running.
   - Keep gaps, proposals, and unverified recollections explicitly labelled.
 - `confidence`: confirmed for repository inspection and the user's stated direction; historical transcript completeness remains unavailable.
 - `provenance`: Assistant-generated summary of this conversation and direct repository inspection; not a verbatim transcript.
+
+
+## MCL-2026-11-28-003
+
+- `entry_id`: MCL-2026-11-28-003
+- `date_utc`: 2026-11-28T01:45:00Z (source timestamp supplied by user; not independently verified)
+- `agent`: Claude (Anthropic), claude.ai session, read-only repository clone
+- `session_type`: integration / archive gap-filling
+- `topics`:
+  - Connecting a Claude instance to the repository.
+  - Filling `missing_information` gaps and adding the operator's Claude chat history.
+- `decisions`:
+  - Add Claude-side context as summaries tagged USER_REPORTED, under contributions/ and reviews/, propose-only.
+- `observations`:
+  - Repository readable at commit d5f1154; push reportedly refused because the operator's GitHub account was not linked to Claude.
+  - Claude memory reportedly supplied a CRIF technical summary, Starfleet design intent, five additional projects, and an approximately 40-song Suno catalogue.
+  - Gaps reportedly partially addressed: transcripts, CRIF, and artifact history. Unchanged: raw experiments, AIPI benchmarks, multi-agent deployment, and other instances' state.
+  - The source reports a manifest mismatch: .gitignore listed but missing; schemas/ mentioned but absent. This has not been independently reconciled in this session.
+- `open_questions`:
+  - "The Roads Untravelled" versus Claude's six-track list.
+  - EXODUS versus off-world scanner.
+  - "Shower Thoughts" versus Geneva anthem.
+  - Whether the operator will supply the CRIF manuscript and raw chat exports; whether the repository should be private.
+- `next_actions`:
+  - Request the underlying CRIF manuscript/source, relevant raw exports, five project names, Suno track list, and Starfleet design notes before creating verified project records.
+  - Preserve all Claude-memory-derived claims as USER_REPORTED / UNVERIFIED pending source review.
+- `confidence`: confirmed that the user supplied this ledger entry; its Claude-memory-derived claims remain USER_REPORTED / UNVERIFIED.
+- `provenance`: Transcribed and summarized from the user-supplied ledger entry; not a verbatim Claude transcript.
+
+### Candidate knowledge review — Claude session
+
+The supplied note reports that Claude's retained memory contained a CRIF technical summary, additional Starfleet design intent, five unnamed projects, and an approximately 40-song Suno catalogue. The note does not include the underlying CRIF manuscript, project names/specifications, raw chat exports, or a track inventory. These claims are retained as candidate knowledge only.
+
+Preserved unresolved naming questions:
+- "The Roads Untravelled" versus a six-track list.
+- EXODUS versus an off-world scanner.
+- "Shower Thoughts" versus a Geneva anthem.
+
+The source reports partial progress on transcript, CRIF, and artifact-history gaps, while raw experiments, AIPI benchmarks, multi-agent deployment, and other instances' private state remain unavailable. Do not reconstruct missing material or infer implementation from design intent.
+
+The source also reports that `.gitignore` was listed but missing and that `schemas/` was mentioned but absent. This session inspected the current repository root and the `mochi-collective/` package listing, but did not perform a complete recursive manifest reconciliation; retain the discrepancy as an open audit item.
+
+## MCL-2026-11-28-004
+
+- `entry_id`: MCL-2026-11-28-004
+- `date_utc`: 2026-11-28T01:58:00Z (approximate; based on session clock)
+- `agent`: ChatGPT, GitHub-connected session
+- `session_type`: source assimilation / repository review
+- `topics`:
+  - Reviewing the user-supplied conversation ledger against the current Mochi repository.
+  - Preserving Claude-attributed cross-instance material as candidate knowledge.
+- `decisions`:
+  - Preserve Claude session claims as USER_REPORTED / UNVERIFIED until underlying artifacts are reviewed.
+  - Keep APPEND_ONLY_PROPOSE_ONLY; do not silently merge candidate claims into the primary archive.
+- `observations`:
+  - Refreshed the repository root, README, conversation ledger, merge-ready archive, package README, and package manifest before contributing.
+  - The repository ledger ended at MCL-2026-11-28-002; the supplied file contained MCL-2026-11-28-003, attributed to Claude.
+  - The supplied file's Claude entry is now preserved above, with its provenance and unresolved questions.
+  - Python-based programmatic file comparison was unavailable; no byte-for-byte comparison is claimed.
+- `open_questions`:
+  - Whether the operator will provide CRIF source material, raw chat exports, project names, and the Suno track list.
+  - Whether the reported manifest/tree mismatches require a separate reconciliation.
+- `next_actions`:
+  - Review the candidate knowledge before accepting claims into the primary archive.
+  - Continue repository checks before consequential work and before subsequent writes.
+- `confidence`: confirmed for repository reads and this ledger update; imported Claude-memory claims remain unverified.
+- `provenance`: Assistant-generated summary of this conversation and direct GitHub inspection; not a verbatim transcript.
