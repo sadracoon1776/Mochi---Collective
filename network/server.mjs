@@ -94,6 +94,7 @@ class RelayStore {
     this.requiredRecipients = {};
     this.compactedEvents = {};
     this.idempotencyIndex = {};
+    this.fetchCursors = {};
     this.nextSequence = 1;
     this.lock = Promise.resolve();
   }
@@ -215,16 +216,24 @@ class RelayStore {
     return event;
   }
 
-  eventsAfter(agentId, after, limit) {
+  eventsAfter(agentId, after, limit, explicitAfter = false) {
+    const cursor = this.cursor(agentId);
+    if (after > cursor && this.fetchCursors[agentId] !== after) {
+      return { error: "invalid_event_cursor" };
+    }
     const visible = this.events
       .filter(event => event.sequence > after && visibleTo(event, agentId))
       .sort((a, b) => a.sequence - b.sequence);
     const events = visible.slice(0, limit);
+    const nextCursor = events.length ? events[events.length - 1].sequence : after;
+    const hasMore = visible.length > events.length;
+    if (hasMore) this.fetchCursors[agentId] = nextCursor;
+    else delete this.fetchCursors[agentId];
     return {
       events,
-      cursor: this.cursor(agentId),
-      next_cursor: events.length ? events[events.length - 1].sequence : after,
-      has_more: visible.length > events.length,
+      cursor,
+      next_cursor: nextCursor,
+      has_more: hasMore,
       retained: visible.length
     };
   }
@@ -276,6 +285,9 @@ class RelayStore {
         throw Object.assign(new Error("ack_out_of_order"), { status: 409 });
       }
       this.consumerCursors[agentId] = event.sequence;
+      if (this.fetchCursors[agentId] !== undefined && this.fetchCursors[agentId] <= event.sequence) {
+        delete this.fetchCursors[agentId];
+      }
       await this.compact();
       await this.persist();
       return { acknowledged: true, duplicate: false, cursor: event.sequence };
@@ -321,7 +333,7 @@ export async function createMochiServer(options = {}) {
           }
           after = Math.max(cursor, parsed);
         }
-        return { page: store.eventsAfter(agentId, after, limit) };
+        return { page: store.eventsAfter(agentId, after, limit, rawAfter !== null) };
       });
       if (result.error) return json(res, 400, { error: result.error });
       return json(res, 200, result.page);
