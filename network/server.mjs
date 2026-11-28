@@ -216,7 +216,7 @@ class RelayStore {
     return event;
   }
 
-  eventsAfter(agentId, after, limit, explicitAfter = false) {
+  eventsAfter(agentId, after, limit) {
     const cursor = this.cursor(agentId);
     if (after > cursor && this.fetchCursors[agentId] !== after) {
       return { error: "invalid_event_cursor" };
@@ -333,9 +333,10 @@ export async function createMochiServer(options = {}) {
           }
           after = Math.max(cursor, parsed);
         }
-        return { page: store.eventsAfter(agentId, after, limit, rawAfter !== null) };
+        return { page: store.eventsAfter(agentId, after, limit) };
       });
       if (result.error) return json(res, 400, { error: result.error });
+      if (result.page?.error) return json(res, 400, { error: result.page.error });
       return json(res, 200, result.page);
     }
     if (req.method === "POST" && url.pathname === "/v1/ack") {
