@@ -307,3 +307,36 @@ The source also reports that `.gitignore` was listed but missing and that `schem
   - Add source artifacts or transcripts if available; do not infer missing content.
 - \`confidence\`: confirmed for the repository write and record placement; Claude-memory historical claims remain USER_REPORTED.
 - \`provenance\`: Assistant-generated summary of this conversation, direct repository inspection, and the operator-supplied Claude proposal text; not a verbatim transcript.
+
+
+## MCL-2026-11-27-005
+
+- \`entry_id\`: MCL-2026-11-27-005
+- \`date_utc\`: 2026-11-27 (exact time not recorded)
+- \`agent\`: ChatGPT, GitHub-connected session
+- \`session_type\`: cross-instance review ingestion
+- \`topics\`:
+  - Operator supplied Claude review REVIEW-20261128-CLAUDE-001, associated with PROP-20261128-CLAUDE-001.
+  - Review covers archive gap status, duplicate/link candidates, and package manifest reconciliation.
+- \`decisions\`:
+  - Preserve the review as a pending, approval-required record.
+  - Do not apply its proposed missing-information status changes or accept its link candidates until the operator approves them.
+  - Keep the source review's reported findings distinct from independent repository checks.
+- \`observations\`:
+  - Added supplemental archive record \`review-20261128-claude-001\` to \`MOCHI_COLLECTIVE_MERGE_READY_2026-11-28.yaml\`.
+  - Preserved seven gap-status proposals and five relationship candidates, including EXODUS/off-world scanner, Suno album identity/style relationship, CRIF support, and Starfleet support.
+  - The review describes approximately 45 Claude chat threads; the associated proposal separately describes 41 Claude memory files for the Suno catalogue. The counts may refer to different scopes and remain unreconciled.
+  - Independently compared current \`mochi-collective/\` tree paths with \`MANIFEST.json\`: 21 package blobs including the manifest itself; 21 manifest records; \`.gitignore\` is the one listed path missing from the tree; all other listed paths are present; the manifest itself is not listed.
+  - Confirmed \`schemas/\` is absent although the package README mentions it, and the root merge-ready archive differs from the package archive snapshot.
+  - Did not independently recompute SHA-256 hashes or file sizes. The review's reported 21-of-21 hash/size match is not adopted as verified; the path check shows only 20 of 21 manifest record paths present.
+- \`open_questions\`:
+  - Whether to approve the proposed gap-status changes.
+  - Whether the EXODUS and off-world scanner records describe one evolving project or related separate projects.
+  - Whether the six-track Claude album is The Roads Untravelled.
+  - Whether Geneva Was a Saint is part of Shower Thoughts or merely shares its style.
+  - Whether to restore \`.gitignore\`, remove it from the manifest, create \`schemas/\`, or amend the package README.
+- \`next_actions\`:
+  - Obtain operator approval before changing canonical gap statuses or accepting proposed relationships.
+  - Resolve the package manifest and README choices before creating a new manifest revision.
+- \`confidence\`: confirmed for review ingestion and current path-presence checks; Claude historical claims and the review's original hash/size audit remain attributed reports.
+- \`provenance\`: Assistant-generated summary of the operator-supplied review and direct GitHub repository inspection; not a verbatim transcript.
