@@ -141,6 +141,8 @@ The runtime can load a trusted local ES module through `MOCHI_AGENT_TOOLS_MODULE
 ```js
 export async function executeTask({ task, agentId, eventId, idempotencyKey, emit }) {
   // Execute only actions explicitly permitted for this agent.
+  // Use idempotencyKey for external effects; emitted events require a stable action key:
+  // await emit("message.posted", { text: "result" }, "result-1");
   // Return { status: "completed", summary: "...", artifacts: [] }.
 }
 ```
