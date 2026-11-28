@@ -124,7 +124,7 @@ export class CollectiveMemory {
 
   async corroborateCommunity(candidateId, reviewerAgent, evidence) {
     await this.load();
-    if (!candidateId || !reviewerAgent || reviewerAgent === this.agentId) return false;
+    if (!candidateId || !reviewerAgent) return false;
     const item = this.data.community.find(entry => entry.id === candidateId);
     const summary = safeText(evidence, 500);
     if (!item || !summary || item.source_agents.includes(reviewerAgent) ||
