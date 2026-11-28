@@ -3,6 +3,8 @@ import assert from "node:assert/strict";
 import fs from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
+import { execFileSync } from "node:child_process";
+import { fileURLToPath } from "node:url";
 import { DurableEventProcessor } from "./agent-runtime-state.mjs";
 
 async function fixture(t, options = {}) {
@@ -181,4 +183,40 @@ test("legacy handled_event_ids state migrates without replaying completed work",
   const saved = JSON.parse(await fs.readFile(statePath, "utf8"));
   assert.equal(saved.schema_version, 2);
   assert.ok(saved.completed_event_ids.includes("old-event-2"));
+});
+
+
+test("operator CLI lists dead letters and requeues them without losing history", async (t) => {
+  const dir = await fs.mkdtemp(path.join(os.tmpdir(), "mochi-operator-cli-"));
+  const statePath = path.join(dir, "agent.json");
+  t.after(() => fs.rm(dir, { recursive: true, force: true }));
+  await fs.writeFile(statePath, JSON.stringify({
+    schema_version: 2,
+    completed_event_ids: [],
+    deliveries: {
+      "cli-dead-event": {
+        event: event("cli-dead-event"),
+        status: "dead_letter",
+        attempt_count: 3,
+        total_attempts: 3,
+        requeue_count: 0,
+        next_attempt_at: null,
+        last_error: { message: "upstream unavailable" },
+        error_history: [{ message: "first failure" }]
+      }
+    }
+  }));
+  const script = fileURLToPath(new URL("./agent-state.mjs", import.meta.url));
+  const env = { ...process.env, MOCHI_STATE_FILE: statePath };
+  const listed = JSON.parse(execFileSync(process.execPath, [script, "list"], { env, encoding: "utf8" }));
+  assert.equal(listed.failures.length, 1);
+  assert.equal(listed.failures[0].event_id, "cli-dead-event");
+
+  const requeued = JSON.parse(execFileSync(process.execPath, [script, "requeue", "cli-dead-event"], { env, encoding: "utf8" }));
+  assert.equal(requeued.status, "pending");
+  const saved = JSON.parse(await fs.readFile(statePath, "utf8"));
+  assert.equal(saved.deliveries["cli-dead-event"].status, "pending");
+  assert.equal(saved.deliveries["cli-dead-event"].attempt_count, 0);
+  assert.equal(saved.deliveries["cli-dead-event"].total_attempts, 3);
+  assert.equal(saved.deliveries["cli-dead-event"].error_history.length, 1);
 });
