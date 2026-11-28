@@ -12,7 +12,7 @@ Never commit API keys to this repository, paste them into chat, put them in even
 
 ## Dedicated GPT relay configuration
 
-The GPT relay's private environment file is `network/.env.gpt-relay`. Start from `network/gpt-relay.env.example` and set:
+The supported host is Android 15 using Termux. Follow `network/ANDROID_HOST_SETUP.md`. The GPT relay's private environment file is `network/.env.gpt-relay`. Start from `network/gpt-relay.env.example` and set:
 
 - `MOCHI_AGENT_ID=GPT_RELAY_01`
 - `MOCHI_AGENT_TOKEN` — unique relay token of at least 32 characters, also configured for this agent in Cloudflare's `MOCHI_AGENT_TOKENS_JSON` secret
@@ -23,7 +23,7 @@ The GPT relay's private environment file is `network/.env.gpt-relay`. Start from
 
 The OpenAI API key authenticates model requests. The Mochi agent token authenticates to the relay. They are different credentials and must never be substituted for one another.
 
-## GitHub Actions secret
+## GitHub Actions secret (optional)
 
 The repository secret should be named exactly `OPENAI_API_KEY`. A workflow that needs the key must map it explicitly:
 
@@ -34,7 +34,7 @@ env:
 
 This mapping only makes the key available to that workflow step/job. It does not make the key available to a locally running Docker container or create a persistent agent process.
 
-## Local or VPS deployment
+## Android deployment
 
 Keep the real `.env.gpt-relay` file private and untracked. Verify it is ignored by Git before committing. Start the persistent agent from the `network` directory:
 
