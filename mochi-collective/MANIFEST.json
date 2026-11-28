@@ -1,0 +1,122 @@
+{
+  "repository": "mochi-collective",
+  "package_status": "BOOTSTRAP_SNAPSHOT_NOT_CONNECTED",
+  "created_at_utc": "2026-11-28",
+  "merge_policy": "APPEND_ONLY_PROPOSE_ONLY",
+  "human_approval_required": true,
+  "source_archive_ids": [
+    "MOCHI_COLLECTIVE_KNOWLEDGE_ARCHIVE"
+  ],
+  "records": [
+    {
+      "path": ".gitignore",
+      "size_bytes": 106,
+      "sha256": "a4d5854396ee2bc9dbdc9fda3ef2ac4a942ffee3666ebf4e4142ca9fdec2dd46"
+    },
+    {
+      "path": "README.md",
+      "size_bytes": 4023,
+      "sha256": "7857e4cc3f6633b364346e514f127103ca12929db6ed3d1f5b39522e0a3a3e7e"
+    },
+    {
+      "path": "archive/MOCHI_ARCHIVE_FULL_ACCESSIBLE_2026-11-28.yaml",
+      "size_bytes": 31363,
+      "sha256": "bed2a165ed1013ccaadc058432292aa2033dee98a8363824b6bbd20d6d493076"
+    },
+    {
+      "path": "archive/MOCHI_COLLECTIVE_MERGE_READY_2026-11-28.yaml",
+      "size_bytes": 37188,
+      "sha256": "43c4cac7b35d8b7c370e8ec6d0084d6d0ced369585842e83bbb78cd82c03d30d"
+    },
+    {
+      "path": "contributions/PROPOSAL_TEMPLATE.yaml",
+      "size_bytes": 387,
+      "sha256": "af15b7956d4f356edd2f6f212dcf8a86f0ebb2597cb8c5eb4f4b9e1d893cf5f6"
+    },
+    {
+      "path": "contributions/README.md",
+      "size_bytes": 216,
+      "sha256": "9e1d1d1e9b1cc5c8e5c03dfc9c63575603684537b9a0bff1b6af4a52b2efefe5"
+    },
+    {
+      "path": "core/COLLABORATION_PROTOCOL.md",
+      "size_bytes": 1554,
+      "sha256": "65d46cc76ad150b1cb86781603241b69e60340d5fad9ce3c49f38e740542111f"
+    },
+    {
+      "path": "core/IDENTITY_BOUNDARIES.md",
+      "size_bytes": 500,
+      "sha256": "dfc2a14d7a39edc3fb2c96809a0eb50142fa2dbe35c3bc6a391ad096fdb62306"
+    },
+    {
+      "path": "core/PROVENANCE_CLASSES.yaml",
+      "size_bytes": 381,
+      "sha256": "d6830c9c2c779a15692b147f61d6913858cda1a9e9065165d9c2ab228ad84f61"
+    },
+    {
+      "path": "experiments/EXPERIMENT_TEMPLATE.yaml",
+      "size_bytes": 282,
+      "sha256": "4fa4a060eae72d5160193fcadf9fa078245f42cff450d92b0c172ab60086ebcd"
+    },
+    {
+      "path": "experiments/README.md",
+      "size_bytes": 189,
+      "sha256": "bff3ef26795764d9e319b3aae5703b5808105eecd67c8bad80f318c165aef4e5"
+    },
+    {
+      "path": "projects/exodus/EXODUS_scanner.html",
+      "size_bytes": 29526,
+      "sha256": "0ff406534b5fca8c83675c8e85eff5fd780d2faef4b640f0e467b779fe39dabd"
+    },
+    {
+      "path": "projects/mochi/source/MOCHI_SOURCE_ORIGINAL.zip",
+      "size_bytes": 9360,
+      "sha256": "5f64fd997edaece2d8613b3d3f361856ff20b4ef34c3e08dfc0c1867c06559b1"
+    },
+    {
+      "path": "projects/mochi/source/MOCHI_SOURCE_WITH_KNOWLEDGE_ARCHIVE.zip",
+      "size_bytes": 17189,
+      "sha256": "4f008761bb92c190abdf0c689e95f2c129daca364183ca916afdcefb8162555f"
+    },
+    {
+      "path": "projects/omniverse/omniverse_gateway.html",
+      "size_bytes": 6857,
+      "sha256": "d35801ce874c73918ae780cc6252d0d8e03c8de1764bcff7c1e1075706238635"
+    },
+    {
+      "path": "projects/starfleet/starfleet_command_frontiers.html",
+      "size_bytes": 29571,
+      "sha256": "d01058db0e5c2795895b07f366ddb068487fb0e8269b0f9a569ae4bf686a2567"
+    },
+    {
+      "path": "projects/starfleet/starfleet_tactical_simulator.html",
+      "size_bytes": 14138,
+      "sha256": "40de03b6cc4e384652eec10329a77cfb6371665a06114c46854cf3c91e559165"
+    },
+    {
+      "path": "reviews/CONFLICT_TEMPLATE.yaml",
+      "size_bytes": 329,
+      "sha256": "24718c17270a5ff3f5e211b64fdd79d3958380342226302295f36e12571a521d"
+    },
+    {
+      "path": "reviews/README.md",
+      "size_bytes": 140,
+      "sha256": "991c3934f0619d03b2760d64ffe0e1057154a75006ad8d0e7eb56eb749558059"
+    },
+    {
+      "path": "sessions/README.md",
+      "size_bytes": 174,
+      "sha256": "7a262be70cf3a8dc3a64458fed585011da2701eb8346436deb2c2526b534e860"
+    },
+    {
+      "path": "sessions/SESSION_TEMPLATE.yaml",
+      "size_bytes": 448,
+      "sha256": "342e8eae6ffc90aca88d1a478f86d972b1d4e77fb78e6a9fc2da6ed646064934"
+    }
+  ],
+  "limitations": [
+    "Not a complete export of all historical conversations.",
+    "No live synchronization has been configured.",
+    "Imported project artifacts are snapshots; presence does not prove current deployment or full validation."
+  ]
+}

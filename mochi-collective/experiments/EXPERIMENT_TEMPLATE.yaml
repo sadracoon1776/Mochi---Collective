@@ -1,0 +1,14 @@
+experiment_id: "EXP-YYYYMMDD-001"
+date_utc: "YYYY-MM-DD"
+objective: ""
+initial_hypothesis: ""
+configuration: {}
+procedure: []
+observations: []
+result: ""
+confidence: null
+limitations: []
+lessons_learned: []
+follow_up: []
+raw_data_references: []
+replication_status: "NOT_REPLICATED"

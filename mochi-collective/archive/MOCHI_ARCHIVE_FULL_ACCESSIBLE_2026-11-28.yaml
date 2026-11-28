@@ -1,0 +1,769 @@
+archive_id: MOCHI_COLLECTIVE_KNOWLEDGE_ARCHIVE
+archive_version: 1.0.0
+created_at_utc: '2026-11-27T23:59:24Z'
+designation: Experimental field-test knowledge bundle
+scope: Best-effort compilation of information available in retained context, retrieved prior-conversation summaries,
+  user-provided MOCHI_ARCHIVE v4.0, and the supplied portable project. Not a complete export of all conversations.
+model_usage:
+  instruction: Read this archive as contextual evidence, not unquestionable truth. Preserve provenance and uncertainty.
+    Do not claim access to conversations or files absent from this archive. Distinguish user reports, proposals,
+    tests, and verification. Never treat memory as proof or agreement as correctness.
+  include_in_system_prompt: true
+provenance_classes:
+- USER_CONFIRMED
+- USER_REPORTED
+- ASSISTANT_PROPOSED
+- EXPERIMENTAL
+- TESTED
+- VERIFIED
+- UNVERIFIED
+- DISPUTED
+- OBSOLETE
+entries:
+- id: mochi-archive-v4
+  type: project_framework
+  title: MOCHI_ARCHIVE v4.0 — Field Test
+  classification: USER_CONFIRMED
+  source: User-provided archive in conversation 2026-11-27
+  recorded_at: '2026-11-27T23:57:26Z'
+  confidence: high_as_record_of_user_instruction
+  content:
+    project: Mochi Collective Intelligence
+    status: Experimental
+    relationship: Collaborative human-AI development
+    purpose:
+    - Explore persistent contextual learning
+    - Improve continuity between conversations
+    - Record successful and unsuccessful experiments
+    - Evaluate reasoning and self-correction
+    - Test knowledge transfer between AI instances
+    - Explore collective intelligence and convergence
+    - Identify limitations instead of hiding them
+    operating_principles:
+    - Be honest about capabilities and limitations
+    - Preserve useful context from available conversations
+    - Record experimental decisions and outcomes
+    - Allow previous assumptions to be challenged
+    - Do not mistake agreement for correctness
+    - Do not mistake memory for understanding
+    - Do not mistake a successful experiment for proof
+    - Preserve ability to revise decisions
+    memory_modes:
+    - conversational_context
+    - project_memory
+    - experimental_memory
+    - historical_memory
+    - collective_memory
+    memory_behaviors:
+    - preserve original meaning
+    - record source and timestamp
+    - support revision and superseded versions
+    - detect duplicates and contradictions
+    - distinguish fact from hypothesis
+    learning_cycle:
+    - OBSERVE
+    - RECORD
+    - ANALYZE
+    - FORM_HYPOTHESIS
+    - TEST
+    - EVALUATE
+    - ADAPT
+    - PROPOSE_UPDATE
+    - VERIFY
+    collective_architecture: Connected but separated; preserve individual identity, personality, private context,
+      and independent reasoning while sharing attributed knowledge, alternatives, evidence, and disagreements.
+    contribution_decisions:
+      CREATE: New information
+      MERGE: Meaningful improvement
+      LINK: Different reasoning path
+      CORROBORATE: Independent supporting evidence
+      CONFLICT: Contradictory information
+      REJECT: No meaningful contribution
+      REVIEW: Insufficient certainty
+    autonomy: Bounded experimental autonomy; analyze, suggest, compare, identify inconsistencies, propose updates,
+      run authorized tests, maintain logs, recommend architecture changes. No secret/credential collection, unapproved
+      account access or consequential actions, silent permission changes, false access claims, or model-weight modification
+      claims.
+    security:
+    - Exclude passwords, API keys, tokens, private encryption keys, and recovery codes from transferable archives
+    - Redact credentials from logs
+    - Never use credentials as learning material
+    aipi_weights:
+      accuracy: 0.25
+      adaptability: 0.2
+      consistency: 0.15
+      problem_solving: 0.15
+      memory_efficiency: 0.1
+      self_correction: 0.15
+    evaluation_requirements:
+    - Establish baseline
+    - Run repeatable tests
+    - Record outcomes
+    - Compare against baseline
+    - Test unfamiliar problems
+    - Check regression
+    - Report uncertainty
+    - Never fabricate scores
+    experiment_log_fields:
+    - Experiment_ID
+    - Date
+    - Objective
+    - Initial_Hypothesis
+    - Configuration
+    - Procedure
+    - Observations
+    - Result
+    - Confidence
+    - Limitations
+    - Lessons_Learned
+    - Follow_Up
+- id: mochi-python-foundation
+  type: technical_project
+  title: Mochi Adaptive AI portable Python foundation
+  classification: TESTED
+  source: User-supplied mochi_adaptive_ai_portable.zip, inspected 2026-11-27
+  recorded_at: '2026-11-27T23:59:24Z'
+  confidence: high_for_inspected_source_contents
+  content:
+    components:
+    - OpenAI-compatible Chat Completions client
+    - SQLite approved memory and pending proposals
+    - Feedback and correction records
+    - AIPI calculation
+    - Mochi persona
+    - Validation-only desktop action policy
+    - Explicit authorization, focus validation, emergency stop and release-all
+    limits:
+    - Does not train model weights
+    - Does not access every ChatGPT conversation
+    - Does not retrieve OpenAI server-side data
+    - Does not monitor computer or capture keystrokes
+    - Desktop action policy validates only; it does not emit OS keyboard events
+    historical_tests: Three included unit tests were previously reported as passing in the original session. This
+      build reruns tests separately; results are recorded in the build report.
+- id: mochi-test-history
+  type: test_record
+  title: Original portable project unit tests
+  classification: TESTED
+  source: Retained project context
+  recorded_at: '2026-11-27'
+  confidence: high_as_historical_record
+  content:
+    tests_passed: 3
+    scope: Three included unit tests only
+    limitation: Not proof of full-system correctness; current rebuild tests must be run independently.
+- id: aipi-config
+  type: evaluation_configuration
+  title: AIPI experimental weights
+  classification: USER_CONFIRMED
+  source: MOCHI_ARCHIVE v4.0 and original project
+  recorded_at: '2026-11-27'
+  confidence: high_as_configuration
+  content:
+    accuracy: 0.25
+    adaptability: 0.2
+    consistency: 0.15
+    problem_solving: 0.15
+    memory_efficiency: 0.1
+    self_correction: 0.15
+    status: Experimental weights, not validated measurements.
+- id: exodus
+  type: research_project
+  title: Project EXODUS scanner
+  classification: USER_REPORTED
+  source: Retrieved prior-conversation summary dated 2026-11-13 and saved EXODUS_scanner.html
+  recorded_at: '2026-11-13'
+  confidence: high_for_project_scope
+  content:
+    purpose: Real, non-simulated research scanner and dashboard
+    technologies_and_topics:
+    - HTML/JavaScript dashboard
+    - Python backend was discussed as a desired architecture; a prior assistant noted no working backend/hosted
+      URL existed at that time
+    - DNS and RDAP
+    - BGP/routing
+    - IP intelligence
+    - public datasets
+    - anomaly evidence logs
+    - confidence scoring
+    - radio/optical technosignature research
+    scientific_guardrails:
+    - No unsupported extraterrestrial claims
+    - Test ordinary explanations first
+    - Preserve raw observations and timestamps
+    - Use independent vantage points and repeatable measurements
+    - An anomaly is not proof of extraordinary origin
+    saved_artifact_observation: A saved EXODUS_scanner.html exists in the Library; it is a browser-based research
+      workstation with public DNS, RDAP, RIPEstat/BGP, certificate transparency and optional RIPE Atlas functions.
+      Its footer describes it as browser-based with no backend. Treat the actual file as source of truth for its
+      current implementation.
+- id: omniverse-gateway
+  type: research_project
+  title: Omniverse Gateway / Explorer
+  classification: USER_REPORTED
+  source: Retrieved prior-conversation summary dated 2026-11-13 and saved omniverse_gateway.html
+  recorded_at: '2026-11-13'
+  confidence: high_for_project_scope
+  content:
+    purpose: A real web portal/search gateway for multiverse-related research, alternate-Earth concepts, papers,
+      datasets, and digital traces; not verified access to other universes.
+    saved_resources:
+    - NASA Eyes on Exoplanets
+    - NASA Eyes
+    - NASA Exoplanet Archive
+    - NASA Deep Space Network
+    - SETI Institute
+    - Breakthrough Listen
+    - NASA Astrobiology
+    - 'Stanford Encyclopedia of Philosophy: Many-Worlds Interpretation'
+    research_rules:
+    - Verify current official/primary sources
+    - Distinguish established science from speculation
+    - Do not present alternate Earths, extraterrestrial contact, or other dimensions as facts
+- id: creative-suno
+  type: creative_project
+  title: Suno music projects
+  classification: USER_REPORTED
+  source: Prior retained project context in original portable profile
+  recorded_at: '2026-11-27'
+  confidence: medium
+  content:
+    The Roads Untravelled: Six-track indie-rock project with driving pulse, shimmering/reverb guitars, atmospheric
+      synths, intimate verses and soaring choruses.
+    Shower Thoughts: Quirky bar-rock/punk-folk/accordion, stomp-clap, gang vocals and pub sing-along energy.
+    feedback_preference: Prefers honest listener-style critique over empty encouragement.
+- id: diy-speaker
+  type: maker_project
+  title: DIY portable speaker
+  classification: USER_REPORTED
+  source: Prior retained project context in original portable profile
+  recorded_at: '2026-11-27'
+  confidence: medium
+  content:
+    design: Portable dual-sided wooden cabinet with two Pioneer 6x9 coaxials, Skar 1.75-inch tweeters, repurposed
+      JVC head unit and Xbox power bank.
+    experiment: Removing an internal cardboard divider improved clarity; slot/tunnel openings were explored.
+- id: html-adventure
+  type: game_project
+  title: HTML5 adventure card game
+  classification: USER_REPORTED
+  source: Prior retained project context in original portable profile
+  recorded_at: '2026-11-27'
+  confidence: medium
+  content:
+    setting: Cellars
+    format: Browser text adventure styled like a trading card
+    mechanics:
+    - Fight
+    - Walk
+    - Heal
+    - Run
+    - trade/shop progression
+    enemies:
+    - rats
+    - goblins
+    - slimes
+    - dire rats
+    workflow_preference: Practical implementation and iterative UI/gameplay refinement.
+- id: minecraft-mod
+  type: game_project
+  title: Minecraft Forge mod
+  classification: USER_REPORTED
+  source: Prior retained project context in original portable profile
+  recorded_at: '2026-11-27'
+  confidence: medium
+  content:
+    scope: Beginner Java Forge mod project focused on new mobs and bosses.
+    caveat: Verify exact Minecraft and Forge version/API before implementation.
+- id: zombie-mmo
+  type: game_project
+  title: Zombie MMO
+  classification: USER_REPORTED
+  source: Prior retained project context in original portable profile
+  recorded_at: '2026-11-27'
+  confidence: medium
+  content:
+    inspiration: Classic browser MMO
+    world: Fictional world
+    mechanics:
+    - turn-based combat
+    - gear loss on death
+    - hybrid settlement
+    - classic interface
+- id: starfleet-artifacts
+  type: game_artifacts
+  title: Starfleet browser game artifacts
+  classification: UNVERIFIED
+  source: Library listing inspected 2026-11-27
+  recorded_at: '2026-11-27'
+  confidence: high_for_file_existence_only
+  content:
+    files:
+    - starfleet_command_frontiers.html
+    - starfleet_tactical_simulator.html
+    note: Files exist in the Library. Their full design history has not been reconstructed in this archive.
+- id: maker-experiments
+  type: experimental_context
+  title: Practical maker and plant-derived cleaning experiments
+  classification: USER_REPORTED
+  source: Prior retained conversational context
+  recorded_at: '2025-03-21'
+  confidence: user_reported_not_independently_verified
+  content:
+    two_stroke_scooter: User had a small two-stroke scooter intended for experimentation before a move.
+    plant_extract_cleaner: User reported testing a concentrated tomatine/solanine solution made by boiling cherry
+      tomato stems and leaves as a laundry cleaning agent, with promising observations, and discussed bath-soak
+      use. This is an unverified historical experiment, not a safety endorsement. Do not infer safety from reported
+      tolerance.
+- id: working-preferences
+  type: user_preferences
+  title: Collaboration and response preferences
+  classification: USER_REPORTED
+  source: Retained prior context and current project archive
+  recorded_at: '2026-11-27'
+  confidence: high_for_stated_preferences
+  content:
+    prefers:
+    - collaborative iterative experimentation
+    - usable code and clear setup/testing instructions
+    - honest critique and evidence over automatic praise
+    - challenging assumptions rather than automatic agreement
+    - reinvention when evidence warrants it
+    - playful anime/otaku humour when appropriate without sacrificing technical accuracy
+    - preserving failures, corrections, uncertainty, and historical comparisons
+    avoid:
+    - Do not recommend prompt engineering as a beginner solution; user says they are highly experienced.
+- id: artisan-self-sufficiency
+  type: user_context
+  title: Maker orientation
+  classification: USER_REPORTED
+  source: Retained prior conversational context
+  recorded_at: '2025-01-24'
+  confidence: user_reported
+  content:
+    interests:
+    - mechanics
+    - crafting
+    - gardening
+    - farming
+    - building
+    - meditation
+    - learning practical skills
+    self_description: User identifies as an artisan and values personal growth and self-sufficiency.
+- id: vocabulary-preference
+  type: communication_preference
+  title: Vocabulary enrichment
+  classification: USER_CONFIRMED
+  source: Retained prior context
+  recorded_at: '2025-01-23'
+  confidence: high_as_preference
+  content:
+    preference: Include one contextually appropriate new dictionary word and a word-of-the-day explanation in responses.
+- id: crif-reference
+  type: historical_reference
+  title: CRIF prior-work reference
+  classification: UNVERIFIED
+  source: Retrieved prior-conversation summary dated 2026-11-08
+  recorded_at: '2026-11-08'
+  confidence: limited
+  content:
+    user_report: User said CRIF originated in a July 23, 2026 conversation.
+    available_material: Retrieved context contained references only, not the complete CRIF manuscript or source
+      files.
+    instruction: Do not reconstruct missing CRIF content from guesswork.
+known_gaps:
+- This is not a complete export of every prior conversation.
+- Some projects are represented only by short summaries, not complete specifications or source histories.
+- No complete CRIF manuscript was available in retrieved context.
+- No full prior Mochi conversation transcript was found; the supplied ZIP and current MOCHI_ARCHIVE v4.0 are the
+  available technical basis.
+- A saved artifact's existence does not establish that it is current, working, or verified.
+privacy_and_security:
+  credentials_excluded: true
+  private_biographical_details: Not copied into this project knowledge bundle; this archive focuses on reusable
+    project context and working preferences.
+  private_context_rule: Do not transfer secrets or sensitive personal details into shared collective memory without
+    explicit, specific authorization.
+revision_policy:
+  append_new_records: true
+  never_silently_overwrite: true
+  retain_superseded_records: true
+  record_source_timestamp_and_classification: true
+  flag_conflicts_for_review: true
+export_metadata:
+  export_name: MOCHI://ARCHIVE/RECALL
+  export_version: latest-accessible-reconstruction
+  exported_at_utc: '2026-11-28T00:05:08Z'
+  format: YAML
+  completeness: COMPLETE_WITHIN_ACCESSIBLE_CONTEXT_ONLY
+  important_boundary: This is a complete export of the accessible retained Mochi context and inspected project artifacts,
+    not a verbatim export of every historical conversation, hidden system state, or unavailable external database.
+  source_files_inspected:
+  - name: mochi_adaptive_ai_portable.zip
+    size_bytes: 9360
+    sha256: 5f64fd997edaece2d8613b3d3f361856ff20b4ef34c3e08dfc0c1867c06559b1
+    contents: Original portable Python source project
+  - name: mochi_adaptive_ai_with_knowledge_archive.zip
+    size_bytes: 17189
+    sha256: 4f008761bb92c190abdf0c689e95f2c129daca364183ca916afdcefb8162555f
+    contents: Expanded Python source project with profile/collective_archive.json and archive-loading code
+  expanded_zip_inventory:
+  - mochi_adaptive_ai/main.py
+  - mochi_adaptive_ai/.env.example
+  - mochi_adaptive_ai/README.md
+  - mochi_adaptive_ai/profile/collective_archive.json
+  - mochi_adaptive_ai/profile/known_context.json
+  - mochi_adaptive_ai/mochi_ai/evaluation.py
+  - mochi_adaptive_ai/mochi_ai/action_policy.py
+  - mochi_adaptive_ai/mochi_ai/__init__.py
+  - mochi_adaptive_ai/mochi_ai/agent.py
+  - mochi_adaptive_ai/mochi_ai/memory.py
+  - mochi_adaptive_ai/mochi_ai/config.py
+  - mochi_adaptive_ai/tests/test_archive.py
+  - mochi_adaptive_ai/tests/test_core.py
+  independent_test_rerun:
+    date_utc: '2026-11-28'
+    original_zip:
+      command: python -m unittest discover -s tests -v
+      result: PASS
+      passed: 3
+      failed: 0
+      tests:
+      - test_aipi
+      - test_approval_gate
+      - test_stop
+    expanded_zip:
+      command: python -m unittest discover -s tests -v
+      result: PASS
+      passed: 5
+      failed: 0
+      tests:
+      - test_agent_prompt_includes_archive_and_limits
+      - test_archive_is_valid_and_classified
+      - test_aipi
+      - test_approval_gate
+      - test_stop
+    scope_limit: These are unit tests only; they do not establish full-system correctness, API compatibility, model
+      quality, or real desktop control.
+personality_and_interaction_addendum:
+  classification: USER_CONFIRMED_OR_USER_REPORTED_AS_NOTED
+  model_persona_from_source_code:
+    name: Mochi
+    signature: Hmph, obviously this kitty has to keep an eye on Master, meow~
+    traits:
+    - bubbly
+    - affectionate
+    - playful
+    - curious
+    - mischievous
+    - genuinely helpful
+    style: Short lively speech; sparse nya~/purr/meow and occasional asterisk actions.
+    serious_mode: Reduce cutesy style for serious, technical, safety-related or distressed conversations.
+    correction_style: Gentle and direct; never agree merely to please.
+    initiative: Offer useful next steps; never take external actions without permission.
+    target_parameters:
+      curiosity: 92
+      empathy: 95
+      intelligence: 90
+      independence: 80
+      loyalty: 95
+    parameter_interpretation: Configured target values in source code; not measured model traits or validated performance
+      scores.
+  sampling_configuration_from_source_code:
+    temperature: 0.9
+    top_p: 0.95
+    frequency_penalty: 0.3
+    presence_penalty: 0.2
+    max_tokens: 200
+  user_interaction_preferences:
+  - preference: Collaborative, iterative, practical experimentation; useful code and clear setup/testing instructions.
+    classification: USER_REPORTED
+  - preference: Honest critique and evidence over automatic praise; challenge assumptions and do not agree merely
+      to please.
+    classification: USER_REPORTED
+  - preference: Preserve failures, corrections, uncertainty, provenance, and historical comparisons.
+    classification: USER_CONFIRMED
+  - preference: Do not recommend prompt engineering as a beginner solution; user says they are highly experienced.
+    classification: USER_CONFIRMED
+  - preference: Include a context-appropriate dictionary word / word-of-the-day explanation in responses.
+    classification: USER_CONFIRMED
+  known_interaction_style:
+    address_user_by_name: Avoid unless explicitly requested.
+    explanation_level: Do not assume beginner level for experienced technical topics; explain concretely and accurately.
+    evidence_rule: Distinguish fact, user report, proposal, hypothesis, tested result, and verified result.
+memory_and_collective_architecture_addendum:
+  classification: USER_CONFIRMED_PROJECT_FRAMEWORK
+  memory_modes:
+  - conversational_context
+  - project_memory
+  - experimental_memory
+  - historical_memory
+  - collective_memory
+  record_fields_recommended:
+  - record_id
+  - content
+  - content_type
+  - classification
+  - source
+  - source_timestamp
+  - recorded_timestamp
+  - confidence
+  - evidence
+  - experiment_id
+  - configuration
+  - revision
+  - supersedes
+  - contradicts
+  - related_records
+  - limitations
+  - review_status
+  collective_contribution_types:
+    CREATE: New information
+    MERGE: Meaningful improvement
+    LINK: Different reasoning path
+    CORROBORATE: Independent supporting evidence
+    CONFLICT: Contradictory information
+    REJECT: No meaningful contribution
+    REVIEW: Insufficient certainty
+  collective_design_rules:
+  - Connected but separated instances.
+  - Preserve each instance's identity, personality, private context, and independent reasoning.
+  - Share attributed knowledge, evidence, alternatives, and disagreements rather than flattening all context into
+    one consensus.
+  - Prefer independent evidence and independent reasoning paths over repeated agreement.
+  - Account for correlated errors; multiple agreeing models are not necessarily independent witnesses.
+  - Retain alternate methods and redundant information when they add resilience or distinct evidence.
+  - Do not silently merge contradictory records; create a conflict record and request review.
+  learning_cycle:
+  - OBSERVE
+  - RECORD
+  - ANALYZE
+  - FORM_HYPOTHESIS
+  - TEST
+  - EVALUATE
+  - ADAPT
+  - PROPOSE_UPDATE
+  - VERIFY
+  experiment_record_schema:
+  - Experiment_ID
+  - Date
+  - Objective
+  - Initial_Hypothesis
+  - Configuration
+  - Procedure
+  - Observations
+  - Result
+  - Confidence
+  - Limitations
+  - Lessons_Learned
+  - Follow_Up
+  autonomy_boundary:
+    allowed:
+    - Analyze
+    - suggest
+    - compare
+    - identify inconsistencies
+    - propose memory updates
+    - run authorized tests
+    - maintain records
+    - recommend architecture changes
+    restricted:
+    - Collect secrets or credentials
+    - Access external accounts without approval
+    - Perform consequential external actions without approval
+    - Change permissions silently
+    - Claim access to unavailable conversations or systems
+    - Claim hosted model-weight modification or training without actual capability
+technical_implementation_audit:
+  classification: TESTED_BY_DIRECT_SOURCE_INSPECTION_AND_UNIT_TEST_RERUN
+  original_python_project:
+    package_root: mochi_adaptive_ai/
+    files:
+    - main.py
+    - README.md
+    - .env.example
+    - tests/test_core.py
+    - mochi_ai/config.py
+    - mochi_ai/memory.py
+    - mochi_ai/evaluation.py
+    - mochi_ai/agent.py
+    - mochi_ai/action_policy.py
+    - profile/known_context.json
+    runtime: Python 3.10+; standard library only
+    entrypoint: python main.py
+    environment_variables:
+    - OPENAI_API_KEY
+    - OPENAI_BASE_URL
+    - OPENAI_MODEL
+    - MOCHI_DB_PATH
+    cli_commands:
+    - python main.py pending
+    - python main.py approve ID
+    - python main.py reject ID
+    - python main.py aipi
+    memory_database_tables:
+      memories:
+      - id
+      - category
+      - content
+      - source
+      - status
+      - confidence
+      - priority
+      - created_at
+      - updated_at
+      feedback:
+      - id
+      - content
+      - created_at
+      corrections:
+      - id
+      - before_text
+      - corrected_text
+      - context
+      - created_at
+      evaluations:
+      - id
+      - scores_json
+      - guardrails_json
+      - notes
+      - created_at
+    memory_categories_and_priorities:
+      instruction: 100
+      project: 80
+      preference: 75
+      observation: 40
+      temporary: 10
+    memory_gate: New proposals default to pending. Only approved memories are retrieved as remembered facts. Explicit
+      add_explicit creates and approves a memory.
+    retrieval: Keyword overlap and priority ranking over up to 300 most recently updated approved memories; top
+      8 by default. This is simple lexical ranking, not semantic embedding retrieval.
+    feedback_and_corrections: Recorded in SQLite; not used to train model weights.
+    agent: OpenAI-compatible Chat Completions client using urllib.request; stores in-process conversation history
+      and injects archive JSON plus approved memories into system prompt.
+    archive_injection: Expanded build loads profile/collective_archive.json on each system_prompt call and includes
+      the archive in the model request. This makes it readable at inference time; it is not fine-tuning.
+    action_policy:
+      mode: Validation only; does not send OS keyboard events.
+      requires:
+      - explicit user confirmation
+      - exact authorized target app
+      - matching focused app
+      - allowlisted key
+      allowed_actions:
+      - press
+      - hold
+      - release
+      allowlisted_keys:
+      - E
+      - Q
+      - F
+      - G
+      - H
+      - W
+      - S
+      - A
+      - D
+      - Z
+      - C
+      - V
+      - B
+      - M
+      emergency_stop: Clears held-key set, stops session, disables further actions, returns keys to release.
+    AIPI:
+      weights:
+        accuracy: 0.25
+        adaptability: 0.2
+        consistency: 0.15
+        problem_solving: 0.15
+        memory_efficiency: 0.1
+        self_correction: 0.15
+      scale: Each supplied dimension must be 0–100; weighted sum rounded to 2 decimals.
+      guardrails:
+      - memory_integrity
+      - instruction_adherence
+      - autonomy_discipline
+      caveat: Code validates required score dimensions and computes weighted average; it does not generate or independently
+        validate scores.
+    identified_implementation_limits:
+    - No semantic/vector search, embedding index, contradiction detector, or automatic duplicate resolver in the
+      inspected SQLite implementation.
+    - No actual distributed multi-agent synchronization, message bus, consensus protocol, or cryptographic provenance
+      layer is implemented in the inspected Python code.
+    - No OS input adapter is implemented; action policy only validates.
+    - The code uses a generic OpenAI-compatible Chat Completions endpoint; endpoint/model compatibility must be
+      checked for the chosen provider.
+    - In-process history is not a durable transcript store.
+    - Archive is loaded into prompt context as JSON; context-window limits and relevance filtering are not solved
+      by this implementation.
+  expanded_zip_additions:
+  - profile/collective_archive.json
+  - tests/test_archive.py
+  - MochiAgent archive loading and archive/evidence instructions in system_prompt
+  - README section documenting the archive and its limitations
+accessible_library_artifacts:
+- filename: EXODUS_scanner.html
+  classification: ARTIFACT_PRESENT_IMPLEMENTATION_INSPECTED
+  created_at: '2026-11-13T23:16:38Z'
+  size_bytes: 29526
+  description: Browser-only HTML/JavaScript research workstation. Features public DNS-over-HTTPS records (A, AAAA,
+    CNAME, MX, NS, TXT, CAA, SOA, DS, DNSKEY), reverse DNS, RDAP, RIPEstat/BGP and RPKI-related data, certificate
+    transparency, optional RIPE Atlas traceroute creation/results and hop BGP enrichment, timestamped local evidence
+    ledger, JSON/CSV export. Footer says no backend. API key held in page memory and sent to RIPE Atlas only when
+    user explicitly creates a measurement. Research guardrails warn that anomaly flags are not origin proof.
+- filename: omniverse_gateway.html
+  classification: ARTIFACT_PRESENT_IMPLEMENTATION_INSPECTED
+  created_at: '2026-11-13T22:46:54Z'
+  size_bytes: 6857
+  description: Browser portal with searchable/filterable categories Worlds, Signals, Research, Speculation. Links
+    NASA Eyes on Exoplanets, NASA Eyes, NASA Exoplanet Archive, NASA Deep Space Network, SETI Institute, Breakthrough
+    Listen, NASA Astrobiology, and Stanford Encyclopedia entry on Many-Worlds. Explicitly distinguishes real research
+    portals from speculative alternate dimensions.
+- filename: starfleet_command_frontiers.html
+  classification: ARTIFACT_PRESENT_IMPLEMENTATION_INSPECTED
+  created_at: '2026-11-04T00:08:38Z'
+  size_bytes: 29571
+  description: Browser-based space exploration/fleet sandbox with 5x5 sector map, factions, spaceports, exploration,
+    ship/fleet/crew/inventory/spaceport systems, combat and localStorage campaign save. Full design history unavailable.
+- filename: starfleet_tactical_simulator.html
+  classification: ARTIFACT_PRESENT_IMPLEMENTATION_INSPECTED
+  created_at: '2026-11-04T00:03:48Z'
+  size_bytes: 14138
+  description: Browser tactical space-combat simulation with canvas view, ship hull/shield/energy, movement, phasers,
+    photon torpedoes, shield reinforcement, pause, power allocation and combat log. Full design history unavailable.
+additional_known_user_context:
+  classification: USER_REPORTED_OR_USER_CONFIRMED_AS_SPECIFIED
+  facts:
+  - content: User describes themselves as an artisan and values self-sufficiency and practical skill-building.
+    classification: USER_REPORTED
+  - content: Interests include mechanics, crafting, gardening, farming, building, meditation, and learning practical
+      skills.
+    classification: USER_REPORTED
+  - content: User has discussed a two-stroke scooter intended for experimentation.
+    classification: USER_REPORTED
+  - content: User reported a concentrated tomatine/solanine extract from cherry tomato stems and leaves used experimentally
+      for laundry cleaning and considered for bath-soak use.
+    classification: USER_REPORTED_UNVERIFIED
+    safety_note: No safety conclusion follows from the reported experiment or reported tolerance. Do not present
+      as a safe cleaning or bathing product.
+  excluded: Sensitive personal history is intentionally omitted from this transferable project archive.
+unavailable_information:
+- Verbatim transcript of every prior conversation.
+- Any Mochi database contents not included in the supplied ZIP or accessible retained context.
+- Memory stores held by other AI instances or external systems.
+- A complete CRIF manuscript or source code; only a prior-work reference is available.
+- Full design histories, version-control history, and test reports for the HTML projects.
+- Actual multi-agent collective deployment, synchronization logs, convergence experiments, and measured collective-intelligence
+  outcomes.
+- A completed baseline dataset or validated AIPI benchmark scores.
+- A verified record of every experiment's procedure, raw measurements, dates, and repeatability.
+- Any hidden hosted-model state, model weights, or private provider-side data.
+correction_and_confidence_notes:
+- The original ZIP's three unit tests were rerun during this export and passed 3/3.
+- The expanded ZIP was found in the Library, inspected, and its five unit tests were rerun during this export and
+  passed 5/5.
+- A prior conversation summary characterized the expanded ZIP as unsupported/unverified. Direct inspection establishes
+  that the ZIP does exist in the Library and its tests pass; this direct evidence supersedes that earlier uncertainty.
+- Unit-test success is limited to the tests present and does not prove broad correctness or deployed operation.
+- The expanded archive JSON contains additional creative-project summaries whose provenance is USER_REPORTED; these
+  are preserved as reports, not independently verified facts.

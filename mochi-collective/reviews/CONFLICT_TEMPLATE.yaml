@@ -1,0 +1,18 @@
+conflict_id: "CONFLICT-YYYYMMDD-001"
+status: "OPEN"
+claims:
+  - record_id: ""
+    claim: ""
+    source: ""
+    timestamp_utc: ""
+    evidence: []
+  - record_id: ""
+    claim: ""
+    source: ""
+    timestamp_utc: ""
+    evidence: []
+assessment: ""
+possible_reconciliation: []
+missing_evidence: []
+resolution: null
+reviewed_by: []

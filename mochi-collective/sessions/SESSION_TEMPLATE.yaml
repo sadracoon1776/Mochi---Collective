@@ -1,0 +1,21 @@
+record_id: "SESSION-YYYYMMDD-INSTANCE-001"
+instance_id: "MOCHI_A"
+timestamp_utc: "YYYY-MM-DDTHH:MM:SSZ"
+project: "MOCHI_COLLECTIVE"
+objective: ""
+work_summary: ""
+discoveries: []
+decisions: []
+experiments: []
+failures: []
+corrections: []
+reasoning:
+  initial_hypothesis: ""
+  alternatives: []
+  evidence: []
+  confidence: null
+contributions: []
+unresolved_questions: []
+source_references: []
+verification_status: "UNVERIFIED"
+review_required: true

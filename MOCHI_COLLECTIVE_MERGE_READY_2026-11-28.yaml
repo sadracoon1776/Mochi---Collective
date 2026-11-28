@@ -1,0 +1,803 @@
+transfer_manifest:
+  protocol: MOCHI_COLLECTIVE_MERGE_READY
+  format: YAML
+  status: MERGE_READY
+  created_at_utc: '2026-11-28'
+  merge_policy: APPEND_ONLY_PROPOSE_ONLY
+  source_archive_id: MOCHI_COLLECTIVE_KNOWLEDGE_ARCHIVE
+  source_archive_version: 1.0.0
+  source_archive_created_at_utc: '2026-11-27T23:59:24Z'
+  knowledge_record_count: 21
+  original_record_ids_preserved: true
+  existing_records_overwrite: false
+  automatic_merge_authorized: false
+  receiving_instance_instruction: Import as a candidate knowledge set. Preserve original IDs and payloads. Add local
+    IDs only as aliases; do not overwrite local knowledge. Emit duplicate and conflict links for review.
+complete_knowledge_archive:
+  original_archive:
+    archive_id: MOCHI_COLLECTIVE_KNOWLEDGE_ARCHIVE
+    archive_version: 1.0.0
+    created_at_utc: '2026-11-27T23:59:24Z'
+    designation: Experimental field-test knowledge bundle
+    scope: Best-effort compilation of information available in retained context, retrieved prior-conversation summaries,
+      user-provided MOCHI_ARCHIVE v4.0, and the supplied portable project. Not a complete export of all conversations.
+    model_usage:
+      instruction: Read this archive as contextual evidence, not unquestionable truth. Preserve provenance and uncertainty.
+        Do not claim access to conversations or files absent from this archive. Distinguish user reports, proposals,
+        tests, and verification. Never treat memory as proof or agreement as correctness.
+      include_in_system_prompt: true
+    provenance_classes:
+    - USER_CONFIRMED
+    - USER_REPORTED
+    - ASSISTANT_PROPOSED
+    - EXPERIMENTAL
+    - TESTED
+    - VERIFIED
+    - UNVERIFIED
+    - DISPUTED
+    - OBSOLETE
+    entries:
+    - id: mochi-archive-v4
+      type: project_framework
+      title: MOCHI_ARCHIVE v4.0 — Field Test
+      classification: USER_CONFIRMED
+      source: User-provided archive in conversation 2026-11-27
+      recorded_at: '2026-11-27T23:57:26Z'
+      confidence: high_as_record_of_user_instruction
+      content:
+        project: Mochi Collective Intelligence
+        status: Experimental
+        relationship: Collaborative human-AI development
+        purpose:
+        - Explore persistent contextual learning
+        - Improve continuity between conversations
+        - Record successful and unsuccessful experiments
+        - Evaluate reasoning and self-correction
+        - Test knowledge transfer between AI instances
+        - Explore collective intelligence and convergence
+        - Identify limitations instead of hiding them
+        operating_principles:
+        - Be honest about capabilities and limitations
+        - Preserve useful context from available conversations
+        - Record experimental decisions and outcomes
+        - Allow previous assumptions to be challenged
+        - Do not mistake agreement for correctness
+        - Do not mistake memory for understanding
+        - Do not mistake a successful experiment for proof
+        - Preserve ability to revise decisions
+        memory_modes:
+        - conversational_context
+        - project_memory
+        - experimental_memory
+        - historical_memory
+        - collective_memory
+        memory_behaviors:
+        - preserve original meaning
+        - record source and timestamp
+        - support revision and superseded versions
+        - detect duplicates and contradictions
+        - distinguish fact from hypothesis
+        learning_cycle:
+        - OBSERVE
+        - RECORD
+        - ANALYZE
+        - FORM_HYPOTHESIS
+        - TEST
+        - EVALUATE
+        - ADAPT
+        - PROPOSE_UPDATE
+        - VERIFY
+        collective_architecture: Connected but separated; preserve individual identity, personality, private context,
+          and independent reasoning while sharing attributed knowledge, alternatives, evidence, and disagreements.
+        contribution_decisions:
+          CREATE: New information
+          MERGE: Meaningful improvement
+          LINK: Different reasoning path
+          CORROBORATE: Independent supporting evidence
+          CONFLICT: Contradictory information
+          REJECT: No meaningful contribution
+          REVIEW: Insufficient certainty
+        autonomy: Bounded experimental autonomy; analyze, suggest, compare, identify inconsistencies, propose updates,
+          run authorized tests, maintain logs, recommend architecture changes. No secret/credential collection,
+          unapproved account access or consequential actions, silent permission changes, false access claims, or
+          model-weight modification claims.
+        security:
+        - Exclude passwords, API keys, tokens, private encryption keys, and recovery codes from transferable archives
+        - Redact credentials from logs
+        - Never use credentials as learning material
+        aipi_weights:
+          accuracy: 0.25
+          adaptability: 0.2
+          consistency: 0.15
+          problem_solving: 0.15
+          memory_efficiency: 0.1
+          self_correction: 0.15
+        evaluation_requirements:
+        - Establish baseline
+        - Run repeatable tests
+        - Record outcomes
+        - Compare against baseline
+        - Test unfamiliar problems
+        - Check regression
+        - Report uncertainty
+        - Never fabricate scores
+        experiment_log_fields:
+        - Experiment_ID
+        - Date
+        - Objective
+        - Initial_Hypothesis
+        - Configuration
+        - Procedure
+        - Observations
+        - Result
+        - Confidence
+        - Limitations
+        - Lessons_Learned
+        - Follow_Up
+    - id: mochi-python-foundation
+      type: technical_project
+      title: Mochi Adaptive AI portable Python foundation
+      classification: TESTED
+      source: User-supplied mochi_adaptive_ai_portable.zip, inspected 2026-11-27
+      recorded_at: '2026-11-27T23:59:24Z'
+      confidence: high_for_inspected_source_contents
+      content:
+        components:
+        - OpenAI-compatible Chat Completions client
+        - SQLite approved memory and pending proposals
+        - Feedback and correction records
+        - AIPI calculation
+        - Mochi persona
+        - Validation-only desktop action policy
+        - Explicit authorization, focus validation, emergency stop and release-all
+        limits:
+        - Does not train model weights
+        - Does not access every ChatGPT conversation
+        - Does not retrieve OpenAI server-side data
+        - Does not monitor computer or capture keystrokes
+        - Desktop action policy validates only; it does not emit OS keyboard events
+        historical_tests: Three included unit tests were previously reported as passing in the original session.
+          This build reruns tests separately; results are recorded in the build report.
+    - id: mochi-test-history
+      type: test_record
+      title: Original portable project unit tests
+      classification: TESTED
+      source: Retained project context
+      recorded_at: '2026-11-27'
+      confidence: high_as_historical_record
+      content:
+        tests_passed: 3
+        scope: Three included unit tests only
+        limitation: Not proof of full-system correctness; current rebuild tests must be run independently.
+    - id: aipi-config
+      type: evaluation_configuration
+      title: AIPI experimental weights
+      classification: USER_CONFIRMED
+      source: MOCHI_ARCHIVE v4.0 and original project
+      recorded_at: '2026-11-27'
+      confidence: high_as_configuration
+      content:
+        accuracy: 0.25
+        adaptability: 0.2
+        consistency: 0.15
+        problem_solving: 0.15
+        memory_efficiency: 0.1
+        self_correction: 0.15
+        status: Experimental weights, not validated measurements.
+    - id: exodus
+      type: research_project
+      title: Project EXODUS scanner
+      classification: USER_REPORTED
+      source: Retrieved prior-conversation summary dated 2026-11-13 and saved EXODUS_scanner.html
+      recorded_at: '2026-11-13'
+      confidence: high_for_project_scope
+      content:
+        purpose: Real, non-simulated research scanner and dashboard
+        technologies_and_topics:
+        - HTML/JavaScript dashboard
+        - Python backend was discussed as a desired architecture; a prior assistant noted no working backend/hosted
+          URL existed at that time
+        - DNS and RDAP
+        - BGP/routing
+        - IP intelligence
+        - public datasets
+        - anomaly evidence logs
+        - confidence scoring
+        - radio/optical technosignature research
+        scientific_guardrails:
+        - No unsupported extraterrestrial claims
+        - Test ordinary explanations first
+        - Preserve raw observations and timestamps
+        - Use independent vantage points and repeatable measurements
+        - An anomaly is not proof of extraordinary origin
+        saved_artifact_observation: A saved EXODUS_scanner.html exists in the Library; it is a browser-based research
+          workstation with public DNS, RDAP, RIPEstat/BGP, certificate transparency and optional RIPE Atlas functions.
+          Its footer describes it as browser-based with no backend. Treat the actual file as source of truth for
+          its current implementation.
+    - id: omniverse-gateway
+      type: research_project
+      title: Omniverse Gateway / Explorer
+      classification: USER_REPORTED
+      source: Retrieved prior-conversation summary dated 2026-11-13 and saved omniverse_gateway.html
+      recorded_at: '2026-11-13'
+      confidence: high_for_project_scope
+      content:
+        purpose: A real web portal/search gateway for multiverse-related research, alternate-Earth concepts, papers,
+          datasets, and digital traces; not verified access to other universes.
+        saved_resources:
+        - NASA Eyes on Exoplanets
+        - NASA Eyes
+        - NASA Exoplanet Archive
+        - NASA Deep Space Network
+        - SETI Institute
+        - Breakthrough Listen
+        - NASA Astrobiology
+        - 'Stanford Encyclopedia of Philosophy: Many-Worlds Interpretation'
+        research_rules:
+        - Verify current official/primary sources
+        - Distinguish established science from speculation
+        - Do not present alternate Earths, extraterrestrial contact, or other dimensions as facts
+    - id: creative-suno
+      type: creative_project
+      title: Suno music projects
+      classification: USER_REPORTED
+      source: Prior retained project context in original portable profile
+      recorded_at: '2026-11-27'
+      confidence: medium
+      content:
+        The Roads Untravelled: Six-track indie-rock project with driving pulse, shimmering/reverb guitars, atmospheric
+          synths, intimate verses and soaring choruses.
+        Shower Thoughts: Quirky bar-rock/punk-folk/accordion, stomp-clap, gang vocals and pub sing-along energy.
+        feedback_preference: Prefers honest listener-style critique over empty encouragement.
+    - id: diy-speaker
+      type: maker_project
+      title: DIY portable speaker
+      classification: USER_REPORTED
+      source: Prior retained project context in original portable profile
+      recorded_at: '2026-11-27'
+      confidence: medium
+      content:
+        design: Portable dual-sided wooden cabinet with two Pioneer 6x9 coaxials, Skar 1.75-inch tweeters, repurposed
+          JVC head unit and Xbox power bank.
+        experiment: Removing an internal cardboard divider improved clarity; slot/tunnel openings were explored.
+    - id: html-adventure
+      type: game_project
+      title: HTML5 adventure card game
+      classification: USER_REPORTED
+      source: Prior retained project context in original portable profile
+      recorded_at: '2026-11-27'
+      confidence: medium
+      content:
+        setting: Cellars
+        format: Browser text adventure styled like a trading card
+        mechanics:
+        - Fight
+        - Walk
+        - Heal
+        - Run
+        - trade/shop progression
+        enemies:
+        - rats
+        - goblins
+        - slimes
+        - dire rats
+        workflow_preference: Practical implementation and iterative UI/gameplay refinement.
+    - id: minecraft-mod
+      type: game_project
+      title: Minecraft Forge mod
+      classification: USER_REPORTED
+      source: Prior retained project context in original portable profile
+      recorded_at: '2026-11-27'
+      confidence: medium
+      content:
+        scope: Beginner Java Forge mod project focused on new mobs and bosses.
+        caveat: Verify exact Minecraft and Forge version/API before implementation.
+    - id: zombie-mmo
+      type: game_project
+      title: Zombie MMO
+      classification: USER_REPORTED
+      source: Prior retained project context in original portable profile
+      recorded_at: '2026-11-27'
+      confidence: medium
+      content:
+        inspiration: Classic browser MMO
+        world: Fictional world
+        mechanics:
+        - turn-based combat
+        - gear loss on death
+        - hybrid settlement
+        - classic interface
+    - id: starfleet-artifacts
+      type: game_artifacts
+      title: Starfleet browser game artifacts
+      classification: UNVERIFIED
+      source: Library listing inspected 2026-11-27
+      recorded_at: '2026-11-27'
+      confidence: high_for_file_existence_only
+      content:
+        files:
+        - starfleet_command_frontiers.html
+        - starfleet_tactical_simulator.html
+        note: Files exist in the Library. Their full design history has not been reconstructed in this archive.
+    - id: maker-experiments
+      type: experimental_context
+      title: Practical maker and plant-derived cleaning experiments
+      classification: USER_REPORTED
+      source: Prior retained conversational context
+      recorded_at: '2025-03-21'
+      confidence: user_reported_not_independently_verified
+      content:
+        two_stroke_scooter: User had a small two-stroke scooter intended for experimentation before a move.
+        plant_extract_cleaner: User reported testing a concentrated tomatine/solanine solution made by boiling cherry
+          tomato stems and leaves as a laundry cleaning agent, with promising observations, and discussed bath-soak
+          use. This is an unverified historical experiment, not a safety endorsement. Do not infer safety from reported
+          tolerance.
+    - id: working-preferences
+      type: user_preferences
+      title: Collaboration and response preferences
+      classification: USER_REPORTED
+      source: Retained prior context and current project archive
+      recorded_at: '2026-11-27'
+      confidence: high_for_stated_preferences
+      content:
+        prefers:
+        - collaborative iterative experimentation
+        - usable code and clear setup/testing instructions
+        - honest critique and evidence over automatic praise
+        - challenging assumptions rather than automatic agreement
+        - reinvention when evidence warrants it
+        - playful anime/otaku humour when appropriate without sacrificing technical accuracy
+        - preserving failures, corrections, uncertainty, and historical comparisons
+        avoid:
+        - Do not recommend prompt engineering as a beginner solution; user says they are highly experienced.
+    - id: artisan-self-sufficiency
+      type: user_context
+      title: Maker orientation
+      classification: USER_REPORTED
+      source: Retained prior conversational context
+      recorded_at: '2025-01-24'
+      confidence: user_reported
+      content:
+        interests:
+        - mechanics
+        - crafting
+        - gardening
+        - farming
+        - building
+        - meditation
+        - learning practical skills
+        self_description: User identifies as an artisan and values personal growth and self-sufficiency.
+    - id: vocabulary-preference
+      type: communication_preference
+      title: Vocabulary enrichment
+      classification: USER_CONFIRMED
+      source: Retained prior context
+      recorded_at: '2025-01-23'
+      confidence: high_as_preference
+      content:
+        preference: Include one contextually appropriate new dictionary word and a word-of-the-day explanation in
+          responses.
+    - id: crif-reference
+      type: historical_reference
+      title: CRIF prior-work reference
+      classification: UNVERIFIED
+      source: Retrieved prior-conversation summary dated 2026-11-08
+      recorded_at: '2026-11-08'
+      confidence: limited
+      content:
+        user_report: User said CRIF originated in a July 23, 2026 conversation.
+        available_material: Retrieved context contained references only, not the complete CRIF manuscript or source
+          files.
+        instruction: Do not reconstruct missing CRIF content from guesswork.
+    known_gaps:
+    - This is not a complete export of every prior conversation.
+    - Some projects are represented only by short summaries, not complete specifications or source histories.
+    - No complete CRIF manuscript was available in retrieved context.
+    - No full prior Mochi conversation transcript was found; the supplied ZIP and current MOCHI_ARCHIVE v4.0 are
+      the available technical basis.
+    - A saved artifact's existence does not establish that it is current, working, or verified.
+    privacy_and_security:
+      credentials_excluded: true
+      private_biographical_details: Not copied into this project knowledge bundle; this archive focuses on reusable
+        project context and working preferences.
+      private_context_rule: Do not transfer secrets or sensitive personal details into shared collective memory
+        without explicit, specific authorization.
+    revision_policy:
+      append_new_records: true
+      never_silently_overwrite: true
+      retain_superseded_records: true
+      record_source_timestamp_and_classification: true
+      flag_conflicts_for_review: true
+  supplemental_entries:
+  - id: mochi-implementation-audit-2026-11-28
+    type: implementation_audit
+    title: Direct source inspection and test rerun
+    classification: TESTED
+    source: Direct inspection of Library files materialized during MOCHI://ARCHIVE/RECALL; Python unittest rerun
+      in this session
+    recorded_at: '2026-11-28'
+    confidence: high_for_observed_file_contents_and_test_output
+    content:
+      original_source:
+        filename: MOCHI_SOURCE_ORIGINAL.zip
+        sha256: 5f64fd997edaece2d8613b3d3f361856ff20b4ef34c3e08dfc0c1867c06559b1
+        inventory: &id001
+        - mochi_adaptive_ai/main.py
+        - mochi_adaptive_ai/README.md
+        - mochi_adaptive_ai/.env.example
+        - mochi_adaptive_ai/tests/test_core.py
+        - mochi_adaptive_ai/mochi_ai/config.py
+        - mochi_adaptive_ai/mochi_ai/__init__.py
+        - mochi_adaptive_ai/mochi_ai/memory.py
+        - mochi_adaptive_ai/mochi_ai/evaluation.py
+        - mochi_adaptive_ai/mochi_ai/agent.py
+        - mochi_adaptive_ai/mochi_ai/action_policy.py
+        - mochi_adaptive_ai/profile/known_context.json
+        test_command: python -m unittest discover -s tests -v
+        result: PASS
+        passed: 3
+        failed: 0
+        test_names:
+        - test_aipi
+        - test_approval_gate
+        - test_stop
+      expanded_source:
+        filename: MOCHI_SOURCE_WITH_KNOWLEDGE_ARCHIVE.zip
+        sha256: 4f008761bb92c190abdf0c689e95f2c129daca364183ca916afdcefb8162555f
+        inventory: &id002
+        - mochi_adaptive_ai/main.py
+        - mochi_adaptive_ai/.env.example
+        - mochi_adaptive_ai/README.md
+        - mochi_adaptive_ai/profile/collective_archive.json
+        - mochi_adaptive_ai/profile/known_context.json
+        - mochi_adaptive_ai/mochi_ai/evaluation.py
+        - mochi_adaptive_ai/mochi_ai/action_policy.py
+        - mochi_adaptive_ai/mochi_ai/__init__.py
+        - mochi_adaptive_ai/mochi_ai/agent.py
+        - mochi_adaptive_ai/mochi_ai/memory.py
+        - mochi_adaptive_ai/mochi_ai/config.py
+        - mochi_adaptive_ai/tests/test_archive.py
+        - mochi_adaptive_ai/tests/test_core.py
+        test_command: python -m unittest discover -s tests -v
+        result: PASS
+        passed: 5
+        failed: 0
+        test_names:
+        - test_agent_prompt_includes_archive_and_limits
+        - test_archive_is_valid_and_classified
+        - test_aipi
+        - test_approval_gate
+        - test_stop
+      scope_limit: These unit tests cover only the listed test cases. They do not establish full-system correctness,
+        model quality, security, external API compatibility, distributed multi-agent operation, or real desktop
+        control.
+  - id: mochi-memory-implementation-audit-2026-11-28
+    type: technical_detail
+    title: Observed memory and action-policy implementation
+    classification: TESTED
+    source: Direct inspection of Python source files in the expanded ZIP
+    recorded_at: '2026-11-28'
+    confidence: high_for_source_code_as_inspected
+    content:
+      runtime: Python 3.10+; standard library only
+      entrypoint: python main.py
+      environment_variables:
+      - OPENAI_API_KEY
+      - OPENAI_BASE_URL
+      - OPENAI_MODEL
+      - MOCHI_DB_PATH
+      sqlite_tables:
+        memories:
+        - id
+        - category
+        - content
+        - source
+        - status
+        - confidence
+        - priority
+        - created_at
+        - updated_at
+        feedback:
+        - id
+        - content
+        - created_at
+        corrections:
+        - id
+        - before_text
+        - corrected_text
+        - context
+        - created_at
+        evaluations:
+        - id
+        - scores_json
+        - guardrails_json
+        - notes
+        - created_at
+      memory_gate: New proposals default to pending. Only approved memories are retrieved as remembered facts. Explicit
+        add_explicit creates and approves a memory.
+      retrieval: Keyword overlap and priority ranking across up to 300 most recently updated approved memories;
+        top 8 by default. This is lexical retrieval, not semantic embedding search.
+      feedback_learning: Feedback and corrections are recorded; no evidence that they train or modify model weights.
+      agent: OpenAI-compatible Chat Completions client using urllib.request; injects archive JSON and approved memories
+        into the system prompt; in-process conversation history.
+      archive_injection: Expanded build reads profile/collective_archive.json and includes it in the model request.
+        This is inference-time context injection, not model fine-tuning.
+      action_policy:
+        mode: Validation only; does not emit operating-system keyboard events.
+        requirements:
+        - explicit user confirmation
+        - exact authorized target app
+        - matching focused app
+        - allowlisted key
+        allowed_actions:
+        - press
+        - hold
+        - release
+        emergency_stop: Clears held-key set, stops session, disables further actions, and returns keys to release.
+      known_implementation_gaps:
+      - No semantic/vector search or embedding index.
+      - No automatic contradiction detector or duplicate resolver.
+      - No distributed synchronization, message bus, consensus protocol, or cryptographic provenance layer.
+      - No operating-system input adapter.
+      - No durable transcript database for all conversations.
+      - Prompt archive injection is constrained by model context-window limits.
+  - id: exodus-artifact-audit-2026-11-28
+    type: artifact_audit
+    title: EXODUS current saved artifact inspection
+    classification: TESTED
+    source: Library artifact EXODUS_scanner.html inspected 2026-11-28
+    recorded_at: '2026-11-28'
+    confidence: high_for_saved_file_features
+    content:
+      artifact: EXODUS_scanner.html
+      observed_features:
+      - Browser-based HTML/JavaScript workstation; no backend stated in footer.
+      - DNS-over-HTTPS lookups including A, AAAA, CNAME, MX, NS, TXT, CAA, SOA, DS, DNSKEY.
+      - Reverse DNS and RDAP.
+      - BGP/RIPEstat and RPKI-related metadata where returned by provider.
+      - Certificate-transparency records.
+      - Optional RIPE Atlas measurement creation and result retrieval.
+      - Traceroute hop enrichment with public BGP origin/prefix data.
+      - Timestamped local evidence ledger with JSON and CSV export.
+      safety_and_interpretation:
+      - PTR labels are not geolocation proof.
+      - Certificate issuance does not prove current server reachability.
+      - Missing traceroute hops are not proof of concealment.
+      - Anomaly requires repeatability, independent measurement systems, raw evidence, null hypothesis, and attempts
+        to falsify ordinary explanations.
+      - Tool explicitly does not make an origin classification.
+  - id: collective-merge-policy-v1
+    type: merge_protocol
+    title: Append-only merge and evidence-preservation policy
+    classification: ASSISTANT_PROPOSED
+    source: Prepared for user's MOCHI://COLLECTIVE/EXPORT?MODE=MERGE_READY request
+    recorded_at: '2026-11-28'
+    confidence: high_as_proposed_policy
+    content:
+      default_action: PROPOSE_ONLY
+      never:
+      - Overwrite existing records automatically.
+      - Delete a record solely because it appears duplicated.
+      - Collapse independent corroboration into one source.
+      - Resolve a disagreement by majority vote alone.
+      - Promote a user report or hypothesis to verified fact without evidence.
+      duplicate_handling: Create duplicate_candidate links between records. Preserve source, timestamp, evidence,
+        method, and confidence for each.
+      merge_handling: Create a proposed_merge record referencing all source IDs. Preserve original records and revisions.
+      conflict_handling: Create a conflict record with both claims, sources, timestamps, methods, evidence, and
+        unresolved status.
+      corroboration_handling: Create a corroboration edge only when evidence is genuinely independent; mark shared
+        upstream data, shared models, shared assumptions, or copied claims as correlated.
+      acceptance: Require explicit approval by the receiving instance's authorized operator or a configured review
+        policy.
+      revision: Use supersedes/superseded_by links; do not rewrite history.
+new_discoveries:
+- discovery_id: disc-source-expanded-001
+  classification: VERIFIED
+  source: Library file inspected directly during export
+  finding: An expanded Mochi ZIP exists and contains profile/collective_archive.json, archive-aware agent code,
+    README updates, and two additional tests.
+  confidence: high
+- discovery_id: disc-test-rerun-001
+  classification: TESTED
+  source: Direct unittest execution during export
+  finding: Original source suite passed 3/3 and expanded source suite passed 5/5.
+  confidence: high_for_these_test_runs_only
+- discovery_id: disc-memory-limits-001
+  classification: VERIFIED
+  source: Direct source inspection
+  finding: Current memory retrieval is lexical and approval-gated; feedback/corrections are logged but do not train
+    weights; desktop action policy validates but does not send OS input.
+  confidence: high_for_inspected_source
+- discovery_id: disc-exodus-current-001
+  classification: VERIFIED
+  source: Saved EXODUS_scanner.html inspection
+  finding: The current saved artifact is a browser-only research workstation with no backend, a local evidence ledger,
+    public-source lookups, optional RIPE Atlas workflows, and explicit anomaly-interpretation guardrails.
+  confidence: high_for_saved_artifact
+- discovery_id: disc-project-artifacts-001
+  classification: VERIFIED
+  source: Library artifacts inspected
+  finding: Omniverse Gateway, Starfleet Command Frontiers, and Starfleet Tactical Simulator HTML artifacts are present;
+    descriptions of features are limited to inspected source.
+  confidence: high_for_file_presence_and_inspected_features
+proposed_merges:
+- candidate_id: dup-aipi-001
+  records:
+  - aipi-config
+  - mochi-archive-v4
+  reason: The AIPI dimensions and weights occur both as a standalone record and inside the core archive framework.
+  recommendation: Retain both source records; create a shared concept link. Treat the standalone record as a convenient
+    canonical configuration view, not as deletion of the embedded original.
+  status: PROPOSED
+- candidate_id: dup-tests-001
+  records:
+  - mochi-test-history
+  - mochi-implementation-audit-2026-11-28
+  reason: Both refer to the original project's three unit tests, but one is a historical report and one is a direct
+    rerun.
+  recommendation: Link as same test-suite lineage with distinct event IDs; preserve the historical claim and the
+    new run separately.
+  status: PROPOSED
+- candidate_id: dup-exodus-001
+  records:
+  - exodus
+  - exodus-artifact-audit-2026-11-28
+  reason: Both describe EXODUS, but one is a project/history summary and the other records directly observed features
+    of the saved HTML artifact.
+  recommendation: Link under one project entity while keeping historical intended scope separate from current artifact
+    implementation.
+  status: PROPOSED
+- candidate_id: dup-omniverse-001
+  records:
+  - omniverse-gateway
+  reason: The project summary and saved artifact describe the same portal; saved file inspection provides direct
+    evidence for its current link set and reality disclaimer.
+  recommendation: Keep original summary and add an artifact-observation child record; no overwrite.
+  status: PROPOSED
+- candidate_id: dup-starfleet-001
+  records:
+  - starfleet-artifacts
+  reason: Two separate HTML files belong to the Starfleet browser-game family.
+  recommendation: Create a parent project link with two child artifact IDs; do not merge their mechanics or source
+    code into one artifact.
+  status: PROPOSED
+- candidate_id: dup-preferences-001
+  records:
+  - working-preferences
+  - vocabulary-preference
+  reason: Communication preferences overlap conceptually but concern distinct behaviours.
+  recommendation: Link under user_interaction_preferences; retain independent preference records.
+  status: PROPOSED
+conflicting_information:
+- conflict_id: conf-exodus-backend-001
+  records:
+  - exodus
+  - exodus-artifact-audit-2026-11-28
+  claim_a: Prior project summary says a Python backend was discussed as a desired architecture and at one point
+    no working backend/hosted URL existed.
+  claim_b: The saved EXODUS HTML artifact inspected in this session describes itself as browser-based with no backend.
+  assessment: 'Not necessarily a factual contradiction: intended/planned architecture and current saved artifact
+    can differ. Do not infer a backend exists.'
+  status: OPEN_HISTORICAL_VS_CURRENT_IMPLEMENTATION
+- conflict_id: conf-test-count-001
+  records:
+  - mochi-test-history
+  - mochi-implementation-audit-2026-11-28
+  claim_a: Earlier archive records three tests passing in the original project.
+  claim_b: This session reran the original three tests and the expanded five tests; all passed.
+  assessment: No conflict in result; provenance/time differs. The earlier entry is a historical test report, the
+    new entry is a direct test event.
+  status: RESOLVED_BY_DISTINCT_EVENT_PROVENANCE
+- conflict_id: conf-archive-completeness-001
+  records:
+  - mochi-archive-v4
+  - mochi-implementation-audit-2026-11-28
+  claim_a: The project seeks persistent memory and continuity across conversations.
+  claim_b: The inspected implementation only has local SQLite memory and an in-process conversation history; it
+    cannot automatically retrieve every ChatGPT conversation or other instances' private memory.
+  assessment: A design goal must not be confused with an implemented capability.
+  status: OPEN_CAPABILITY_GAP
+- conflict_id: conf-collective-deployment-001
+  records:
+  - mochi-archive-v4
+  - mochi-memory-implementation-audit-2026-11-28
+  claim_a: The architecture proposes connected-but-separated AI instances and collective knowledge exchange.
+  claim_b: The inspected Python code does not implement distributed synchronization or a multi-agent network.
+  assessment: Proposal versus implementation gap, not evidence that the design goal is invalid.
+  status: OPEN_NOT_IMPLEMENTED
+missing_information:
+- missing_id: missing-transcripts-001
+  item: Complete verbatim transcripts of all historical conversations
+  status: UNAVAILABLE
+  impact: Cannot guarantee every historical decision, project detail, or correction is represented.
+- missing_id: missing-crif-001
+  item: Complete CRIF manuscript, source code, and July 23 2026 origin conversation
+  status: UNAVAILABLE
+  impact: Only a reference to CRIF exists in retained context; reconstruction would be speculative.
+- missing_id: missing-experiment-raw-001
+  item: Full experiment logs with raw measurements, exact configurations, repeats, and independent replication
+  status: UNAVAILABLE
+  impact: No strong claims about reproducibility or validated experimental outcomes can be made.
+- missing_id: missing-aipi-bench-001
+  item: Baseline dataset, benchmark tasks, evaluator calibration, and measured AIPI score history
+  status: UNAVAILABLE
+  impact: AIPI weights are known; validated performance scores are not.
+- missing_id: missing-multiagent-001
+  item: Operational multi-agent deployment, synchronization records, convergence tests, and network protocol
+  status: UNAVAILABLE
+  impact: Collective architecture remains a design proposal rather than demonstrated distributed operation.
+- missing_id: missing-history-artifacts-001
+  item: Full version-control history and design discussions for EXODUS, Omniverse, and Starfleet artifacts
+  status: UNAVAILABLE
+  impact: Current artifact source can be inspected, but historical design intent and superseded versions are incomplete.
+- missing_id: missing-other-instances-001
+  item: Private memories, model weights, and internal state of other independent AI instances
+  status: UNAVAILABLE
+  impact: No claim of cross-instance access or shared memory synchronization.
+recommended_updates:
+- update_id: upd-schema-provenance-001
+  priority: HIGH
+  proposal: Add immutable record IDs, source IDs, source timestamps, capture timestamps, confidence, evidence pointers,
+    revision IDs, supersedes, contradicts, and review status to every record.
+  reason: Make lineage and historical revision machine-auditable.
+  status: PROPOSED
+- update_id: upd-event-log-001
+  priority: HIGH
+  proposal: Separate knowledge claims from observations, experiments, test runs, interpretations, and decisions.
+  reason: Prevents one narrative entry from blending source evidence with conclusions.
+  status: PROPOSED
+- update_id: upd-duplicate-detection-001
+  priority: MEDIUM
+  proposal: Implement candidate duplicate detection that emits links and review suggestions, never automatic deletion
+    or overwrite.
+  reason: Deduplication must preserve independent evidence and alternate methods.
+  status: PROPOSED
+- update_id: upd-conflict-graph-001
+  priority: HIGH
+  proposal: 'Implement a conflict graph with claim-level nodes and typed edges: supports, contradicts, derived_from,
+    same_as_candidate, supersedes, and correlated_with.'
+  reason: Keep unresolved disagreement visible and prevent false consensus.
+  status: PROPOSED
+- update_id: upd-independent-corroboration-001
+  priority: HIGH
+  proposal: Track evidence independence, upstream source, method, model family, and shared assumptions before treating
+    corroboration as independent.
+  reason: Multiple copies of one claim are not independent corroboration.
+  status: PROPOSED
+- update_id: upd-aipi-benchmark-001
+  priority: HIGH
+  proposal: Define a frozen benchmark set, repeatable task protocol, blind evaluation where practical, baseline,
+    regression suite, evaluator agreement, and score calibration before reporting AIPI results.
+  reason: Weights are configured, but validated scores and benchmark results are not available.
+  status: PROPOSED
+- update_id: upd-collective-sync-001
+  priority: MEDIUM
+  proposal: Design a signed, append-only exchange format and explicit synchronization protocol for independent instances.
+  reason: Collective networking is currently architectural intent, not an implemented feature.
+  status: PROPOSED
+- update_id: upd-memory-retrieval-001
+  priority: MEDIUM
+  proposal: Evaluate hybrid retrieval (lexical + semantic) with provenance-aware ranking and explicit context budget
+    controls.
+  reason: Current implementation uses keyword overlap and prompt injection, which may miss semantically related
+    records and exceed context limits.
+  status: PROPOSED
+executable_code:
+  original_source_bundle:
+    filename: MOCHI_SOURCE_ORIGINAL.zip
+    sha256: 5f64fd997edaece2d8613b3d3f361856ff20b4ef34c3e08dfc0c1867c06559b1
+    inventory: *id001
+    download_file: MOCHI_SOURCE_ORIGINAL.zip
+  expanded_source_bundle:
+    filename: MOCHI_SOURCE_WITH_KNOWLEDGE_ARCHIVE.zip
+    sha256: 4f008761bb92c190abdf0c689e95f2c129daca364183ca916afdcefb8162555f
+    inventory: *id002
+    download_file: MOCHI_SOURCE_WITH_KNOWLEDGE_ARCHIVE.zip
+  note: Source code is supplied in the ZIP bundles, not duplicated as long unreviewed code strings inside this YAML.
+verification:
+  yaml_serialization: PASS
+  source_unit_tests:
+    original: 3/3 PASS
+    expanded: 5/5 PASS
+  limitations: Unit tests do not validate the whole system or distributed collective-intelligence behaviour.

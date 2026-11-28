@@ -1,0 +1,18 @@
+provenance_classes:
+  - USER_CONFIRMED
+  - USER_REPORTED
+  - ASSISTANT_PROPOSED
+  - EXPERIMENTAL
+  - TESTED
+  - VERIFIED
+  - UNVERIFIED
+  - DISPUTED
+  - OBSOLETE
+merge_policy:
+  default_action: PROPOSE_ONLY
+  append_only: true
+  automatic_overwrite: false
+  automatic_deletion: false
+  preserve_original_ids: true
+  preserve_source_timestamps: true
+  human_approval_required: true

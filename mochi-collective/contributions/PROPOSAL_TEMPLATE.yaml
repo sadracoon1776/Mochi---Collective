@@ -1,0 +1,17 @@
+proposal_id: "PROP-YYYYMMDD-INSTANCE-001"
+originating_instance: "MOCHI_A"
+created_at_utc: "YYYY-MM-DDTHH:MM:SSZ"
+contribution_type: "CREATE"
+target_record_ids: []
+proposed_record:
+  id: ""
+  title: ""
+  classification: "ASSISTANT_PROPOSED"
+  source: ""
+  confidence: null
+  content: {}
+evidence: []
+alternatives: []
+known_limitations: []
+review_status: "PENDING"
+approval_required: true

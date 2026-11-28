@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Starfleet Tactical Simulator</title>
+<style>
+:root{color-scheme:dark;--cyan:#65e6ef;--gold:#f4c66a;--red:#ff6b72;--panel:#101d2b}
+*{box-sizing:border-box}body{margin:0;background:#050b13;color:#d9e8f2;font:14px/1.4 system-ui,Segoe UI,Arial;overflow-x:hidden}
+header{display:flex;justify-content:space-between;align-items:center;padding:12px 18px;border-bottom:1px solid #254054;background:#091421}
+h1{font-size:18px;letter-spacing:2px;margin:0;color:var(--cyan)}.sub{color:#829bab;font-size:11px;letter-spacing:1.5px}
+main{display:grid;grid-template-columns:minmax(0,1fr) 290px;gap:12px;padding:12px;max-width:1500px;margin:auto}
+#view{width:100%;height:auto;aspect-ratio:16/10;display:block;background:#030811;border:1px solid #28475a;box-shadow:0 0 30px #000}
+.panel{background:linear-gradient(145deg,#122235,#0a1420);border:1px solid #29475b;padding:12px;margin-bottom:10px}
+.panel h2{font-size:12px;letter-spacing:1.8px;color:var(--cyan);margin:0 0 10px}
+.stat{display:flex;justify-content:space-between;margin:7px 0;color:#a9bdca}.stat b{color:#f0f7fa;font-variant-numeric:tabular-nums}
+.meter{height:7px;background:#263747;margin-top:4px;border-radius:8px;overflow:hidden}.meter i{display:block;height:100%;background:var(--cyan);width:100%}
+button{background:#18374a;color:#e6f7fb;border:1px solid #39718a;padding:8px 10px;cursor:pointer;font-weight:700;letter-spacing:.5px}
+button:hover{background:#24546a}button:disabled{opacity:.4;cursor:not-allowed}
+.controls{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+label{display:block;color:#9db5c5;font-size:12px;margin:8px 0}input[type=range]{width:100%;accent-color:var(--cyan)}
+#log{height:120px;overflow:auto;font:12px/1.5 ui-monospace,monospace;color:#9bb3c4;background:#07101a;padding:8px}
+#log div{border-bottom:1px solid #172a39;padding:2px 0}.good{color:#83e4b1}.warn{color:var(--gold)}.bad{color:var(--red)}
+footer{padding:0 14px 16px;text-align:center;color:#71899b;font-size:11px}
+@media(max-width:850px){main{grid-template-columns:1fr}.side{display:grid;grid-template-columns:1fr 1fr;gap:8px}.panel{margin:0}#log{height:100px}}
+@media(max-width:520px){.side{grid-template-columns:1fr}header{align-items:flex-start;gap:8px;flex-direction:column}}
+</style>
+</head>
+<body>
+<header><div><h1>STARFLEET TACTICAL SIMULATOR</h1><div class="sub">DEEP SPACE TRAINING RANGE · SIMULATION 01</div></div><div class="sub">COMMAND CHANNEL // OPEN</div></header>
+<main>
+<section>
+<canvas id="view" width="960" height="600" aria-label="Tactical star map"></canvas>
+<div class="panel" style="margin-top:10px">
+ <h2>HELM & WEAPONS</h2>
+ <div class="controls">
+  <button id="fire">FIRE PHASERS [SPACE]</button><button id="torp">LAUNCH PHOTON [T]</button>
+  <button id="shields">REINFORCE SHIELDS [R]</button><button id="pause">PAUSE [P]</button>
+ </div>
+ <div style="margin-top:8px;color:#91a9b9;font-size:12px">W / ↑ accelerate · S / ↓ reverse · A / ← and D / → turn · Click enemy to target · Space fire · T torpedo · R shield boost · P pause</div>
+</div>
+</section>
+<aside class="side">
+ <div class="panel"><h2>USS RESOLUTE · NCC-73104</h2>
+  <div class="stat"><span>Hull integrity</span><b id="hullText">100%</b></div><div class="meter"><i id="hullBar"></i></div>
+  <div class="stat"><span>Forward shields</span><b id="shieldText">100%</b></div><div class="meter"><i id="shieldBar"></i></div>
+  <div class="stat"><span>Warp reserve</span><b id="energyText">100</b></div><div class="meter"><i id="energyBar"></i></div>
+  <div class="stat"><span>Speed</span><b id="speedText">0.0</b></div><div class="stat"><span>Target range</span><b id="rangeText">—</b></div>
+ </div>
+ <div class="panel"><h2>POWER ALLOCATION</h2>
+  <label>Engines <b id="engVal">35</b><input id="eng" type="range" min="10" max="70" value="35"></label>
+  <label>Weapons <b id="weapVal">35</b><input id="weap" type="range" min="10" max="70" value="35"></label>
+  <label>Shields <b id="shVal">30</b><input id="sh" type="range" min="10" max="70" value="30"></label>
+  <div class="sub" id="powerNote">ALLOCATION: 100 / 100</div>
+ </div>
+ <div class="panel"><h2>MISSION OBJECTIVE</h2><div id="mission">Disable the hostile raider before it destroys your ship.</div><div class="stat"><span>Hostiles remaining</span><b id="hostiles">1</b></div><button id="restart" style="width:100%;margin-top:8px">RESTART SIMULATION</button></div>
+ <div class="panel"><h2>TACTICAL LOG</h2><div id="log"><div>Simulation initialized. Captain, you have the conn.</div><div>Unknown raider detected. Shields are holding.</div></div></div>
+</aside>
+</main>
+<footer>Original fan-made tactical prototype. Fictional ships, names, and systems; not affiliated with or endorsed by any rights holder.</footer>
+<script>
+(()=>{
+const c=document.getElementById('view'),ctx=c.getContext('2d'),W=c.width,H=c.height;
+const $=id=>document.getElementById(id);
+let keys={},paused=false,over=false,last=0,elapsed=0,shots=[],bolts=[],stars=[],target=null;
+const rand=(a,b)=>a+Math.random()*(b-a),clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+for(let i=0;i<150;i++)stars.push({x:rand(0,W),y:rand(0,H),r:rand(.4,1.7),a:rand(.25,.9)});
+let player,enemy;
+function reset(){player={x:W*.28,y:H*.52,a:-.15,v:0,hull:100,shield:100,energy:100,fire:0,torp:0,boost:0};enemy={x:W*.73,y:H*.45,a:Math.PI+.2,v:0,hull:125,shield:85,fire:1.5,alive:true};shots=[];bolts=[];target=enemy;paused=false;over=false;elapsed=0;log('Red alert. Hostile vessel on intercept course.','warn');$('pause').textContent='PAUSE [P]';$('mission').textContent='Disable the hostile raider before it destroys your ship.';updateUI();}
+function log(s,kind=''){let d=document.createElement('div');d.textContent='['+new Date().toLocaleTimeString()+'] '+s;if(kind)d.className=kind;$('log').prepend(d);while($('log').children.length>12)$('log').lastChild.remove();}
+function alloc(){let e=+$('eng').value,w=+$('weap').value,s=+$('sh').value;let sum=e+w+s;$('engVal').textContent=e;$('weapVal').textContent=w;$('shVal').textContent=s;$('powerNote').textContent='ALLOCATION: '+sum+' / 100';$('powerNote').style.color=sum===100?'#83e4b1':'#ffb86b';}
+['eng','weap','sh'].forEach(id=>$(id).addEventListener('input',alloc));alloc();
+function angleDiff(a,b){return Math.atan2(Math.sin(a-b),Math.cos(a-b))}
+function dist(a,b){return Math.hypot(a.x-b.x,a.y-b.y)}
+function firePlayer(torp=false){if(over||paused)return;if(!enemy.alive||!target)return;let cost=torp?24:8;if(player.energy<cost){log('Insufficient reserve power.','bad');return}
+if(torp){if(player.torp>0)return;player.torp=5;player.energy-=cost;shots.push({x:player.x+Math.cos(player.a)*22,y:player.y+Math.sin(player.a)*22,a:player.a,spd:4.5,damage:34,life:100,torp:true,owner:'p'});log('Photon torpedo away!','good')}
+else{if(player.fire>0)return;player.fire=0.55;player.energy-=cost;for(let side of [-1,1])shots.push({x:player.x+Math.cos(player.a)*20-Math.sin(player.a)*side*8,y:player.y+Math.sin(player.a)*20+Math.cos(player.a)*side*8,a:player.a,spd:7,damage:11,life:60,torp:false,owner:'p'});log('Phaser banks fired.','good')}}
+function reinforce(){if(over||paused)return;if(player.energy<15){log('Insufficient power for shield reinforcement.','bad');return}player.energy-=15;player.shield=clamp(player.shield+24,0,100);player.boost=3;log('Shield reinforcement applied.','good')}
+function update(dt){if(paused||over)return;elapsed+=dt;let e=+$('eng').value,w=+$('weap').value,s=+$('sh').value,scale=(e+w+s)/100;
+player.energy=clamp(player.energy+dt*(.7+e*.025),0,100);
+player.fire=Math.max(0,player.fire-dt);player.torp=Math.max(0,player.torp-dt);player.boost=Math.max(0,player.boost-dt);
+let turn=(keys.ArrowLeft||keys.a?-1:0)+(keys.ArrowRight||keys.d?1:0);player.a+=turn*dt*(1.9+e*.012);
+if(keys.ArrowUp||keys.w)player.v+=dt*(.65+e*.012);if(keys.ArrowDown||keys.s)player.v-=dt*.8;player.v=clamp(player.v,-1.8,3.1+e*.025);
+player.x=clamp(player.x+Math.cos(player.a)*player.v*dt*42,22,W-22);player.y=clamp(player.y+Math.sin(player.a)*player.v*dt*42,22,H-22);
+player.shield=clamp(player.shield+dt*(.6+s*.025),0,100);
+if(enemy.alive){let dx=player.x-enemy.x,dy=player.y-enemy.y,ang=Math.atan2(dy,dx),d=Math.hypot(dx,dy);enemy.a+=clamp(angleDiff(ang,enemy.a),-dt*.85,dt*.85);enemy.v=clamp(enemy.v+dt*.22,0,1.35);enemy.x=clamp(enemy.x+Math.cos(enemy.a)*enemy.v*dt*27,35,W-35);enemy.y=clamp(enemy.y+Math.sin(enemy.a)*enemy.v*dt*27,35,H-35);enemy.fire-=dt;
+if(enemy.fire<=0&&d<470){enemy.fire=rand(1.8,2.7);bolts.push({x:enemy.x+Math.cos(enemy.a)*19,y:enemy.y+Math.sin(enemy.a)*19,a:enemy.a,spd:4.2,damage:rand(7,12),life:100});}}
+for(let arr of [shots,bolts])for(let p of arr){p.x+=Math.cos(p.a)*p.spd*60*dt;p.y+=Math.sin(p.a)*p.spd*60*dt;p.life-=dt*60}
+for(let p of shots){if(enemy.alive&&Math.hypot(p.x-enemy.x,p.y-enemy.y)<20){let dmg=p.damage;if(enemy.shield>0){let absorbed=Math.min(enemy.shield,dmg);enemy.shield-=absorbed;dmg-=absorbed}enemy.hull-=dmg;p.life=0;log((p.torp?'Torpedo':'Phaser')+' impact. Raider hull '+Math.max(0,Math.round(enemy.hull))+'%.', 'good');if(enemy.hull<=0){enemy.alive=false;log('Hostile vessel disabled. Mission accomplished, Captain.','good');$('mission').textContent='VICTORY — hostile vessel disabled. The sector is secure.';over=true;}}}
+for(let p of bolts){if(Math.hypot(p.x-player.x,p.y-player.y)<18){let dmg=p.damage;if(player.shield>0){let absorbed=Math.min(player.shield,dmg);player.shield-=absorbed;dmg-=absorbed}player.hull-=dmg;p.life=0;log('Incoming disruptor hit.','bad');if(player.hull<=0){player.hull=0;over=true;$('mission').textContent='DEFEAT — your ship has been disabled. Restart to try again.';log('Ship disabled. Simulation over.','bad')}}}
+shots=shots.filter(p=>p.life>0&&p.x>-20&&p.x<W+20&&p.y>-20&&p.y<H+20);bolts=bolts.filter(p=>p.life>0&&p.x>-20&&p.x<W+20&&p.y>-20&&p.y<H+20);
+updateUI();
+}
+function drawShip(x,y,a,color,scale=1){ctx.save();ctx.translate(x,y);ctx.rotate(a);ctx.scale(scale,scale);ctx.fillStyle=color;ctx.strokeStyle='#d7faff';ctx.lineWidth=1.3;ctx.beginPath();ctx.moveTo(24,0);ctx.lineTo(4,-7);ctx.lineTo(-13,-18);ctx.lineTo(-10,-5);ctx.lineTo(-22,0);ctx.lineTo(-10,5);ctx.lineTo(-13,18);ctx.lineTo(4,7);ctx.closePath();ctx.fill();ctx.stroke();ctx.restore()}
+function draw(){ctx.clearRect(0,0,W,H);let g=ctx.createRadialGradient(W*.5,H*.5,10,W*.5,H*.5,650);g.addColorStop(0,'#102235');g.addColorStop(1,'#030811');ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
+stars.forEach(s=>{ctx.globalAlpha=s.a;ctx.fillStyle='#d6f2ff';ctx.fillRect(s.x,s.y,s.r,s.r)});ctx.globalAlpha=1;
+ctx.strokeStyle='rgba(88,153,180,.10)';ctx.lineWidth=1;for(let x=0;x<W;x+=80){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,H);ctx.stroke()}for(let y=0;y<H;y+=80){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(W,y);ctx.stroke()}
+if(enemy.alive){ctx.strokeStyle='rgba(255,100,110,.25)';ctx.beginPath();ctx.arc(enemy.x,enemy.y,30,0,Math.PI*2);ctx.stroke();drawShip(enemy.x,enemy.y,enemy.a,'#b94e5b',1);ctx.fillStyle='#ff8990';ctx.font='12px monospace';ctx.fillText('HOSTILE RAIDER',enemy.x-46,enemy.y-32);ctx.fillStyle='#45212a';ctx.fillRect(enemy.x-25,enemy.y+27,50,4);ctx.fillStyle='#f36b74';ctx.fillRect(enemy.x-25,enemy.y+27,50*Math.max(0,enemy.hull/125),4)}
+drawShip(player.x,player.y,player.a,'#5bc8dc',1.15);if(player.shield>0){ctx.strokeStyle='rgba(89,220,255,'+(.12+player.shield/450)+')';ctx.lineWidth=2;ctx.beginPath();ctx.ellipse(player.x,player.y,33,23,player.a,0,Math.PI*2);ctx.stroke()}
+if(target&&enemy.alive){ctx.strokeStyle='#f3c66c';ctx.setLineDash([5,5]);ctx.beginPath();ctx.arc(enemy.x,enemy.y,38,0,Math.PI*2);ctx.stroke();ctx.setLineDash([])}
+for(let p of shots){ctx.strokeStyle=p.torp?'#ffc76a':'#6af4fa';ctx.lineWidth=p.torp?3:2;ctx.beginPath();ctx.moveTo(p.x,p.y);ctx.lineTo(p.x-Math.cos(p.a)*13,p.y-Math.sin(p.a)*13);ctx.stroke();if(p.torp){ctx.fillStyle='#fff0b0';ctx.beginPath();ctx.arc(p.x,p.y,4,0,7);ctx.fill()}}
+for(let p of bolts){ctx.strokeStyle='#ff6675';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(p.x,p.y);ctx.lineTo(p.x-Math.cos(p.a)*12,p.y-Math.sin(p.a)*12);ctx.stroke()}
+ctx.fillStyle='#78a5b8';ctx.font='11px monospace';ctx.fillText('TACTICAL RANGE // GRID 08-ALPHA',14,20);ctx.fillText('CONTACTS: '+(enemy.alive?'01 HOSTILE':'NONE'),14,H-15);
+if(paused||over){ctx.fillStyle='rgba(0,0,0,.55)';ctx.fillRect(0,0,W,H);ctx.fillStyle=over?'#f4c66a':'#65e6ef';ctx.textAlign='center';ctx.font='bold 30px system-ui';ctx.fillText(over?(enemy.alive?'SHIP DISABLED':'MISSION COMPLETE'):'SIMULATION PAUSED',W/2,H/2);ctx.textAlign='left'}
+}
+function updateUI(){let h=clamp(player.hull,0,100),s=clamp(player.shield,0,100),en=clamp(player.energy,0,100);$('hullText').textContent=Math.round(h)+'%';$('hullBar').style.width=h+'%';$('hullBar').style.background=h<35?'#ff6974':'#65e6ef';$('shieldText').textContent=Math.round(s)+'%';$('shieldBar').style.width=s+'%';$('energyText').textContent=Math.round(en);$('energyBar').style.width=en+'%';$('speedText').textContent=player.v.toFixed(1);$('rangeText').textContent=enemy.alive?(dist(player,enemy)/35).toFixed(1)+' km':'—';$('hostiles').textContent=enemy.alive?'1':'0';}
+function loop(t){let dt=Math.min(.04,(t-last)/1000||0);last=t;update(dt);draw();requestAnimationFrame(loop)}
+c.addEventListener('click',e=>{let r=c.getBoundingClientRect(),x=(e.clientX-r.left)*W/r.width,y=(e.clientY-r.top)*H/r.height;if(enemy.alive&&Math.hypot(x-enemy.x,y-enemy.y)<65){target=enemy;log('Hostile raider targeted.','good')}});
+window.addEventListener('keydown',e=>{let k=e.key.toLowerCase();keys[k]=true;if([' ','arrowup','arrowdown','arrowleft','arrowright'].includes(k))e.preventDefault();if(k===' ')firePlayer();if(k==='t')firePlayer(true);if(k==='r')reinforce();if(k==='p')togglePause()});
+window.addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
+function togglePause(){if(over)return;paused=!paused;$('pause').textContent=paused?'RESUME [P]':'PAUSE [P]'}
+$('fire').onclick=()=>firePlayer();$('torp').onclick=()=>firePlayer(true);$('shields').onclick=reinforce;$('pause').onclick=togglePause;$('restart').onclick=reset;
+reset();requestAnimationFrame(loop);
+})();
+</script>
+</body></html>

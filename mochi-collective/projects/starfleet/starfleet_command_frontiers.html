@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Starfleet Command: Frontiers</title>
+<style>
+:root{--bg:#070d16;--panel:#101d2b;--line:#29485d;--cyan:#65dce9;--gold:#e8bd69;--red:#ef747d;--muted:#91a8b8;--green:#8ee0b2}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 50% -20%,#173047,#070d16 65%);color:#e0edf4;font:14px/1.45 system-ui,Segoe UI,Arial}
+header{padding:13px 18px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;background:#08131f;gap:12px;flex-wrap:wrap}
+h1{margin:0;color:var(--cyan);letter-spacing:2px;font-size:19px}.tag{font-size:10px;letter-spacing:2px;color:var(--muted)}
+main{max-width:1500px;margin:auto;padding:12px;display:grid;grid-template-columns:minmax(0,1.5fr) minmax(300px,.8fr);gap:12px}
+.panel{background:linear-gradient(145deg,#122336,#0b1521);border:1px solid var(--line);padding:12px;border-radius:4px;margin-bottom:10px}
+h2{margin:0 0 10px;color:var(--cyan);font-size:12px;letter-spacing:1.7px}
+.tabs{display:flex;gap:5px;flex-wrap:wrap;margin-bottom:10px}.tabs button{flex:1;min-width:88px}
+button{background:#18394d;border:1px solid #3a7088;color:#e9f8fb;padding:8px 10px;font-weight:700;letter-spacing:.4px;cursor:pointer;border-radius:3px}
+button:hover{background:#24546b}button:disabled{opacity:.35;cursor:not-allowed}.secondary{background:#182535;border-color:#405367}.danger{background:#4b202b;border-color:#8d4652}
+.active{background:#246276;border-color:#67d5e4}.row{display:flex;justify-content:space-between;gap:8px;align-items:center}.muted{color:var(--muted)}.gold{color:var(--gold)}.green{color:var(--green)}.red{color:var(--red)}
+#map{width:100%;height:auto;display:block;background:#050b13;border:1px solid #315267;cursor:pointer}
+.mapwrap{position:relative}.maplegend{display:flex;gap:12px;flex-wrap:wrap;color:var(--muted);font-size:11px;padding:7px 0}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px}.stat{display:flex;justify-content:space-between;margin:5px 0;color:#adc0cc}.stat b{color:#f4f8fa}
+.bar{height:6px;background:#273747;border-radius:8px;overflow:hidden;margin:4px 0 9px}.bar i{display:block;height:100%;background:var(--cyan)}
+.item,.ship,.crew,.contact{border:1px solid #2a4355;padding:9px;margin:6px 0;background:#0a1521}
+.item p,.ship p,.crew p,.contact p{margin:3px 0;color:var(--muted);font-size:12px}
+.small{font-size:11px;color:var(--muted)}.big{font-size:22px;color:var(--gold);font-weight:700}
+#log{height:125px;overflow:auto;background:#06101a;padding:8px;font:11px/1.55 ui-monospace,monospace;color:#9db6c5}
+#log div{border-bottom:1px solid #182b39;padding:2px 0}
+.hidden{display:none!important}.badge{font-size:10px;border:1px solid #557286;padding:2px 5px;color:#c8dbe5;border-radius:3px}
+#battle{background:#050b13;border:1px solid #365367;padding:10px}
+#battleCanvas{width:100%;display:block;aspect-ratio:16/9}
+footer{text-align:center;color:#71899b;padding:0 10px 16px;font-size:11px}
+@media(max-width:900px){main{grid-template-columns:1fr}.side{display:grid;grid-template-columns:1fr 1fr;gap:8px}.side .panel{margin:0}}
+@media(max-width:570px){.side{grid-template-columns:1fr}.grid2{grid-template-columns:1fr}header{align-items:flex-start;flex-direction:column}}
+</style></head>
+<body>
+<header><div><h1>STARFLEET COMMAND: FRONTIERS</h1><div class="tag">GALACTIC SANDBOX · FLEET OPERATIONS · TACTICAL COMBAT</div></div><div class="row"><span class="badge" id="rank">ENSIGN</span><span class="badge" id="credits">◆ 500 CREDITS</span><span class="badge" id="saveState">LOCAL SAVE</span></div></header>
+<main>
+<section>
+<div class="panel">
+ <div class="row"><h2>SECTOR NAVIGATION</h2><span class="small" id="sectorName">ALPHA QUADRANT · SOL SECTOR</span></div>
+ <canvas id="map" width="820" height="510"></canvas>
+ <div class="maplegend"><span>🔵 Federation</span><span>🔴 Klingon</span><span>🟣 Romulan</span><span>🟠 Orion</span><span>🟡 Ferengi</span><span>🟢 Borg</span><span>✦ Spaceport</span><span>● Your location</span></div>
+ <div class="row"><div><b id="tileTitle">Sol System</b><div class="small" id="tileDesc">Federation home territory. A safe place to begin.</div></div><button id="travel">TRAVEL TO SELECTED</button></div>
+ <div class="small" id="travelHint">Select an adjacent tile to plot a course. Travel consumes supplies.</div>
+</div>
+<div class="tabs">
+<button class="active" data-tab="bridge">BRIDGE</button><button data-tab="inventory">CARGO & LOOT</button><button data-tab="fleet">FLEET</button><button data-tab="crew">CREW</button><button data-tab="port">SPACEPORT</button>
+</div>
+<div id="bridge" class="panel tab">
+ <h2>TACTICAL BRIDGE</h2><div id="battle" class="hidden"><canvas id="battleCanvas" width="800" height="450"></canvas><div class="grid2" style="margin-top:8px"><button id="phaser">FIRE PHASERS</button><button id="torpedo">FIRE TORPEDO</button><button id="repair">EMERGENCY REPAIR</button><button id="retreat" class="secondary">ATTEMPT RETREAT</button></div><div id="combatInfo" class="small" style="margin-top:7px"></div></div>
+ <div id="encounterEmpty"><div class="big">ALL SYSTEMS NOMINAL</div><p class="muted">No active hostile contact. Explore adjacent sectors to discover encounters, trade routes, derelicts and faction activity.</p><div class="grid2"><div class="item"><b>Captain's log</b><p>Chart the frontier, build your fleet, and decide which powers deserve your trust.</p></div><div class="item"><b>Current assignment</b><p id="assignment">Survey nearby space and establish your first supply route.</p></div></div></div>
+</div>
+<div id="inventory" class="panel tab hidden"><h2>CARGO HOLD & SALVAGE</h2><div class="row"><span class="muted">Recovered materials and components</span><b id="cargoCount">0 / 60</b></div><div id="items"></div></div>
+<div id="fleet" class="panel tab hidden"><h2>REGISTERED VESSELS</h2><p class="small">Ships can only be commissioned, decommissioned or swapped at friendly faction ports. Each active vessel requires assigned crew.</p><div id="ships"></div></div>
+<div id="crew" class="panel tab hidden"><h2>CREW ROSTER</h2><p class="small">Crew members improve ship systems. A ship needs a minimum crew complement to operate. Officers can be reassigned while docked.</p><div id="crewList"></div></div>
+<div id="port" class="panel tab hidden"><h2>STARPORT SERVICES</h2><div id="portContent"></div></div>
+</section>
+<aside class="side">
+ <div class="panel"><h2>ACTIVE VESSEL</h2><div class="row"><b id="shipName">USS Wayfarer</b><span class="badge" id="shipClass">LIGHT CRUISER</span></div><div class="stat"><span>Hull integrity</span><b id="hullText">100%</b></div><div class="bar"><i id="hullBar"></i></div><div class="stat"><span>Shields</span><b id="shieldText">100%</b></div><div class="bar"><i id="shieldBar"></i></div><div class="stat"><span>Energy</span><b id="energyText">100%</b></div><div class="bar"><i id="energyBar"></i></div><div class="stat"><span>Weapons</span><b id="weaponText">10</b></div><div class="stat"><span>Crew assigned</span><b id="crewText">4 / 4</b></div></div>
+ <div class="panel"><h2>CAPTAIN PROFILE</h2><div class="stat"><span>Rank</span><b id="rankSide">Ensign</b></div><div class="stat"><span>Experience</span><b id="xp">0 / 100 XP</b></div><div class="bar"><i id="xpBar"></i></div><div class="stat"><span>Reputation</span><b id="rep">Federation +0</b></div><div class="stat"><span>Credits</span><b id="creditSide">500</b></div></div>
+ <div class="panel"><h2>FACTION STANDING</h2><div id="factions"></div></div>
+ <div class="panel"><h2>SHIP'S LOG</h2><div id="log"><div>Stardate 2401.01 — Welcome aboard, Captain.</div></div><button id="save" class="secondary" style="width:100%;margin-top:8px">SAVE COMMANDER PROFILE</button><button id="wipe" class="secondary" style="width:100%;margin-top:5px">RESET CAMPAIGN</button></div>
+</aside>
+</main><footer>Original browser game prototype · Inspired by classic tactical space simulations · Progress saves locally in this browser</footer>
+<script>
+(()=>{
+const $=id=>document.getElementById(id),map=$('map'),m=map.getContext('2d'),bc=$('battleCanvas'),b=bc.getContext('2d');
+const factions=['Federation','Klingon','Romulan','Orion','Ferengi','Borg','Neutral'];
+const colors={Federation:'#348fc3',Klingon:'#c34c55',Romulan:'#9265c6',Orion:'#d78642',Ferengi:'#d5ad43',Borg:'#65a96e',Neutral:'#8296a6'};
+const rankNames=['Ensign','Lieutenant','Lieutenant Commander','Commander','Captain','Commodore','Admiral'];
+const templates=[
+{name:'Wayfarer',class:'Light Cruiser',faction:'Federation',hull:100,shield:100,energy:100,weapons:10,crew:4,capacity:5,cost:0,description:'Balanced explorer and patrol vessel.'},
+{name:'Pioneer',class:'Science Vessel',faction:'Federation',hull:85,shield:110,energy:120,weapons:7,crew:3,capacity:4,cost:900,description:'Enhanced sensors and salvage yield.'},
+{name:'Defiant',class:'Escort',faction:'Federation',hull:115,shield:90,energy:95,weapons:16,crew:4,capacity:5,cost:1800,description:'Compact, heavily armed combat ship.'},
+{name:'Vorcha',class:'Battle Cruiser',faction:'Klingon',hull:145,shield:95,energy:90,weapons:19,crew:6,capacity:7,cost:2800,description:'Aggressive forward weapon profile.'},
+{name:'D\'deridex',class:'Warbird',faction:'Romulan',hull:135,shield:125,energy:115,weapons:17,crew:6,capacity:7,cost:3500,description:'Powerful warbird with strong shields.'},
+{name:'Marauder',class:'Commerce Raider',faction:'Ferengi',hull:105,shield:105,energy:110,weapons:12,crew:5,capacity:6,cost:2400,description:'Cargo capacity and trade bonuses.'}
+];
+const crewNames=['T’Lara','Marek','Juno Venn','Korr','Sela','Daxen','Iri Sol','Brek','Niko Chen','Vara'];
+const crewRoles=['Engineer','Tactical','Science','Medical','Helm'];
+const itemDefs={
+'Deuterium Cells':{rarity:'Common',value:35,desc:'Fuel and energy reserve. Used in repairs and upgrades.'},
+'Polyalloy Plates':{rarity:'Common',value:45,desc:'Structural material for hull reinforcement.'},
+'Isolinear Chips':{rarity:'Uncommon',value:90,desc:'Precision circuitry for ship systems.'},
+'Plasma Conduit':{rarity:'Uncommon',value:125,desc:'High-output power transfer component.'},
+'Photon Warhead':{rarity:'Rare',value:180,desc:'Advanced torpedo payload.'},
+'Borg Nanite Cluster':{rarity:'Very Rare',value:420,desc:'Unstable adaptive technology. Handle with care.'},
+'Polaron Emitter':{rarity:'Rare',value:260,desc:'Exotic weapon component.'},
+'Romulan Cloaking Matrix':{rarity:'Very Rare',value:500,desc:'Recovered cloaking technology.'},
+'Ancient Data Core':{rarity:'Very Rare',value:650,desc:'A mysterious pre-Federation data archive.'}
+};
+let S;
+function fresh(){let tiles=[];let names=['Sol','Vega','Deneb','Khitomer','Qo’noS','Chaltok','Romulus','Galorndon','Fereginar','Bolarus','Ty’Gokor','Neutral Zone','Archanis','Nimbus','Zeta Reticuli','Unimatrix 01','Wolf 359','Deep Space 9','K-7','Orion Outpost','Rura Penthe','Ferenginar','Delta Passage','Gornar','Andoria'];
+let factionGrid=[['Federation','Federation','Federation','Neutral','Klingon'],['Federation','Federation','Neutral','Klingon','Klingon'],['Federation','Neutral','Romulan','Romulan','Klingon'],['Orion','Neutral','Romulan','Neutral','Ferengi'],['Orion','Ferengi','Neutral','Borg','Borg']];
+for(let y=0;y<5;y++)for(let x=0;x<5;x++){let idx=y*5+x,fac=factionGrid[y][x],port=(idx===0||[3,4,7,12,17,21].includes(idx));tiles.push({x,y,name:names[idx],faction:fac,port,visited:idx===0,threat:fac==='Borg'?3:fac==='Klingon'||fac==='Romulan'||fac==='Orion'?2:1,seed:idx})}
+return {x:0,y:0,selected:0,tiles,credits:500,xp:0,rank:0,rep:{Federation:0,Klingon:0,Romulan:0,Orion:0,Ferengi:0,Borg:0},ships:[{...templates[0],id:1,owned:true,assigned:['T’Lara','Marek','Juno Venn','Korr'],hullNow:100,shieldNow:100,energyNow:100,upgrades:{hull:0,shield:0,weapons:0,engine:0}}],active:1,crew:[{name:'T’Lara',role:'Engineer',skill:2,assigned:1},{name:'Marek',role:'Tactical',skill:2,assigned:1},{name:'Juno Venn',role:'Science',skill:1,assigned:1},{name:'Korr',role:'Helm',skill:1,assigned:1}],inventory:{'Deuterium Cells':4,'Polyalloy Plates':2},combat:null,encounterSeed:0,log:['Stardate 2401.01 — Welcome aboard, Captain.'],mission:'Survey nearby space and establish your first supply route.'}}
+function load(){try{let v=JSON.parse(localStorage.getItem('frontiers-save'));if(v&&v.tiles&&v.ships)return v}catch(e){}return fresh()}
+S=load();
+function save(){localStorage.setItem('frontiers-save',JSON.stringify(S));$('saveState').textContent='SAVED LOCALLY';}
+function say(t,cls=''){S.log.unshift(t);S.log=S.log.slice(0,30);renderLog();if(cls){}}
+function renderLog(){$('log').innerHTML=S.log.slice(0,12).map(x=>'<div>'+esc(x)+'</div>').join('')}
+function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function active(){return S.ships.find(x=>x.id===S.active)}
+function tile(x=S.x,y=S.y){return S.tiles[y*5+x]}
+function adjacent(a,b){return Math.abs(a.x-b.x)+Math.abs(a.y-b.y)===1}
+function drawMap(){m.clearRect(0,0,820,510);m.fillStyle='#06101a';m.fillRect(0,0,820,510);
+for(let y=0;y<5;y++)for(let x=0;x<5;x++){let t=tile(x,y),cx=82+x*164,cy=55+y*100,sel=S.selected===y*5+x,here=S.x===x&&S.y===y;
+m.fillStyle=colors[t.faction]+'18';m.fillRect(cx-35,cy-22,70,44);m.strokeStyle=sel?'#f1c76d':here?'#72e3ef':'#29485c';m.lineWidth=sel||here?2:1;m.strokeRect(cx-35,cy-22,70,44);
+m.fillStyle=colors[t.faction];m.beginPath();m.arc(cx,cy, t.faction==='Borg'?9:7,0,Math.PI*2);m.fill();
+if(t.port){m.strokeStyle='#f0d18a';m.beginPath();m.arc(cx,cy,14,0,Math.PI*2);m.stroke()}
+if(here){m.strokeStyle='#fff';m.beginPath();m.arc(cx,cy,20,0,Math.PI*2);m.stroke();m.fillStyle='#fff';m.font='bold 10px system-ui';m.fillText('YOU',cx-11,cy+31)}
+m.fillStyle='#c6d9e3';m.font='11px system-ui';m.textAlign='center';m.fillText(t.name,cx,cy-29);
+if(!t.visited){m.fillStyle='#8ba0ae';m.font='9px system-ui';m.fillText('UNEXPLORED',cx,cy+34)}
+}
+m.textAlign='left';m.fillStyle='#8da9b8';m.font='11px monospace';m.fillText('SECTOR GRID // 5 × 5 NAVIGATION CHART',12,495);
+}
+function renderMapInfo(){let t=S.tiles[S.selected],cur=tile();$('tileTitle').textContent=t.name+' System';$('tileDesc').textContent=t.faction+' territory · '+(t.port?'Spaceport detected · ':'')+(t.visited?'Charted':'Unexplored')+' · Threat level '+t.threat;$('sectorName').textContent='FRONTIER GRID · '+cur.name.toUpperCase();let can=adjacent(cur,t)&&!S.combat;$('travel').disabled=!can;$('travelHint').textContent=S.combat?'Combat prevents navigation.':can?'Course plotted. Travel consumes 12 energy and may trigger an encounter.':'Select an adjacent tile to plot a course.'}
+map.addEventListener('click',e=>{let r=map.getBoundingClientRect(),x=(e.clientX-r.left)*820/r.width,y=(e.clientY-r.top)*510/r.height;let gx=Math.round((x-82)/164),gy=Math.round((y-55)/100);if(gx>=0&&gx<5&&gy>=0&&gy<5){S.selected=gy*5+gx;renderMap();}});
+function renderMap(){drawMap();renderMapInfo()}
+function travel(){let t=S.tiles[S.selected],cur=tile();if(!adjacent(cur,t)||S.combat)return;let sh=active();if(sh.energyNow<12){say('Insufficient energy to make the jump.','bad');return}sh.energyNow-=12;S.x=t.x;S.y=t.y;t.visited=true;S.mission='Explore '+t.name+' and assess local activity.';say('Warp transition complete. Entering '+t.name+' ('+t.faction+' space).');if(t.faction!== 'Federation'&&t.faction!=='Neutral'&&Math.random()<.78)startEncounter(t);else if(Math.random()<.18)discover(t);else say('Long-range sensors report no immediate hostile contacts.');renderAll()}
+function discover(t){let roll=Math.random();if(roll<.45){let name=pick(['Derelict cargo pod','Abandoned survey probe','Distress beacon']);let item=pick(Object.keys(itemDefs));S.inventory[item]=(S.inventory[item]||0)+1;say(name+' recovered: '+item+'.','good');S.xp+=12}else{S.credits+=80;say('A passing freighter shares a trade route. '+80+' credits received.','good')}}
+function pick(a){return a[Math.floor(Math.random()*a.length)]}
+function startEncounter(t){let fac=t.faction;let names={Klingon:'Klingon raider',Romulan:'Romulan scout',Orion:'Orion corsair',Ferengi:'Ferengi privateer',Borg:'Borg sphere'};let base={Klingon:90,Romulan:80,Orion:75,Ferengi:70,Borg:155}[fac]||80;S.combat={faction:fac,name:names[fac]||'Unknown hostile',hull:base,shield:base*.65,max:base,fire:2,enemyWeapon:fac==='Borg'?15:fac==='Klingon'?12:9};$('battle').classList.remove('hidden');$('encounterEmpty').classList.add('hidden');say('RED ALERT — '+S.combat.name+' decloaks ahead!','bad');renderCombat()}
+function renderCombat(){if(!S.combat){$('battle').classList.add('hidden');$('encounterEmpty').classList.remove('hidden');return}let c=S.combat;b.clearRect(0,0,800,450);let grad=b.createRadialGradient(400,220,20,400,220,500);grad.addColorStop(0,'#162b3b');grad.addColorStop(1,'#030811');b.fillStyle=grad;b.fillRect(0,0,800,450);for(let i=0;i<90;i++){let x=(i*137)%800,y=(i*71)%450;b.fillStyle='#7898aa55';b.fillRect(x,y,2,2)}
+function ship(x,y,col,scale,flip=false){b.save();b.translate(x,y);b.scale(flip?-scale:scale,scale);b.fillStyle=col;b.strokeStyle='#d9f6ff';b.lineWidth=1.4;b.beginPath();b.moveTo(50,0);b.lineTo(8,-12);b.lineTo(-35,-29);b.lineTo(-23,-5);b.lineTo(-45,0);b.lineTo(-23,5);b.lineTo(-35,29);b.lineTo(8,12);b.closePath();b.fill();b.stroke();b.restore()}
+ship(190,225,'#56b9d0',1.3);ship(600,210,colors[S.combat.faction],1.5,true);b.fillStyle='#d5e8f0';b.font='13px system-ui';b.fillText(active().name,145,285);b.fillText(S.combat.name,550,270);
+b.fillStyle='#43202a';b.fillRect(535,290,130,8);b.fillStyle='#e66e77';b.fillRect(535,290,130*Math.max(0,S.combat.hull/S.combat.max),8);b.fillStyle='#a8bdc9';b.font='11px monospace';b.fillText('HOSTILE HULL '+Math.max(0,Math.ceil(S.combat.hull))+'%',535,312);b.fillStyle='#183849';b.fillRect(135,310,130,8);b.fillStyle='#65dce9';b.fillRect(135,310,130*Math.max(0,active().hullNow/active().hull),8);b.fillStyle='#a8bdc9';b.fillText('YOUR HULL '+Math.ceil(active().hullNow)+'%',135,332);
+$('combatInfo').textContent='Enemy shields: '+Math.ceil(S.combat.shield)+'% · Your shields: '+Math.ceil(active().shieldNow)+'% · Enemy weapon output: '+S.combat.enemyWeapon}
+function finishCombat(win){let c=S.combat;if(!c)return;let fac=c.faction;S.combat=null;$('battle').classList.add('hidden');$('encounterEmpty').classList.remove('hidden');if(win){let xp=35+Math.floor(Math.random()*35),credits=50+Math.floor(Math.random()*100);S.xp+=xp;S.credits+=credits;S.rep[fac]=(S.rep[fac]||0)+5;say(c.name+' disabled. Salvage operation initiated. +'+xp+' XP, +'+credits+' credits.','good');let drops={Klingon:[['Polyalloy Plates',.28],['Polaron Emitter',.06],['Deuterium Cells',.2]],Romulan:[['Romulan Cloaking Matrix',.035],['Isolinear Chips',.2],['Plasma Conduit',.12]],Orion:[['Plasma Conduit',.18],['Polyalloy Plates',.22],['Photon Warhead',.04]],Ferengi:[['Isolinear Chips',.18],['Deuterium Cells',.25],['Ancient Data Core',.012]],Borg:[['Borg Nanite Cluster',.055],['Isolinear Chips',.2],['Plasma Conduit',.2]]}[fac]||[];for(let [it,chance] of drops)if(Math.random()<chance){S.inventory[it]=(S.inventory[it]||0)+1;say('RARE SALVAGE: '+it+' recovered!','good')}if(Math.random()<.48){let common=pick(['Deuterium Cells','Polyalloy Plates']);S.inventory[common]=(S.inventory[common]||0)+1;say('Recovered '+common+'.')}checkRank()}else say('Hostile contact escaped. No salvage recovered.');renderAll()}
+function playerAttack(torp){let c=S.combat,sh=active();if(!c)return;let cost=torp?22:10;if(sh.energyNow<cost){say('Insufficient energy to fire.');return}sh.energyNow-=cost;let dmg=(torp?34:sh.weapons*1.45)*(1+(S.crew.filter(x=>x.assigned===sh.id&&x.role==='Tactical').reduce((a,x)=>a+x.skill,0)*.025));if(c.shield>0){let a=Math.min(c.shield,dmg);c.shield-=a;dmg-=a}c.hull-=dmg;say((torp?'Photon torpedo':'Phaser volley')+' strikes target for '+Math.round(dmg)+' hull damage.');if(c.hull<=0){finishCombat(true);return}enemyTurn();renderAll()}
+function enemyTurn(){let c=S.combat,sh=active();if(!c)return;let dmg=c.enemyWeapon*(.7+Math.random()*.65);if(sh.shieldNow>0){let a=Math.min(sh.shieldNow,dmg);sh.shieldNow-=a;dmg-=a}sh.hullNow-=dmg;say('Incoming '+c.faction+' fire. '+Math.round(dmg)+' hull damage.');if(sh.hullNow<=0){sh.hullNow=0;say('Your vessel has been disabled. Emergency retreat initiated.','bad');S.combat=null;$('battle').classList.add('hidden');$('encounterEmpty').classList.remove('hidden');sh.hullNow=1;sh.energyNow=0;}}
+function retreat(){if(!S.combat)return;if(Math.random()<.62){say('Evasive maneuvers successful. You break contact.');S.combat=null;$('battle').classList.add('hidden');$('encounterEmpty').classList.remove('hidden')}else{say('Retreat vector blocked! Incoming fire.','bad');enemyTurn()}renderAll()}
+function checkRank(){let thresholds=[0,100,280,550,900,1400,2100];let r=0;for(let i=0;i<thresholds.length;i++)if(S.xp>=thresholds[i])r=i;if(r>S.rank){S.rank=r;say('PROMOTION! You are now '+rankNames[r]+'. New vessels and assignments may be available.','good')}}
+function renderStats(){let s=active();$('shipName').textContent=s.name;$('shipClass').textContent=s.class.toUpperCase();for(let [k,v] of [['hull',s.hullNow],['shield',s.shieldNow],['energy',s.energyNow]]){$(k+'Text').textContent=Math.max(0,Math.round(v))+'%';$(k+'Bar').style.width=Math.max(0,v)+'%'}$('weaponText').textContent=s.weapons;$('crewText').textContent=s.assigned.length+' / '+s.crew;$('rank').textContent=rankNames[S.rank].toUpperCase();$('rankSide').textContent=rankNames[S.rank];$('xp').textContent=S.xp+' / '+([100,280,550,900,1400,2100,999999][S.rank])+' XP';$('xpBar').style.width=(S.xp/([100,280,550,900,1400,2100,999999][S.rank])*100)+'%';$('rep').textContent='Federation '+(S.rep.Federation||0);$('credits').textContent='◆ '+S.credits+' CREDITS';$('creditSide').textContent=S.credits;$('factions').innerHTML=factions.slice(0,6).map(f=>'<div class="stat"><span>'+f+'</span><b>'+((S.rep[f]||0)>0?'+':'')+(S.rep[f]||0)+'</b></div>').join('');}
+function renderInventory(){$('cargoCount').textContent=Object.values(S.inventory).reduce((a,b)=>a+b,0)+' / 60';$('items').innerHTML=Object.entries(S.inventory).filter(x=>x[1]>0).map(([n,q])=>'<div class="item"><div class="row"><b>'+esc(n)+'</b><span class="badge">'+itemDefs[n].rarity+'</span></div><p>'+itemDefs[n].desc+'</p><div class="row"><span class="small">Unit value: '+itemDefs[n].value+' cr</span><b>× '+q+'</b></div></div>').join('')||'<p class="muted">Cargo hold empty. Defeat hostiles and explore derelicts to recover salvage.</p>'}
+function renderFleet(){$('ships').innerHTML=S.ships.map(s=>'<div class="ship"><div class="row"><b>'+esc(s.name)+'</b><span class="badge">'+s.class+'</span></div><p>'+s.faction+' · '+s.description+'</p><div class="stat"><span>Hull / Shields</span><b>'+Math.round(s.hullNow)+' / '+Math.round(s.shieldNow)+'</b></div><div class="stat"><span>Crew</span><b>'+s.assigned.length+' / '+s.crew+'</b></div><div class="row"><span class="small">'+(s.id===S.active?'ACTIVE VESSEL':'RESERVE VESSEL')+'</span><button '+(s.id===S.active||!tile().port||s.assigned.length<Math.ceil(s.crew*.6)?'disabled':'')+' onclick="window.frontiers.switchShip('+s.id+')">MAKE ACTIVE</button></div></div>').join('')}
+function renderCrew(){$('crewList').innerHTML=S.crew.map(c=>'<div class="crew"><div class="row"><b>'+esc(c.name)+'</b><span class="badge">'+c.role+'</span></div><p>Skill level '+c.skill+' · '+(c.assigned?'Assigned to '+(S.ships.find(s=>s.id===c.assigned)?.name||'vessel'):'Unassigned')+'</p><div class="row"><span></span><button class="secondary" '+(!tile().port?'disabled':'')+' onclick="window.frontiers.cycleCrew(\''+esc(c.name)+'\')">REASSIGN AT PORT</button></div></div>').join('')+'<button id="hire" '+(!tile().port||S.credits<300?'disabled':'')+'>HIRE CREW · 300 CR</button>';$('hire').onclick=hireCrew}
+function renderPort(){let t=tile();if(!t.port){$('portContent').innerHTML='<p class="muted">No port in this system. Dock at a marked friendly spaceport to access services.</p>';return}let friendly=t.faction==='Federation'||(S.rep[t.faction]||0)>=10;$('portContent').innerHTML='<div class="item"><b>'+t.name+' Starport</b><p>'+t.faction+' authority · '+(friendly?'Docking clearance granted':'Restricted port — improve faction standing to access full services')+'</p></div>'+(friendly?'<h2>SHIPYARD</h2>'+templates.filter(x=>x.cost>0&&(x.faction==='Federation'||x.faction===t.faction)).map((x,i)=>'<div class="item"><div class="row"><b>'+x.name+'</b><span class="gold">'+x.cost+' cr</span></div><p>'+x.class+' · '+x.description+'</p><button '+(S.credits<x.cost||S.rank<(x.cost>=2800?3:x.cost>=1800?2:1)?'disabled':'')+' onclick="window.frontiers.buyShip(\''+x.name+'\')">PURCHASE VESSEL</button></div>').join('')+'<h2>REFIT & REPAIR</h2><div class="grid2"><button onclick="window.frontiers.repairHull()">REPAIR HULL · 80 CR</button><button onclick="window.frontiers.repairShields()">RESTORE SHIELDS · 50 CR</button><button onclick="window.frontiers.upgrade(\'weapons\')">WEAPON REFIT · 400 CR</button><button onclick="window.frontiers.upgrade(\'shield\')">SHIELD REFIT · 400 CR</button><button onclick="window.frontiers.upgrade(\'hull\')">HULL REFIT · 400 CR</button><button onclick="window.frontiers.upgrade(\'engine\')">ENGINE REFIT · 400 CR</button></div><h2>TRADE GOODS</h2><p class="small">Sell recovered salvage for credits. Rare artifacts are valuable; consider keeping components for future crafting.</p><button onclick="window.frontiers.sellCommon()">SELL COMMON SALVAGE</button>':'<p class="red">Port services unavailable until relations improve.</p>')}
+function repairHull(){let s=active();if(S.credits<80)return say('Not enough credits.');S.credits-=80;s.hullNow=s.hull;say('Hull repairs completed.');renderAll()}
+function repairShields(){let s=active();if(S.credits<50)return say('Not enough credits.');S.credits-=50;s.shieldNow=s.shield;say('Shield grid restored.');renderAll()}
+function upgrade(k){let s=active();if(S.credits<400)return say('Not enough credits.');if((s.upgrades[k]||0)>=3)return say('This system has reached its current refit limit.');let costs={'Polyalloy Plates':1,'Isolinear Chips':1};let needed=k==='hull'?'Polyalloy Plates':k==='weapons'?'Isolinear Chips':k==='shield'?'Plasma Conduit':'Deuterium Cells';if((S.inventory[needed]||0)<1)return say('Refit requires 1 '+needed+'. Salvage it from the frontier.');S.credits-=400;S.inventory[needed]--;s.upgrades[k]=(s.upgrades[k]||0)+1;if(k==='hull'){s.hull+=12;s.hullNow+=12}else if(k==='shield'){s.shield+=12;s.shieldNow+=12}else if(k==='weapons')s.weapons+=3;else s.energyNow=Math.min(100,s.energyNow+20);say(k.toUpperCase()+' refit installed.');renderAll()}
+function sellCommon(){let total=0;for(let n of ['Deuterium Cells','Polyalloy Plates','Isolinear Chips']){let q=S.inventory[n]||0;total+=q*itemDefs[n].value;S.inventory[n]=0}if(!total)return say('No common salvage to sell.');S.credits+=total;say('Common salvage sold for '+total+' credits.');renderAll()}
+function buyShip(name){let t=tile(),x=templates.find(x=>x.name===name);if(!x||S.credits<x.cost)return;let id=Math.max(...S.ships.map(s=>s.id))+1;S.credits-=x.cost;S.ships.push({...x,id,owned:true,assigned:[],hullNow:x.hull,shieldNow:x.shield,energyNow:x.energy,upgrades:{hull:0,shield:0,weapons:0,engine:0}});say(name+' commissioned into your fleet. Assign crew before deployment.','good');renderAll()}
+function switchShip(id){if(!tile().port)return say('Ship transfer requires a spaceport.');let s=S.ships.find(x=>x.id===id);if(!s||s.assigned.length<Math.ceil(s.crew*.6))return say('Insufficient assigned crew to operate this vessel.');S.active=id;say('Now commanding '+s.name+'. Previous vessel remains in reserve.');renderAll()}
+function cycleCrew(name){let c=S.crew.find(x=>x.name===name),ships=S.ships;if(!c)return;let idx=ships.findIndex(s=>s.id===c.assigned);let next=ships[(idx+1)%ships.length];if(next.assigned.length>=next.crew)return say(next.name+' is at crew capacity.');if(c.assigned){let old=ships.find(s=>s.id===c.assigned);old.assigned=old.assigned.filter(n=>n!==name)}c.assigned=next.id;next.assigned.push(name);say(name+' reassigned to '+next.name+'.');renderAll()}
+function hireCrew(){if(S.credits<300)return;let name=pick(crewNames)+'-'+Math.floor(Math.random()*90+10);let role=pick(crewRoles);S.credits-=300;S.crew.push({name,role,skill:1,assigned:S.active});active().assigned.push(name);say(name+' joined the crew as '+role+'.');renderAll()}
+window.frontiers={switchShip,buyShip,cycleCrew,repairHull,repairShields,upgrade,sellCommon};
+function renderAll(){renderMap();renderStats();renderInventory();renderFleet();renderCrew();renderPort();renderCombat();renderLog();$('assignment').textContent=S.mission;save()}
+document.querySelectorAll('[data-tab]').forEach(btn=>btn.onclick=()=>{document.querySelectorAll('[data-tab]').forEach(b=>b.classList.toggle('active',b===btn));document.querySelectorAll('.tab').forEach(p=>p.classList.toggle('hidden',p.id!==btn.dataset.tab))});
+$('travel').onclick=travel;$('phaser').onclick=()=>playerAttack(false);$('torpedo').onclick=()=>playerAttack(true);$('repair').onclick=()=>{let s=active();if(s.energyNow<15)return say('Insufficient energy.');s.energyNow-=15;s.hullNow=Math.min(s.hull,s.hullNow+18);say('Emergency repair teams restored hull integrity.');enemyTurn();renderAll()};$('retreat').onclick=retreat;
+$('save').onclick=()=>{save();say('Commander profile saved to local storage.')};$('wipe').onclick=()=>{if(confirm('Erase this campaign and start over?')){S=fresh();save();renderAll()}};
+renderAll();
+})();
+</script></body></html>
