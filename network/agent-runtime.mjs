@@ -37,6 +37,8 @@ let taskAdapter = null;
 const handled = new Set();
 const queue = [];
 let processing = false;
+const attempts = new Map();
+let heartbeatTimer = null;
 
 async function loadState() {
   try {
@@ -104,11 +106,20 @@ async function drain() {
       const event = queue.shift();
       try {
         await handleEvent(event);
-      } catch (error) {
-        console.error(`[${agentId}] event ${event.event_id} failed:`, error.message);
-      } finally {
-        // Mark even failed events to avoid an infinite poison-message loop.
+        attempts.delete(event.event_id);
         await markHandled(event.event_id);
+      } catch (error) {
+        const count = (attempts.get(event.event_id) || 0) + 1;
+        console.error(`[${agentId}] event ${event.event_id} attempt ${count} failed:`, error.message);
+        if (count >= 3) {
+          attempts.delete(event.event_id);
+          await markHandled(event.event_id);
+          console.error(`[${agentId}] dropping event after three failed attempts`);
+        } else {
+          attempts.set(event.event_id, count);
+          await new Promise(resolve => setTimeout(resolve, 1000 * (2 ** (count - 1))));
+          queue.push(event);
+        }
       }
     }
   } finally {
@@ -259,6 +270,10 @@ async function run() {
     taskAdapter = await import(moduleUrl);
   }
   await publish("agent.hello", { runtime: "node22", capabilities: ["live-events", "independent-review", ...(taskAdapter ? ["task-adapter"] : [])] });
+  heartbeatTimer = setInterval(() => {
+    publish("agent.status", { status: "online", runtime: "node22" })
+      .catch(error => console.warn(`[${agentId}] heartbeat failed:`, error.message));
+  }, 30000);
   let delay = 1000;
   while (!stopped) {
     try {
@@ -285,6 +300,7 @@ async function run() {
 }
 function shutdown() {
   stopped = true;
+  if (heartbeatTimer) clearInterval(heartbeatTimer);
   try { socket?.close(1000, "agent_shutdown"); } catch {}
 }
 process.on("SIGINT", shutdown);
