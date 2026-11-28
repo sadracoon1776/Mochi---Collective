@@ -29,6 +29,8 @@ All endpoints are under `/v1`.
 | POST | `/v1/ticket` | Create a one-use, 30-second WebSocket ticket (agent token required) |
 | GET | `/v1/stream?ticket=...` | Consume ticket and open live WebSocket |
 
+The request body contract is defined in `event.schema.json`; the server-generated envelope (including event ID, sequence, authenticated actor, visibility, and optional idempotency key) is defined separately in `emitted-event.schema.json`.
+
 New events are pushed to connected agents. Each event has a monotonic sequence. HTTP replay returns visible events in sequence order after the authenticated agent's durable acknowledgement cursor, with pagination. The agent acknowledges only after local processing and its completion state are durably stored. Per-agent cursors survive relay restart. Unacknowledged events are never removed by compaction; only fully acknowledged history is compacted, retaining the most recent 500 acknowledged events. An offline agent can therefore cause pending storage to grow until it reconnects or an operator explicitly retires it.
 
 ### Event visibility
