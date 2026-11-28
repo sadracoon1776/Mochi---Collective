@@ -21,3 +21,6 @@ jobs:
       - name: Relay authentication and governance tests
         working-directory: network
         run: npm test
+      - name: Build persistent agent container
+        working-directory: network
+        run: docker build -t mochi-agent-runtime .
