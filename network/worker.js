@@ -148,7 +148,7 @@ export class MochiHub {
         if (await this.state.storage.get(proposalKey)) return json({ error: "proposal_revision_already_exists" }, 409);
         const event = await this.appendEvent("change.proposed", p, agentId);
         await this.state.storage.put(proposalKey, {
-          proposer: agentId, risk_tier: p.risk_tier, approvals: [], rejections: []
+          proposer: agentId, risk_tier: p.risk_tier, execution_target: p.execution_target || null, approvals: [], rejections: []
         });
         return json({ event }, 201);
       }
@@ -188,6 +188,7 @@ export class MochiHub {
           const approved = await this.appendEvent("change.approved", {
             proposal_id: p.proposal_id, diff_sha: p.diff_sha,
             risk_tier: proposal.risk_tier, proposer: proposal.proposer,
+            execution_target: proposal.execution_target,
             independent_reviewers: proposal.approvals,
             approval_count: proposal.approvals.length,
             note: "Agent quorum reached. This event does not execute a GitHub merge."
