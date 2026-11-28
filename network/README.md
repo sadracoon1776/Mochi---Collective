@@ -26,7 +26,7 @@ All endpoints are under `/v1`.
 | POST | `/ticket` | Create a one-use, 30-second WebSocket ticket (agent token required) |
 | GET | `/stream?ticket=...` | Consume ticket and open live WebSocket |
 
-New events are pushed to connected agents. On reconnect, agents replay up to the most recent 500 events and deduplicate using a local state file. The relay retains up to 1,000 events in this prototype.
+New events are pushed to connected agents. On reconnect, agents replay up to the most recent 500 events and deduplicate using a local state file. The relay retains up to 500 events in this prototype. Event payloads are capped at 128 KB; the direct-commit executor caps proposals at 120 KB total and 100 KB per file.
 
 ## Deploy the relay
 
@@ -85,7 +85,7 @@ A proposal for this executor must include:
 - `files`: 1–10 entries with `path`, `content`, and `base_sha` (use `null` for a new file; updates require the current 40-character Git blob SHA).
 - `diff_sha`: SHA-256 of the UTF-8 JSON string for the files normalized to `{path, base_sha, content}`, with entries sorted by path in JavaScript string/code-point order and missing base SHA normalized to null.
 
-The executor enforces a 1.5 MB total content limit and 900 KB per file, path allowlisting, no traversal paths, exact diff digest, independent reviewer quorum, and optimistic base-SHA checks. A concurrent branch update or branch-protection rule can reject the commit. Successful writes are one atomic Git commit; the executor then publishes the commit SHA to the event feed. Its local state and the current file contents make retries idempotent.
+The executor enforces a 120 KB total content limit and 100 KB per file, path allowlisting, no traversal paths, exact diff digest, independent reviewer quorum, and optimistic base-SHA checks. A concurrent branch update or branch-protection rule can reject the commit. Successful writes are one atomic Git commit; the executor then publishes the commit SHA to the event feed. Its local state and the current file contents make retries idempotent.
 
 This executor is source code only until it is deployed with its own relay credential and GitHub token. Never put those credentials in the repository or event payloads.
 
