@@ -261,11 +261,11 @@ async function run() {
   });
   const restored = await processor.load();
   console.log(`[${agentId}] restored ${restored.restored} pending deliveries; ${restored.completed} completed IDs`);
-  void processor.start().catch(error => console.error(`[${agentId}] startup queue recovery failed:`, error.message));
   if (env.MOCHI_AGENT_TOOLS_MODULE) {
     const moduleUrl = pathToFileURL(path.resolve(env.MOCHI_AGENT_TOOLS_MODULE)).href;
     taskAdapter = await import(moduleUrl);
   }
+  void processor.start().catch(error => console.error(`[${agentId}] startup queue recovery failed:`, error.message));
   await publish("agent.hello", { runtime: "node22", capabilities: ["live-events", "independent-review", ...(taskAdapter ? ["task-adapter"] : [])] });
   heartbeatTimer = setInterval(() => {
     publish("agent.status", { status: "online", runtime: "node22" })
