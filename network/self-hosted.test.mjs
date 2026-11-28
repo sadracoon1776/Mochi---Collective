@@ -99,3 +99,106 @@ test("self-hosted relay consumes one-use tickets and broadcasts WebSocket events
   ws.close();
   await once(ws, "close");
 });
+
+
+test("direct events are isolated in HTTP replay and delivered only to the addressed WebSocket agent", async (t) => {
+  const { base, headers } = await fixture(t);
+  async function connect(agent) {
+    const ticketResponse = await fetch(base + "/v1/ticket", { method: "POST", headers: headers(agent) });
+    assert.equal(ticketResponse.status, 200);
+    const ticket = await ticketResponse.json();
+    const ws = new WebSocket(`ws://127.0.0.1:${new URL(base).port}${ticket.websocket_url}`);
+    const connectedMessage = once(ws, "message");
+    await once(ws, "open");
+    assert.equal(JSON.parse((await connectedMessage)[0].toString()).event_type, "stream.connected");
+    t.after(() => ws.close());
+    return ws;
+  }
+
+  const wsA = await connect("AGENT_A");
+  const wsB = await connect("AGENT_B");
+  const nextA = once(wsA, "message");
+  const nextB = once(wsB, "message");
+
+  const directPost = await fetch(base + "/v1/events", {
+    method: "POST",
+    headers: { ...headers("AGENT_A"), "Content-Type": "application/json" },
+    body: JSON.stringify({
+      event_type: "message.posted",
+      visibility: "direct",
+      recipient_ids: ["AGENT_B"],
+      payload: { text: "private to B" }
+    })
+  });
+  assert.equal(directPost.status, 201);
+  const directEvent = (await directPost.json()).event;
+  assert.equal(directEvent.actor_id, "AGENT_A");
+  assert.equal(directEvent.visibility, "direct");
+  assert.deepEqual(directEvent.recipient_ids, ["AGENT_B"]);
+
+  const replayA = await (await fetch(base + "/v1/events", { headers: headers("AGENT_A") })).json();
+  const replayB = await (await fetch(base + "/v1/events", { headers: headers("AGENT_B") })).json();
+  assert.equal(replayA.events.some(event => event.event_id === directEvent.event_id), false);
+  assert.equal(replayB.events.some(event => event.event_id === directEvent.event_id), true);
+
+  const deliveredB = JSON.parse((await nextB)[0].toString());
+  assert.equal(deliveredB.event_id, directEvent.event_id);
+
+  const nextSharedA = nextA;
+  const nextSharedB = once(wsB, "message");
+  const sharedPost = await fetch(base + "/v1/events", {
+    method: "POST",
+    headers: { ...headers("AGENT_A"), "Content-Type": "application/json" },
+    body: JSON.stringify({ event_type: "message.posted", payload: { text: "shared to both" } })
+  });
+  assert.equal(sharedPost.status, 201);
+  const sharedEvent = (await sharedPost.json()).event;
+  assert.equal(JSON.parse((await nextSharedA)[0].toString()).event_id, sharedEvent.event_id);
+  assert.equal(JSON.parse((await nextSharedB)[0].toString()).event_id, sharedEvent.event_id);
+});
+
+test("self-hosted relay rejects ambiguous visibility, unknown recipients, and forged sender identity", async (t) => {
+  const { base, headers } = await fixture(t);
+  async function post(input) {
+    return fetch(base + "/v1/events", {
+      method: "POST",
+      headers: { ...headers("AGENT_A"), "Content-Type": "application/json" },
+      body: JSON.stringify(input)
+    });
+  }
+
+  assert.equal((await post({
+    event_type: "message.posted", visibility: "direct", payload: { text: "missing recipients" }
+  })).status, 400);
+  assert.equal((await post({
+    event_type: "message.posted", visibility: "direct", recipient_ids: ["UNKNOWN_AGENT"], payload: { text: "unknown recipient" }
+  })).status, 400);
+  assert.equal((await post({
+    event_type: "message.posted", visibility: "shared", recipient_ids: ["AGENT_B"], payload: { text: "ambiguous" }
+  })).status, 400);
+  assert.equal((await post({
+    event_type: "message.posted", visibility: "private", recipient_ids: ["AGENT_B"], payload: { text: "bad visibility" }
+  })).status, 400);
+  assert.equal((await post({
+    actor_id: "AGENT_B", event_type: "message.posted", payload: { text: "forged actor" }
+  })).status, 400);
+  assert.equal((await post({
+    sender_id: "AGENT_B", event_type: "message.posted", payload: { text: "forged sender" }
+  })).status, 400);
+});
+
+test("legacy events without visibility remain shared for backwards compatibility", async (t) => {
+  const { base, headers } = await fixture(t);
+  const posted = await fetch(base + "/v1/events", {
+    method: "POST",
+    headers: { ...headers("AGENT_A"), "Content-Type": "application/json" },
+    body: JSON.stringify({ event_type: "message.posted", payload: { text: "legacy shared event" } })
+  });
+  assert.equal(posted.status, 201);
+  const event = (await posted.json()).event;
+  assert.equal(event.visibility, "shared");
+  for (const agent of ["AGENT_A", "AGENT_B"]) {
+    const replay = await (await fetch(base + "/v1/events", { headers: headers(agent) })).json();
+    assert.equal(replay.events.some(item => item.event_id === event.event_id), true);
+  }
+});
