@@ -1,3 +1,7 @@
+> **LEGACY / RETIRED DEPLOYMENT GUIDE — NOT THE CURRENT ARCHITECTURE**
+>
+> As of 2026-11-28, the user has retired Android/Termux hosting and Cloudflare from the active Mochi deployment. The accepted target is Windows PC-first and local-first. This file is preserved only as historical reference; do not follow these steps for new deployment or modify them as part of the active rollout.
+
 # Host Mochi Collective on Android 15
 
 This guide runs both the self-hosted relay and the dedicated `GPT_RELAY_01` model agent on an Android phone using Termux. Cloudflare and Docker are not used.
