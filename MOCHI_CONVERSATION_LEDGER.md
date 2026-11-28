@@ -340,3 +340,30 @@ The source also reports that `.gitignore` was listed but missing and that `schem
   - Resolve the package manifest and README choices before creating a new manifest revision.
 - \`confidence\`: confirmed for review ingestion and current path-presence checks; Claude historical claims and the review's original hash/size audit remain attributed reports.
 - \`provenance\`: Assistant-generated summary of the operator-supplied review and direct GitHub repository inspection; not a verbatim transcript.
+
+
+## MCL-2026-11-27-006
+
+- \`entry_id\`: MCL-2026-11-27-006
+- \`date_utc\`: 2026-11-27 (exact time not recorded)
+- \`agent\`: ChatGPT, GitHub-connected session
+- \`session_type\`: cross-instance session-record ingestion
+- \`topics\`:
+  - Operator supplied Claude session record SESSION-20261128-CLAUDE-001 from instance CLAUDE_A.
+  - Session documents Claude's read-only repository review at commit d5f1154, memory-summary extraction, gap assessment, proposed links, manifest reconciliation, and push-access limitation.
+- \`decisions\`:
+  - Store the supplied session as an unverified, review-required session artifact without promoting its historical claims to verified facts.
+  - Preserve the session's statement that no archive record was modified at the time of that Claude session; later manual ingestion is a separate event.
+  - Do not revise MANIFEST.json as part of this pending session ingestion.
+- \`observations\`:
+  - Added \`mochi-collective/sessions/SESSION-20261128-CLAUDE-001.yaml\`.
+  - The session's unresolved questions align with the separately recorded Claude proposal and review; no operator answers were inferred.
+  - The session says the repository was public while the package README recommends a private repository. This is recorded as an unresolved privacy/configuration question, not changed here.
+- \`open_questions\`:
+  - Whether to make the repository private.
+  - Whether to supply raw ChatGPT/Claude exports and the CRIF manuscript.
+  - Whether the album, EXODUS/off-world scanner, and Shower Thoughts/Geneva relationships should be confirmed.
+- \`next_actions\`:
+  - Review the session artifact and decide separately whether a package manifest revision is appropriate.
+- \`confidence\`: confirmed for session-file creation; source session contents remain attributed to CLAUDE_A and marked UNVERIFIED.
+- \`provenance\`: Assistant-generated summary of the operator-supplied Claude session record and direct GitHub write; not a verbatim transcript.
