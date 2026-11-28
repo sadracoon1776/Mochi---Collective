@@ -91,7 +91,7 @@ export function createMochiService({ store, tokens }) {
     if (input.title !== undefined && input.title !== null &&
         (typeof input.title !== 'string' || input.title.length > 500)) throw fail(400, 'invalid_thread_title');
     const threadId = store.createThread({
-      id: input.threadId,
+      id: input.threadId === undefined ? undefined : requiredString(input.threadId, 'thread_id'),
       title: input.title ?? null,
       createdBy: auth.principalId,
       privacyClass
@@ -117,7 +117,7 @@ export function createMochiService({ store, tokens }) {
 
   function enqueueMessage(context, input = {}) {
     const auth = requireAuth(context);
-    for (const key of ['senderId', 'senderPrincipalId', 'actorId', 'sourceAdapterId']) {
+    for (const key of ['senderId', 'senderPrincipalId', 'sender_id', 'sender_principal_id', 'actorId', 'actor_id', 'sourceAdapterId', 'source_adapter_id']) {
       if (Object.hasOwn(input, key)) throw fail(400, 'sender_identity_is_server_derived');
     }
     const threadId = requiredString(input.threadId, 'thread_id');
