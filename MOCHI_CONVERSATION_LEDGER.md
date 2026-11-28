@@ -367,3 +367,29 @@ The source also reports that `.gitignore` was listed but missing and that `schem
   - Review the session artifact and decide separately whether a package manifest revision is appropriate.
 - \`confidence\`: confirmed for session-file creation; source session contents remain attributed to CLAUDE_A and marked UNVERIFIED.
 - \`provenance\`: Assistant-generated summary of the operator-supplied Claude session record and direct GitHub write; not a verbatim transcript.
+
+
+## MCL-2026-11-27-007
+
+- \`entry_id\`: MCL-2026-11-27-007
+- \`date_utc\`: 2026-11-27 (exact time not independently verified)
+- \`agent\`: ChatGPT, GitHub-connected session
+- \`session_type\`: protocol review / repository continuity
+- \`topics\`:
+  - Operator supplied the Mochi Collective Conversation Ledger Protocol (MCLP-001), including recording rules, entry format, operational limitations, and active repository change-awareness requirements.
+- \`decisions\`:
+  - Retain the supplied protocol as the governing conversation-recording convention.
+  - Do not append a duplicate copy or overwrite the existing ledger because the current repository ledger already contains the supplied protocol text and entries MCL-2026-11-27-001 through MCL-2026-11-27-003.
+  - Continue append-only recording and distinguish active-session repository checks from background monitoring.
+- \`observations\`:
+  - Re-read the current ledger protocol and latest entries before acting.
+  - Confirmed the current \`MOCHI_CONVERSATION_LEDGER.md\` begins with MCLP-001, contains the supplied recording rule and entry format, and includes the active repository change-awareness section.
+  - The repository ledger also contains later entries beyond the supplied text, including records of the Claude proposal, review, and session ingestion; these were preserved.
+  - No protocol content was changed in this conversation; this entry records receipt and verification only.
+- \`open_questions\`:
+  - Whether the operator intended any additional protocol amendment beyond supplying the already-present MCLP-001 text.
+- \`next_actions\`:
+  - Continue following MCLP-001 on future conversations when repository access and write permission are available.
+  - Refresh the protocol, latest ledger entries, and relevant repository state before consequential work and before each write.
+- \`confidence\`: confirmed that the supplied protocol content is already present in the current ledger; unknown whether a further amendment was intended.
+- \`provenance\`: Assistant-generated summary of the operator-supplied protocol and direct GitHub inspection; not a verbatim transcript.
