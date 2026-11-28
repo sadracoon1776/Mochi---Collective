@@ -31,7 +31,7 @@ state.deliveries ||= {};
 
 if (command === "list") {
   const failures = Object.entries(state.deliveries)
-    .filter(([, row]) => ["blocked", "dead_letter"].includes(row?.status))
+    .filter(([, row]) => ["blocked", "dead_letter", "ack_dead_letter"].includes(row?.status))
     .map(([id, row]) => ({
       event_id: id,
       event_type: row.event?.event_type || "unknown",
@@ -45,14 +45,17 @@ if (command === "list") {
 } else if (command === "requeue" && eventId) {
   const row = state.deliveries[eventId];
   if (!row) throw new Error("delivery_not_found");
-  if (!["blocked", "dead_letter"].includes(row.status)) {
+  if (!["blocked", "dead_letter", "ack_dead_letter"].includes(row.status)) {
     throw new Error(`delivery_not_requeueable: ${row.status}`);
   }
-  row.status = "pending";
-  row.attempt_count = 0;
+  const ackOnly = row.status === "ack_dead_letter";
+  row.status = ackOnly ? "ack_pending" : "pending";
+  if (!ackOnly) row.attempt_count = 0;
+  row.ack_attempt_count = 0;
   row.requeue_count = (row.requeue_count || 0) + 1;
   row.next_attempt_at = null;
   row.last_error = null;
+  row.last_ack_error = null;
   row.requeued_at = new Date().toISOString();
   row.updated_at = row.requeued_at;
   await writeState(state);
