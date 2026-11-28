@@ -220,7 +220,6 @@ export class DurableEventProcessor {
     row.updated_at = row.requeued_at;
     if (!this.queue.includes(eventId)) this.queue.push(eventId);
     await this.persist();
-    void this.drain().catch(this.onError);
     return { event_id: eventId, status: row.status, requeue_count: row.requeue_count };
   }
 
