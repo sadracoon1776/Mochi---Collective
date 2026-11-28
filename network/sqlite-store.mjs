@@ -1,6 +1,7 @@
 import { DatabaseSync } from 'node:sqlite';
 import { createHash, randomUUID } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
+import { mkdirSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -21,7 +22,10 @@ function requiredString(value, name) {
 }
 
 export function openMochiStore({ dbPath = './state/mochi.sqlite', migrationPath = DEFAULT_MIGRATION } = {}) {
-  if (dbPath !== ':memory:') dbPath = path.resolve(dbPath);
+  if (dbPath !== ':memory:') {
+    dbPath = path.resolve(dbPath);
+    mkdirSync(path.dirname(dbPath), { recursive: true });
+  }
   const db = new DatabaseSync(dbPath);
   db.exec('PRAGMA foreign_keys = ON; PRAGMA busy_timeout = 5000;');
   if (dbPath !== ':memory:') db.exec('PRAGMA journal_mode = WAL; PRAGMA synchronous = FULL;');
