@@ -143,6 +143,36 @@ class RelayStore {
     return next;
   }
 
+  transaction(fn) {
+    return this.serial(async () => {
+      const snapshot = structuredClone({
+        events: this.events,
+        proposals: this.proposals,
+        consumerCursors: this.consumerCursors,
+        requiredRecipients: this.requiredRecipients,
+        compactedEvents: this.compactedEvents,
+        idempotencyIndex: this.idempotencyIndex,
+        fetchCursors: this.fetchCursors,
+        nextSequence: this.nextSequence
+      });
+      try {
+        const result = await fn();
+        await this.persist();
+        return result;
+      } catch (error) {
+        this.events = snapshot.events;
+        this.proposals = snapshot.proposals;
+        this.consumerCursors = snapshot.consumerCursors;
+        this.requiredRecipients = snapshot.requiredRecipients;
+        this.compactedEvents = snapshot.compactedEvents;
+        this.idempotencyIndex = snapshot.idempotencyIndex;
+        this.fetchCursors = snapshot.fetchCursors;
+        this.nextSequence = snapshot.nextSequence;
+        throw error;
+      }
+    });
+  }
+
   cursor(agentId) {
     return Number(this.consumerCursors[agentId] || 0);
   }
@@ -201,7 +231,7 @@ class RelayStore {
     await fs.rename(temp, this.filePath);
   }
 
-  async append(eventType, payload, actorId, { visibility = "shared", recipientIds = [], idempotencyKey = null } = {}) {
+  async append(eventType, payload, actorId, { visibility = "shared", recipientIds = [], idempotencyKey = null, persist = true } = {}) {
     const event = {
       event_id: crypto.randomUUID(),
       sequence: this.nextSequence++,
@@ -216,7 +246,7 @@ class RelayStore {
     this.events.push(event);
     this.requiredRecipients[event.event_id] = visibility === "direct" ? [...recipientIds] : [...this.agentIds];
     this.indexIdempotency(event);
-    await this.persist();
+    if (persist) await this.persist();
     return event;
   }
 
