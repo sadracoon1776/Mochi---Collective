@@ -15,10 +15,13 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+      - name: Install network dependencies
+        working-directory: network
+        run: npm install --omit=dev
       - name: Syntax and schema checks
         working-directory: network
         run: npm run check
-      - name: Relay authentication and governance tests
+      - name: Relay authentication, governance, and runtime tests
         working-directory: network
         run: npm test
       - name: Build persistent agent container
