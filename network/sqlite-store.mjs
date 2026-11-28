@@ -5,6 +5,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const DEFAULT_MIGRATION = fileURLToPath(new URL('./sqlite/001_initial.sql', import.meta.url));
+const THREAD_MEMBERS_MIGRATION = fileURLToPath(new URL('./sqlite/002_thread_members.sql', import.meta.url));
 const now = () => new Date().toISOString();
 const sha256 = value => createHash('sha256').update(value).digest('hex');
 
@@ -38,22 +39,32 @@ export function openMochiStore({ dbPath = './state/mochi.sqlite', migrationPath 
   }
 
   async function initialize() {
-    const sql = await readFile(migrationPath, 'utf8');
-    const checksum = sha256(sql);
     db.exec(`CREATE TABLE IF NOT EXISTS schema_migrations (
       migration_id TEXT PRIMARY KEY, checksum_sha256 TEXT NOT NULL CHECK(length(checksum_sha256)=64), applied_at TEXT NOT NULL
     ) STRICT`);
-    const prior = db.prepare('SELECT checksum_sha256 FROM schema_migrations WHERE migration_id=?').get('001_initial');
-    if (prior) {
-      if (prior.checksum_sha256 !== checksum) throw new Error('migration_checksum_mismatch: 001_initial');
-      return { alreadyApplied: true, checksum };
+    const migrations = [
+      { id: '001_initial', path: migrationPath },
+      { id: '002_thread_members', path: THREAD_MEMBERS_MIGRATION }
+    ];
+    const applied = [];
+    const checksums = {};
+    for (const migration of migrations) {
+      const sql = await readFile(migration.path, 'utf8');
+      const checksum = sha256(sql);
+      checksums[migration.id] = checksum;
+      const prior = db.prepare('SELECT checksum_sha256 FROM schema_migrations WHERE migration_id=?').get(migration.id);
+      if (prior) {
+        if (prior.checksum_sha256 !== checksum) throw new Error(`migration_checksum_mismatch: ${migration.id}`);
+        continue;
+      }
+      transaction(() => {
+        db.exec(sql);
+        db.prepare('INSERT INTO schema_migrations(migration_id,checksum_sha256,applied_at) VALUES(?,?,?)')
+          .run(migration.id, checksum, now());
+      });
+      applied.push(migration.id);
     }
-    transaction(() => {
-      db.exec(sql);
-      db.prepare('INSERT INTO schema_migrations(migration_id,checksum_sha256,applied_at) VALUES(?,?,?)')
-        .run('001_initial', checksum, now());
-    });
-    return { alreadyApplied: false, checksum };
+    return { alreadyApplied: applied.length === 0, applied, checksums };
   }
 
   function addPrincipal({ id, label, kind = 'agent', createdAt = now() }) {
@@ -68,10 +79,48 @@ export function openMochiStore({ dbPath = './state/mochi.sqlite', migrationPath 
       .run(id, principalId, kind, createdAt);
   }
 
+  function getPrincipal(principalId) {
+    requiredString(principalId, 'principalId');
+    return db.prepare('SELECT principal_id,principal_kind,status FROM principals WHERE principal_id=?').get(principalId) || null;
+  }
+
+  function getAdapterPrincipal(adapterId) {
+    requiredString(adapterId, 'adapterId');
+    return db.prepare(`SELECT a.adapter_id,a.principal_id,a.status AS adapter_status,
+      p.principal_kind,p.status AS principal_status
+      FROM adapters a JOIN principals p ON p.principal_id=a.principal_id
+      WHERE a.adapter_id=?`).get(adapterId) || null;
+  }
+
+  function getThread(threadId) {
+    requiredString(threadId, 'threadId');
+    return db.prepare('SELECT thread_id,title,created_by,privacy_class,created_at,updated_at FROM threads WHERE thread_id=?').get(threadId) || null;
+  }
+
+  function isThreadMember({ threadId, principalId }) {
+    requiredString(threadId, 'threadId'); requiredString(principalId, 'principalId');
+    return Boolean(db.prepare('SELECT 1 AS member FROM thread_members WHERE thread_id=? AND principal_id=?').get(threadId, principalId));
+  }
+
+  function addThreadMember({ threadId, principalId, addedBy, memberRole = 'member', joinedAt = now() }) {
+    requiredString(threadId, 'threadId'); requiredString(principalId, 'principalId'); requiredString(addedBy, 'addedBy');
+    transaction(() => {
+      db.prepare(`INSERT INTO thread_members(thread_id,principal_id,member_role,joined_at,added_by)
+        VALUES(?,?,?,?,?)`).run(threadId, principalId, memberRole, joinedAt, addedBy);
+      recordEvent('thread.member_added', { actorId: addedBy, details: { threadId, principalId, memberRole } });
+    });
+    return { threadId, principalId, memberRole };
+  }
+
   function createThread({ id = randomUUID(), title = null, createdBy, privacyClass = 'shared', createdAt = now() }) {
     requiredString(createdBy, 'createdBy');
-    db.prepare(`INSERT INTO threads(thread_id,title,created_by,privacy_class,created_at,updated_at)
-      VALUES(?,?,?,?,?,?)`).run(id, title, createdBy, privacyClass, createdAt, createdAt);
+    transaction(() => {
+      db.prepare(`INSERT INTO threads(thread_id,title,created_by,privacy_class,created_at,updated_at)
+        VALUES(?,?,?,?,?,?)`).run(id, title, createdBy, privacyClass, createdAt, createdAt);
+      db.prepare(`INSERT INTO thread_members(thread_id,principal_id,member_role,joined_at,added_by)
+        VALUES(?,?,?,?,?)`).run(id, createdBy, 'owner', createdAt, createdBy);
+      recordEvent('thread.created', { actorId: createdBy, details: { threadId: id, privacyClass } });
+    });
     return id;
   }
 
@@ -172,6 +221,9 @@ export function openMochiStore({ dbPath = './state/mochi.sqlite', migrationPath 
     });
   }
 
-  return { db, initialize, addPrincipal, addAdapter, createThread, enqueueMessage, listInbox, claimNextDelivery, transitionDelivery,
-    close() { db.close(); } };
+  return {
+    db, initialize, addPrincipal, addAdapter, getPrincipal, getAdapterPrincipal, getThread, isThreadMember,
+    addThreadMember, createThread, enqueueMessage, listInbox, claimNextDelivery, transitionDelivery,
+    close() { db.close(); }
+  };
 }
