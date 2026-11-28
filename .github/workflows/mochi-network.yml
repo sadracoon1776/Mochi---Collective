@@ -1,0 +1,27 @@
+name: Mochi network checks
+
+on:
+  push:
+    paths:
+      - "network/**"
+      - ".github/workflows/mochi-network.yml"
+  pull_request:
+    paths:
+      - "network/**"
+      - ".github/workflows/mochi-network.yml"
+  workflow_dispatch:
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Syntax and schema checks
+        working-directory: network
+        run: npm run check
+      - name: Relay authentication and governance tests
+        working-directory: network
+        run: npm test
