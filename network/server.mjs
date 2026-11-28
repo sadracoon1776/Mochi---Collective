@@ -69,6 +69,12 @@ async function readJson(req) {
   catch { throw Object.assign(new Error("invalid_json"), { status: 400 }); }
 }
 
+function stableJson(value) {
+  if (value === null || typeof value !== "object") return JSON.stringify(value);
+  if (Array.isArray(value)) return `[${value.map(stableJson).join(",")}]`;
+  return `{${Object.keys(value).sort().map(key => `${JSON.stringify(key)}:${stableJson(value[key])}`).join(",")}}`;
+}
+
 function visibleTo(event, agentId) {
   // Pre-policy history is shared by explicit backwards-compatibility policy.
   if (event?.visibility === undefined || event.visibility === "shared") return true;
@@ -187,8 +193,8 @@ export async function createMochiServer(options = {}) {
           if (idempotencyKey) {
             const existing = store.events.find(event => event.actor_id === agentId && event.idempotency_key === idempotencyKey);
             if (existing) {
-              const samePayload = JSON.stringify(existing.payload) === JSON.stringify(input.payload);
-              const sameRecipients = JSON.stringify(existing.recipient_ids || []) === JSON.stringify(recipientIds);
+              const samePayload = stableJson(existing.payload) === stableJson(input.payload);
+              const sameRecipients = stableJson([...(existing.recipient_ids || [])].sort()) === stableJson([...recipientIds].sort());
               if (existing.event_type !== input.event_type || existing.visibility !== visibility ||
                   !samePayload || !sameRecipients) {
                 return { status: 409, body: { error: "idempotency_key_conflict" } };
