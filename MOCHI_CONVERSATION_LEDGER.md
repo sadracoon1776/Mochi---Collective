@@ -587,3 +587,30 @@ The source also reports that `.gitignore` was listed but missing and that `schem
   - Enforce event validation at the relay and align docs with actual limits and executor behavior.
 - `confidence`: direct source inspection confirmed; proposed next steps are engineering recommendations, not implemented.
 - `provenance`: Assistant-generated assessment based on refreshed GitHub tree, README, ledger, worker, event schema, runtime, memory module/tests, executor, policy, and CI history.
+
+## MCL-2026-11-28-011
+
+- `entry_id`: MCL-2026-11-28-011
+- `date_utc`: 2026-11-28T04:43:08Z (user-provided conversation timestamp)
+- `agent`: ChatGPT, GitHub-connected session
+- `session_type`: continuity protocol clarification
+- `topics`:
+  - User asked whether Mochi already has a shared place for exchanging notes and a standing rule to update it every conversation.
+- `decisions`:
+  - Reaffirm MCLP-001 as the per-conversation recording rule whenever repository access and write permission are available.
+  - Keep the conversation ledger distinct from live inter-agent memory exchange; a committed note does not prove that other agents received, reviewed, or incorporated it.
+- `observations`:
+  - The current repository already contains MCLP-001 in `MOCHI_CONVERSATION_LEDGER.md`; its recording rule explicitly includes conversations not primarily about Mochi.
+  - The root README also requires participating instances to append a concise coded note per conversation and describes repository change-awareness checkpoints.
+  - `mochi-collective/sessions/` is intended for separate timestamped per-instance session records; the root ledger is the shared chronological index/continuity record.
+  - The protocol is a per-conversation action when a connected assistant is running with repository access and write permission, not an automatic background listener. It does not capture chats in which no participating assistant performs the write.
+  - Current repository head observed before this append: `2c303a8bfbc50871432a235041f6fe1cb2b244d9`.
+- `open_questions`:
+  - Whether to make per-instance session records mandatory alongside the central ledger for longer technical sessions, or retain the ledger as the required minimum.
+  - How to demonstrate actual relay-mediated delivery and application of notes by separate agent stores.
+- `next_actions`:
+  - At each conversation entry, read MCLP-001 and latest ledger entries when repository access is available.
+  - At conversation close, append a concise note and report the actual commit; if write access is unavailable, disclose that and do not claim persistence.
+  - Keep the end-to-end multi-agent exchange experiment separate from this human-mediated ledger workflow.
+- `confidence`: confirmed by direct reads of the current root README, MCLP-001 ledger protocol, session directory README, and repository tree.
+- `provenance`: Assistant-generated summary of this conversation and direct GitHub repository inspection; not a verbatim transcript.
