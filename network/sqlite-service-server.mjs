@@ -7,7 +7,7 @@ const store = openMochiStore({ dbPath });
 try {
   const migration = await store.initialize();
   const service = createMochiService({ store });
-  const api = createMochiServiceServer();
+  const api = createMochiServiceServer({ service });
   const address = await api.listen();
   console.log(JSON.stringify({
     service: 'mochi-sqlite-service',
