@@ -203,14 +203,25 @@ test("operator CLI lists dead letters and requeues them without losing history",
         next_attempt_at: null,
         last_error: { message: "upstream unavailable" },
         error_history: [{ message: "first failure" }]
+      },
+      "cli-ack-event": {
+        event: event("cli-ack-event"),
+        status: "ack_dead_letter",
+        attempt_count: 2,
+        total_attempts: 2,
+        ack_attempt_count: 4,
+        requeue_count: 0,
+        next_attempt_at: null,
+        last_ack_error: { message: "ack forbidden" }
       }
     }
   }));
   const script = fileURLToPath(new URL("./agent-state.mjs", import.meta.url));
   const env = { ...process.env, MOCHI_STATE_FILE: statePath };
   const listed = JSON.parse(execFileSync(process.execPath, [script, "list"], { env, encoding: "utf8" }));
-  assert.equal(listed.failures.length, 1);
-  assert.equal(listed.failures[0].event_id, "cli-dead-event");
+  assert.equal(listed.failures.length, 2);
+  assert.ok(listed.failures.some(item => item.event_id === "cli-dead-event"));
+  assert.ok(listed.failures.some(item => item.event_id === "cli-ack-event"));
 
   const requeued = JSON.parse(execFileSync(process.execPath, [script, "requeue", "cli-dead-event"], { env, encoding: "utf8" }));
   assert.equal(requeued.status, "pending");
@@ -219,6 +230,13 @@ test("operator CLI lists dead letters and requeues them without losing history",
   assert.equal(saved.deliveries["cli-dead-event"].attempt_count, 0);
   assert.equal(saved.deliveries["cli-dead-event"].total_attempts, 3);
   assert.equal(saved.deliveries["cli-dead-event"].error_history.length, 1);
+
+  const ackRequeued = JSON.parse(execFileSync(process.execPath, [script, "requeue", "cli-ack-event"], { env, encoding: "utf8" }));
+  assert.equal(ackRequeued.status, "ack_pending");
+  const ackSaved = JSON.parse(await fs.readFile(statePath, "utf8"));
+  assert.equal(ackSaved.deliveries["cli-ack-event"].status, "ack_pending");
+  assert.equal(ackSaved.deliveries["cli-ack-event"].attempt_count, 2);
+  assert.equal(ackSaved.deliveries["cli-ack-event"].ack_attempt_count, 0);
 });
 
 
