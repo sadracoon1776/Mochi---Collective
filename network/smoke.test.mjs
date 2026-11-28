@@ -47,7 +47,7 @@ test("routine change is approved only after an independent reviewer votes", asyn
     headers: { "X-Mochi-Authenticated-Agent": "AGENT_A", "Content-Type": "application/json" },
     body: JSON.stringify({
       event_type: "change.proposed",
-      payload: { proposal_id: "P-1", diff_sha: "abcdef123456", risk_tier: "routine", summary: "small change" }
+      payload: { proposal_id: "P-1", diff_sha: "abcdef123456", risk_tier: "routine", execution_target: "github", summary: "small change" }
     })
   }));
   assert.equal(propose.status, 201);
@@ -71,7 +71,9 @@ test("routine change is approved only after an independent reviewer votes", asyn
     })
   }));
   assert.equal(independentReview.status, 201);
-  assert.ok((await independentReview.json()).approved);
+  const approvalResult = await independentReview.json();
+  assert.ok(approvalResult.approved);
+  assert.equal(approvalResult.approved.payload.execution_target, "github");
 });
 
 test("high-risk proposal requires evidence and a security review", async () => {
