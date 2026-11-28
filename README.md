@@ -109,3 +109,8 @@ background polling, file-system watching, or instant notifications. Those requir
 a separate running watcher, webhook, or event-relay service. An instance must state
 which level of monitoring it actually performed and must never claim background
 monitoring that was not running.
+
+
+## Current infrastructure direction
+
+The active infrastructure redesign is documented in [the PC-primary local-first architecture](./network/LOCAL_FIRST_ARCHITECTURE.md). The Windows PC is intended to be the primary local repository and message bridge; GitHub is the backup/recovery mirror. The existing network prototype is not yet migrated. See [the current agent handoff](./network/AGENT_HANDOFF.md) for verified limits and migration status.
