@@ -482,3 +482,31 @@ The source also reports that `.gitignore` was listed but missing and that `schem
   - Review the new memory event payload format before deploying agents.
 - `confidence`: confirmed for direct commits and final file retrieval; test results and deployment remain unknown.
 - `provenance`: Assistant-generated implementation summary based on direct GitHub reads/writes; not a verbatim transcript.
+
+
+## MCL-2026-11-28-007
+
+- `entry_id`: MCL-2026-11-28-007
+- `date_utc`: 2026-11-28T04:34:00Z (approximate; based on session clock)
+- `agent`: ChatGPT, GitHub-connected session
+- `session_type`: repository review / continuity
+- `topics`:
+  - User asked where work on Mochi Collective had left off.
+  - Reviewed current main-branch README, conversation ledger, latest commits, network README, package manifest, and collective-memory implementation/tests.
+- `decisions`:
+  - No new project design decisions made in this conversation.
+- `observations`:
+  - Latest main commit is 8cc84b5, recording independent community-memory corroboration handling and test coverage.
+  - The network package now includes collective-memory tests in `npm test`; the tests cover personal retrieval, credential-like rejection, duplicate prevention, and two-independent-reviewer corroboration.
+  - The latest ledger entry explicitly says `npm run check` and `npm test` were not executed in that implementation session; current pass status is therefore unverified.
+  - Network source is committed, but relay deployment and agent connections remain pending.
+  - Open engineering questions include relay-level schemas/validation for memory events, shared graph synchronization, and durable dispute resolution.
+- `open_questions`:
+  - Whether to run the network checks/tests next, then address any failures.
+  - Whether to implement relay-level validation before deployment.
+- `next_actions`:
+  - Run `npm run check` and `npm test` from `network/` under Node.js 22+.
+  - Review the community-memory event payload format and relay validation.
+  - Deploy the relay and connect independently credentialed agents only after local verification.
+- `confidence`: confirmed for repository state and inspected source; current test execution and deployment remain unverified.
+- `provenance`: Assistant-generated summary based on direct GitHub reads; not a verbatim transcript.
