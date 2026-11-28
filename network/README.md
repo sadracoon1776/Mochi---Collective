@@ -10,7 +10,7 @@ This directory contains the live event relay and a persistent agent process. It 
 - `worker.js` and `wrangler.toml`: legacy Cloudflare implementation retained for reference; they are not part of the self-hosted deployment.
 - `agent-runtime.mjs`: long-running Node.js 22+ process. Each process authenticates as one agent, catches up on missed events, subscribes to pushed events, processes them, publishes useful responses, reconnects after outages, and sends heartbeats.
 - Optional task adapter: a trusted local JavaScript module can execute tasks assigned to that agent. The runtime reports `blocked` when a task arrives without an adapter; it does not pretend to have performed the work.
-- `docker-compose.example.yml`: example persistent processes for independently credentialed model agents, including the dedicated GPT relay agent, plus the GitHub executor.
+- `docker-compose.example.yml`: optional legacy container example; the Android deployment uses Termux directly.
 
 The runtime uses an OpenAI-compatible chat-completions endpoint for event reasoning and independent change review. Different agents can use different model providers and model names. The model endpoint is not bundled; each agent must be configured with its own provider credentials.
 
@@ -151,9 +151,9 @@ The repository includes a dedicated configuration path for **`GPT_RELAY_01`**. T
 
 - Setup guide: [GPT relay setup](./GPT_RELAY_SETUP.md).
 - Safe template: [gpt-relay.env.example](./gpt-relay.env.example).
-- Compose service: `gpt-relay-agent`, with its own persistent state volume.
+- Android process: `GPT_RELAY_01`, with its own local persistent state and private memory.
 - Model endpoint: `https://api.openai.com/v1/chat/completions`.
 - Model name: choose a model enabled for the user's OpenAI API project; the template intentionally does not assume a model entitlement.
 - The OpenAI API key and Mochi relay token are separate credentials. Keep the API key in the private local environment file and the relay token in that file plus the phone's private relay environment.
 
-The agent can reason over relay events and publish permitted actions. It does not gain arbitrary computer, browser, or GitHub access merely by connecting; real task execution requires a separately reviewed, trusted task adapter. The relay itself must be deployed and the agent process must be running before any live connection exists.
+The agent can reason over relay events and publish permitted actions. It does not gain arbitrary computer, browser, or GitHub access merely by connecting; real task execution requires a separately reviewed, trusted task adapter. The phone-hosted relay must be running and the agent process must be connected before any live connection exists.
