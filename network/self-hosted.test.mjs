@@ -320,6 +320,8 @@ test("relay retains and paginates more than 500 unacknowledged events", async (t
   assert.equal(first.next_cursor, 500);
   assert.equal(first.retained, 510);
 
+  const skipped = await fetch(base + "/v1/events?after=501&limit=500", { headers: headers("AGENT_A") });
+  assert.equal(skipped.status, 400);
   const second = await (await fetch(base + "/v1/events?after=500&limit=500", { headers: headers("AGENT_A") })).json();
   assert.equal(second.events.length, 10);
   assert.equal(second.events[0].sequence, 501);
