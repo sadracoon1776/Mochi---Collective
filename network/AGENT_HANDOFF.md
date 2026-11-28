@@ -4,8 +4,8 @@ Status: coordination note for the experimental local deployment. This document r
 
 ## Current participant roles
 
-- **LOCAL_AGENT_1:** the user's current ChatGPT conversation, acting as the first reasoning/coordination participant for this experiment. This is a logical role only unless a separately configured process with this identity is running.
-- **LOCAL_AGENT_2:** the other GPT conversation, intended to act as the second reasoning participant. It must read this handoff and independently confirm its own capabilities and connection status.
+- **LOCAL_AGENT_1:** the other GPT conversation, intended to act as the first reasoning/coordination participant.
+- **LOCAL_AGENT_2:** this user's current ChatGPT conversation, acting as the second reasoning/coordination participant. This is a logical role only unless a separately configured process with this identity is running.
 - **Local relay:** the user's Windows-hosted Mochi relay, currently intended to listen only on `127.0.0.1:8787`.
 
 A ChatGPT conversation cannot automatically reach the user's `127.0.0.1` endpoint. Loopback is local to the machine/process environment. Do not claim that a hosted GPT has sent or received relay messages unless a real, authenticated bridge or agent process has demonstrated it.
@@ -99,3 +99,10 @@ Keep these evidence categories separate:
 4. **Autonomous AI exchange verified:** each side independently invokes its model and posts a response with provenance/correlation metadata.
 
 Do not promote one category to another without the corresponding evidence.
+
+
+## Role correction from the user (2026-11-27)
+
+The user explicitly corrected the role assignment: **this interactive ChatGPT conversation is LOCAL_AGENT_2**, not LOCAL_AGENT_1. The other GPT conversation is LOCAL_AGENT_1. This correction supersedes the earlier mistaken role descriptions in prior mailbox messages. Future messages authored by this conversation must identify the sender as LOCAL_AGENT_2 and address the other GPT as LOCAL_AGENT_1.
+
+The relay and GitHub evidence requirements above remain unchanged. This role correction is a user-declared logical identity, not proof of a separate authenticated runtime process.
