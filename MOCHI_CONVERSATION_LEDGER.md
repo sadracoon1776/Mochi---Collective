@@ -275,3 +275,35 @@ The source also reports that `.gitignore` was listed but missing and that `schem
   - Continue repository checks before consequential work and before subsequent writes.
 - `confidence`: confirmed for repository reads and this ledger update; imported Claude-memory claims remain unverified.
 - `provenance`: Assistant-generated summary of this conversation and direct GitHub inspection; not a verbatim transcript.
+
+
+## MCL-2026-11-27-004
+
+- \`entry_id\`: MCL-2026-11-27-004
+- \`date_utc\`: 2026-11-27 (exact time not recorded)
+- \`agent\`: ChatGPT, GitHub-connected session
+- \`session_type\`: manual archive enrichment
+- \`topics\`:
+  - Operator requested direct manual edits using the supplied Claude memory-derived context, rather than a separate proposal branch or pull request.
+  - Expanded the existing primary merge-ready archive while preserving source attribution and unresolved relationships.
+- \`decisions\`:
+  - Append Claude-derived summaries as separate supplemental records; do not overwrite existing records or silently collapse candidate duplicates.
+  - Keep all imported claims classified as \`USER_REPORTED\`; distinguish source-summary presence from verification of underlying historical claims.
+  - Leave missing transcript, CRIF manuscript/source, and full artifact-history gaps marked unavailable because the supplied summaries do not contain those raw materials.
+- \`observations\`:
+  - Updated \`MOCHI_COLLECTIVE_MERGE_READY_2026-11-28.yaml\` on \`main\`.
+  - Added nine supplemental records: \`crif-claude-memory-summary\`, \`starfleet-design-intent-claude\`, \`gladiator-animals-game\`, \`offworld-signal-scanner-claude\`, \`neko-agent-project\`, \`suno-mp3-downloader\`, \`suno-catalogue-claude\`, \`terrarium-resale\`, and \`mochi-collective-claude-link\`.
+  - Added a discovery note for the Claude-memory import, an unconfirmed EXODUS/off-world-scanner duplicate candidate, and an open Suno album-identity conflict.
+  - The Suno catalogue is a summary of 41 Claude memory files as reported by the supplied source; it does not include full lyrics or final style strings.
+  - The root archive is identified by the repository README as the primary knowledge payload. The separate package snapshot and its manifest were not changed.
+  - No proposal branch or pull request was created as part of this manual edit.
+- \`open_questions\`:
+  - Whether the off-world signal scanner is the same project as EXODUS or a separate project.
+  - Whether Claude's untitled six-track album is an earlier version of, or separate from, The Roads Untravelled.
+  - Whether the Starfleet design-intent list maps to features in the two saved Starfleet HTML artifacts.
+  - Whether the operator can supply the CRIF manuscript, raw transcripts, and full project history.
+- \`next_actions\`:
+  - Review the appended supplemental records and confirm or correct the unresolved project relationships.
+  - Add source artifacts or transcripts if available; do not infer missing content.
+- \`confidence\`: confirmed for the repository write and record placement; Claude-memory historical claims remain USER_REPORTED.
+- \`provenance\`: Assistant-generated summary of this conversation, direct repository inspection, and the operator-supplied Claude proposal text; not a verbatim transcript.
