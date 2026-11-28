@@ -275,7 +275,7 @@ export async function createMochiServer(options = {}) {
     });
   });
 
-  const host = options.host || process.env.MOCHI_RELAY_HOST || "0.0.0.0";
+  const host = options.host || process.env.MOCHI_RELAY_HOST || "127.0.0.1";
   const port = Number(options.port ?? process.env.MOCHI_RELAY_PORT ?? 8787);
   return {
     server, store,
