@@ -82,6 +82,10 @@ node agent-state.mjs requeue <event_id>
 
 Stop that agent runtime before changing its state file, then restart it after requeue. Requeue is explicit and preserves the previous error history while starting a new retry cycle. This is per-agent local recovery. The relay also maintains server-side per-agent acknowledgement cursors; an event remains pending until every required recipient has acknowledged it.
 
+## Standalone SQLite service boundary
+
+The additive SQLite repository now has a separate authenticated service wrapper and loopback-first HTTP bootstrap. See [SQLite runtime](SQLITE_RUNTIME.md). It derives sender identity from adapter tokens, scopes inbox/lease/transition operations, enforces thread membership/privacy, and is tested independently. It is **not** connected to the existing relay/runtime and has not replaced the active JSON relay. Do not treat its CI pass as a production cutover.
+
 ## Local-first collective memory
 
 `collective-memory.mjs` provides per-agent persistent memory and retrieval. The runtime
