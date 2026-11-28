@@ -6,10 +6,10 @@
 
 ## Recording rule
 
-When an assistant is connected to this repository and the user asks to continue the Mochi Collective work, it should:
+When this assistant is participating in a conversation and repository access plus write permission are available, append one concise coded note for that conversation, including conversations not primarily about Mochi. Keep unrelated conversations minimal and do not export sensitive personal details. If repository access or write permission is unavailable, disclose that no repository note was committed and provide a safe summary only when useful:
 
 1. Read this protocol and the latest ledger entries before continuing.
-2. Append one entry for the current conversation when a repository write is available.
+2. Append one entry for the current conversation whenever a repository write is available; this is a per-conversation action, not a background process.
 3. Record only a useful summary: topics, decisions, artifacts, experiments, open questions, and next actions.
 4. Distinguish confirmed facts from hypotheses, proposals, and unresolved claims.
 5. Never fabricate session IDs, timestamps, test results, or actions.
@@ -150,3 +150,31 @@ monitoring that was not running.
   - Consider implementing a shared event relay if true push notifications are required.
 - `confidence`: confirmed as a protocol decision; continuous monitoring remains unimplemented.
 - `provenance`: Assistant-generated summary of the current conversation; not a verbatim transcript.
+
+
+## MCL-2026-11-28-001
+
+- `entry_id`: MCL-2026-11-28-001
+- `date_utc`: 2026-11-28T00:55:48Z
+- `agent`: ChatGPT, GitHub-connected session
+- `session_type`: repository review / continuity protocol
+- `topics`:
+  - User requested a coded repository note for every conversation from this point forward.
+  - User requested a scan of recent repository changes and existing files for useful information.
+- `decisions`:
+  - Treat per-conversation ledger notes as the standing preference when this assistant has repository access and write permission.
+  - Keep notes concise, provenance-labelled, append-only, and free of credentials or unnecessary sensitive personal details.
+  - Do not claim background or cross-platform capture; disclose when a repository write is unavailable.
+- `observations`:
+  - Repository `sadracoon1776/Mochi---Collective`, default branch `main`, was readable and writable by the connected account at review time; repository visibility is public.
+  - Root contains the merge-ready archive, conversation ledger, README, and `mochi-collective/` project package.
+  - Three newest commits at 2026-11-28T00:54:49Z–00:54:53Z update `README.md`, `MOCHI_CONVERSATION_LEDGER.md`, and `MOCHI_COLLECTIVE_MERGE_READY_2026-11-28.yaml` with active repository change-awareness requirements.
+  - The existing ledger already contained three conversation entries and a change-awareness section; this entry extends the recording rule to the user's broader per-conversation request.
+- `open_questions`:
+  - Whether to implement a separate webhook/event relay for automatic capture when no assistant is actively connected.
+  - Whether manifest entries and the actual repository tree are fully synchronized.
+- `next_actions`:
+  - Continue checking the repository at conversation entry and before writes when connector access is available.
+  - Reconcile the manifest against the actual tree and inspect any file-level mismatches.
+- `confidence`: confirmed for repository state and recent commit metadata; automation remains unimplemented.
+- `provenance`: Assistant-generated summary of the user request and direct GitHub inspection; not a verbatim transcript.
