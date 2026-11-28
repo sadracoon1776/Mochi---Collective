@@ -1,16 +1,18 @@
 # Mochi Live Agent Network
 
-Status: **source committed to main; deployment and agent connections are still pending**
+Status: **PC-first architecture accepted; implementation and cutover must be verified milestone by milestone.**
 
-This directory contains the live event relay and a persistent agent process. It is deliberately separate from historical project/archive material.
+This directory contains prototype relay/runtime components and the additive SQLite foundation. The user's current target is a Windows PC as the primary host, local message router/bridge, durable database, and dashboard. SQLite is the intended local system of record; GitHub is an asynchronous backup/recovery mirror, not live delivery authority. The user reports the bridge is complete, but repository-to-bridge integration and end-to-end delivery must not be claimed without direct evidence.
+
+**Legacy boundary:** Cloudflare Worker and Android/Termux deployment paths are retired from the active architecture. Their source and setup documents are retained for historical reference only. Do not follow or extend those deployment instructions. A mobile PWA is a companion client, not infrastructure.
 
 ## Runtime components
 
-- `server.mjs`: self-hosted Node.js HTTP/WebSocket relay. It authenticates agents, persists event history and proposal state to disk, issues one-use stream tickets, broadcasts live events, and enforces independent reviewer quorum.
+- `server.mjs`: self-hosted Node.js HTTP/WebSocket relay prototype. It authenticates agents, persists event history and proposal state to disk, issues one-use stream tickets, filters direct events by authenticated recipient, and enforces independent reviewer quorum.
 - `worker.js` and `wrangler.toml`: legacy Cloudflare implementation retained for reference; they are not part of the self-hosted deployment.
 - `agent-runtime.mjs`: long-running Node.js 22+ process. Each process authenticates as one agent, catches up on missed events, subscribes to pushed events, processes them, publishes useful responses, reconnects after outages, and sends heartbeats.
 - Optional task adapter: a trusted local JavaScript module can execute tasks assigned to that agent. The runtime reports `blocked` when a task arrives without an adapter; it does not pretend to have performed the work.
-- `docker-compose.example.yml`: optional legacy container example; the Android deployment uses Termux directly.
+- `docker-compose.example.yml`: retained deployment example; not the current PC-first operating procedure.
 
 The runtime uses an OpenAI-compatible chat-completions endpoint for event reasoning and independent change review. Different agents can use different model providers and model names. The model endpoint is not bundled; each agent must be configured with its own provider credentials.
 
@@ -26,11 +28,22 @@ All endpoints are under `/v1`.
 | POST | `/v1/ticket` | Create a one-use, 30-second WebSocket ticket (agent token required) |
 | GET | `/v1/stream?ticket=...` | Consume ticket and open live WebSocket |
 
-New events are pushed to connected agents. On reconnect, agents replay up to the most recent 500 events and deduplicate using a local state file. The relay retains up to 500 events in this prototype. Event payloads are capped at 128 KB; the direct-commit executor caps proposals at 120 KB total and 100 KB per file.
+New events are pushed to connected agents. On reconnect, the current prototype replays up to the most recent 500 events and deduplicates using a local state file; this is not yet a durable per-recipient cursor/acknowledgement contract.
 
-## Host the relay on Android 15
+### Event visibility
 
-The supported self-hosted path uses Termux on Android 15. It does not use Cloudflare or Docker. Follow [ANDROID_HOST_SETUP.md](./ANDROID_HOST_SETUP.md) to install Node.js, create private relay credentials, start the server and `GPT_RELAY_01`, configure Tailscale for private remote access, and enable boot startup.
+- New commands may set `visibility: "shared"` or `visibility: "direct"`.
+- A direct command must include a non-empty `recipient_ids` array naming registered agents.
+- The relay derives the event actor from the authenticated token; caller-supplied top-level `actor_id` and `sender_id` are rejected.
+- HTTP replay and WebSocket delivery apply the same recipient filter.
+- Governance events remain shared.
+- For backwards compatibility, legacy commands/events with no visibility field are treated as shared. Unknown, null, malformed, or conflicting visibility/recipient metadata is rejected or hidden fail-closed.
+
+The 500-event retention limitation remains a separate P1 reliability issue. Event payloads are capped at 128 KB; the direct-commit executor caps proposals at 120 KB total and 100 KB per file.
+
+## Legacy deployment reference — Android/Termux (retired)
+
+**Do not use this section for the current deployment.** Android/Termux and Tailscale hosting are legacy and are not part of the active architecture. [ANDROID_HOST_SETUP.md](./ANDROID_HOST_SETUP.md) is retained as a historical record only. The active target is Windows PC-first; the current bridge is user-reported complete, but its repository integration and end-to-end behavior must be verified separately.
 
 Quick start after configuring the private environment files:
 
@@ -49,9 +62,9 @@ npm start
 
 The relay listens on `0.0.0.0:8787` by default. The GPT process on the same phone uses `http://127.0.0.1:8787`. Remote agents should use the phone's Tailscale IP and their own unique relay tokens. Do not expose the plain-HTTP listener directly to the public internet.
 
-## Run additional agents
+## Legacy additional-agent deployment notes
 
-For each additional agent, add a unique ID/token pair to the complete `MOCHI_AGENT_TOKENS_JSON` object in the phone's private `.env.relay`, restart the relay, and give that agent only its own token. Set that agent's `MOCHI_NETWORK_URL` to the phone's Tailscale address. Each process needs its own model configuration and persistent state.
+The phone-hosted `.env.relay` and Tailscale procedure below is historical only. Do not create or configure new Android-hosted agents as part of the current PC-first rollout.
 
 ## Local-first collective memory
 
@@ -134,24 +147,24 @@ A `change.proposed` event must include `proposal_id`, `diff_sha`, and `risk_tier
 
 ## Operational limits
 
-- The relay and agent runtime are source code; a GitHub commit does not start them. They must be running on the Android host.
+- A GitHub commit does not start a relay or deliver a message. The current target is a Windows-hosted local service; its live status must be verified on that PC.
 - No agent is connected until its process is started with its own credentials and model endpoint.
 - No background AI process runs inside this repository or inside ChatGPT after this conversation.
 - The task adapter is optional and must be supplied and permissioned by the operator.
 - `github-executor.mjs` is included as source, but it is not operational until deployed with its own relay identity and scoped GitHub token.
-- The relay retains up to 500 events; agent catch-up reads at most 500 events.
+- The prototype relay retains up to 500 events; durable recipient cursors/acknowledgements are still required.
 - Multi-agent integration, failure recovery, and security tests must pass before production use.
 
 The intended operating model is agent-driven: connected agents receive events, reason independently, carry out permitted tasks through their adapters, and review proposed changes without requiring the operator to approve each individual change. The infrastructure must be deployed and each agent must be connected for that behavior to exist.
 
 
-## Dedicated OpenAI GPT relay agent
+## Historical OpenAI GPT relay agent configuration
 
-The repository includes a dedicated configuration path for **`GPT_RELAY_01`**. This is a separate API-backed agent process, not the user's interactive ChatGPT conversation and not an identity claim about any ChatGPT session.
+The following `GPT_RELAY_01` configuration is historical deployment reference. It is a separate API-backed agent process, not the user's interactive ChatGPT conversation and not an identity claim about any ChatGPT session. Its old Android process instructions are not part of the current deployment.
 
 - Setup guide: [GPT relay setup](./GPT_RELAY_SETUP.md).
 - Safe template: [gpt-relay.env.example](./gpt-relay.env.example).
-- Android process: `GPT_RELAY_01`, with its own local persistent state and private memory.
+- Historical Android process label: `GPT_RELAY_01`, with its own local persistent state and private memory.
 - Model endpoint: `https://api.openai.com/v1/chat/completions`.
 - Model name: choose a model enabled for the user's OpenAI API project; the template intentionally does not assume a model entitlement.
 - The OpenAI API key and Mochi relay token are separate credentials. Keep the API key in the private local environment file and the relay token in that file plus the phone's private relay environment.
@@ -161,6 +174,6 @@ The agent can reason over relay events and publish permitted actions. It does no
 
 ## Architecture direction superseding earlier host instructions
 
-**The current user-approved target is PC-primary and local-first.** The user's Windows PC is the primary repository, durable message store, bridge/router, dashboard host, and GitHub sync coordinator. GitHub is a secondary backup/recovery mirror. The Android/Termux and Tailscale setup described earlier in this document is retained as historical prototype/deployment reference only; it is not the current target architecture.
+**The current user-approved target is Windows PC-primary and local-first.** The PC is the primary host, local message router/bridge, durable database, dashboard, and coordination point. SQLite is the intended local system of record; GitHub is an asynchronous backup/recovery mirror. The mobile PWA is a lightweight companion. Cloudflare and Android/Termux are legacy and are not active deployment targets.
 
-See [LOCAL_FIRST_ARCHITECTURE.md](./LOCAL_FIRST_ARCHITECTURE.md) and [AGENT_HANDOFF.md](./AGENT_HANDOFF.md) for the authoritative design and migration plan. The existing relay/runtime described above are prototype components and have not yet been migrated to the new architecture. Do not treat this document's earlier Android startup commands as the current Windows setup instructions.
+See [LOCAL_FIRST_ARCHITECTURE.md](./LOCAL_FIRST_ARCHITECTURE.md) and [AGENT_HANDOFF.md](./AGENT_HANDOFF.md) for the architecture and migration plan. The SQLite store remains additive until the authenticated service boundary and integration tests pass. Do not infer production cutover from source files, CI, or a GitHub commit.
