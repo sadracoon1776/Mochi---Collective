@@ -164,7 +164,7 @@ export async function createMochiServer(options = {}) {
           (input.recipient_ids !== undefined && input.visibility === undefined)) {
         return json(res, 400, { error: "invalid_event_visibility" });
       }
-      if (visibility === "shared" && recipientIds.length) {
+      if (visibility === "shared" && input.recipient_ids !== undefined) {
         return json(res, 400, { error: "shared_event_cannot_have_recipients" });
       }
       if (visibility === "direct" && (!recipientIds.length || recipientIds.length > tokens.size ||
