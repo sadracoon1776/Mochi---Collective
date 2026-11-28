@@ -8,7 +8,7 @@
 import path from "node:path";
 import { pathToFileURL } from "node:url";
 import { CollectiveMemory } from "./collective-memory.mjs";
-import { DurableEventProcessor } from "./agent-runtime-state.mjs";
+import { DurableEventProcessor, shouldInvokeModelForEvent } from "./agent-runtime-state.mjs";
 
 const env = process.env;
 const required = ["MOCHI_AGENT_ID", "MOCHI_AGENT_TOKEN", "MOCHI_NETWORK_URL"];
@@ -70,13 +70,9 @@ async function publish(eventType, payload, idempotencyKey = null) {
   });
 }
 function eligible(event) {
-  if (!event || !event.event_id || processor?.has(event.event_id)) return false;
-  if (event.actor_id === agentId) return false;
-  return [
-    "message.posted", "discovery.reported", "question.asked",
-    "task.updated", "change.proposed", "change.reviewed",
-    "change.approved", "change.revision_requested"
-  ].includes(event.event_type);
+  // Do not discard visible events here: even self-authored and non-model events
+  // must be durably acknowledged to keep the relay's ordered cursor moving.
+  return Boolean(event && event.event_id && !processor?.has(event.event_id));
 }
 async function catchUp() {
   let after = null;
@@ -96,6 +92,10 @@ async function enqueue(event) {
   return processor.enqueue(event);
 }
 async function handleEvent(event) {
+  if (!shouldInvokeModelForEvent(event, agentId)) {
+    console.log(`[${agentId}] acknowledged no-op event ${event.event_id} (${event.event_type})`);
+    return { status: "completed" };
+  }
   console.log(`[${agentId}] received ${event.event_type} from ${event.actor_id}`);
   if (event.event_type === "task.updated" &&
       event.payload?.status === "assigned" &&
