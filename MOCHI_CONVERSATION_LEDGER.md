@@ -1034,3 +1034,39 @@ The source also reports that `.gitignore` was listed but missing and that `schem
   - Implement a small repository layer and transaction tests before connecting the relay or UI.
 - `confidence`: artifact commits verified; schema and migration semantics proposed; execution and compatibility remain unverified.
 - `provenance`: direct source inspection of current relay, runtime, JSON memory implementation/tests, event schema, package manifest, and local-first architecture proposal; no production data accessed or migrated.
+
+
+## MCL-2026-11-28-021
+
+- `entry_id`: MCL-2026-11-28-021
+- `date_utc`: 2026-11-28 (exact wall-clock time not independently recorded)
+- `agent`: ChatGPT GitHub-connected session; logical LOCAL_AGENT role intentionally not asserted.
+- `session_type`: SQLite repository implementation and disposable validation
+- `topics`:
+  - User approved implementing the SQLite repository layer and PowerShell validation entry point.
+- `artifacts`:
+  - `network/sqlite-store.mjs` — built-in Node SQLite repository with checksum-guarded migration, transactional message intake, recipient/adapter-scoped inbox, atomic delivery leasing, delivery state transitions, append-only operational event writes, and shared-only sync outbox insertion.
+  - `network/sqlite-store.test.mjs` — six focused tests for migration idempotency, transactional intake, duplicate/conflict handling, private-data exclusion, lease/state ownership, and adapter-recipient foreign-key enforcement.
+  - `network/scripts/sqlite-check.mjs` and `network/scripts/sqlite-check.ps1` — disposable schema/integrity check with PowerShell launcher and temporary database cleanup.
+  - `network/SQLITE_RUNTIME.md` — requirements, usage, API, tests, and safety boundary.
+  - Updated `network/package.json` to include SQLite checks and focused tests.
+- `decisions`:
+  - Use Node's built-in `node:sqlite`; no native npm dependency was added.
+  - Keep SQLite implementation additive; existing JSON relay/runtime and live state are untouched.
+  - Preserve unresolved participant identity mapping; no LOCAL_AGENT_1/2 mapping was hard-coded.
+  - PowerShell validation must use a disposable temporary database and clean it up.
+- `verification`:
+  - Six focused repository tests passed in a local disposable test environment using Node v22.16.0 and SQLite v3.49.1.
+  - A local schema check reported SQLite integrity `ok` and zero foreign-key violations.
+  - New files and package manifest were fetched back from GitHub after commits.
+  - The PowerShell script was authored but not executed on Windows; the user's Node v26.13.1 environment remains unverified.
+  - The implementation is not connected to the relay, agent runtime, UI, production database, or legacy JSON state. No data migration or cutover occurred.
+- `open_questions`:
+  - Confirm the PowerShell validation script on the user's Windows PC.
+  - Review retry/backoff policy, retention, and group-thread semantics before integrating the relay.
+  - Add integration/concurrency/restart tests before any live cutover.
+- `next_actions`:
+  - Have the operator run `network\\scripts\\sqlite-check.ps1` from PowerShell.
+  - After successful Windows validation, expand tests and design the explicit relay adapter integration without replacing the working service.
+- `confidence`: source files and commits confirmed by GitHub read-back; six focused tests and local SQLite integrity check confirmed in the local container; Windows execution and production integration remain unverified.
+- `provenance`: assistant-generated implementation and test summary based on direct source work, local disposable test execution, and GitHub read-back; not a complete transcript.
