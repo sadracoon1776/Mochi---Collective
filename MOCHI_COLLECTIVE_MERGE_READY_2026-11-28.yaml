@@ -822,6 +822,119 @@ complete_knowledge_archive:
       user_intent_reported: User wanted Claude permanently connected to the repository and analysing every file to fill archive gaps.
       limitation: Claude reported no background access; it re-reads the repository only when asked in a session.
 
+
+  - id: review-20261128-claude-001
+    type: cross_instance_gap_and_link_review
+    title: Claude review of archive gaps, duplicate candidates, and package manifest
+    classification: USER_REPORTED
+    source: Operator-supplied REVIEW-20261128-CLAUDE-001 from Claude instance CLAUDE_A
+    recorded_at: '2026-11-28T01:45:00Z'
+    confidence: high_for_receipt_of_review; underlying claims retain their stated provenance
+    review_id: REVIEW-20261128-CLAUDE-001
+    originating_instance: CLAUDE_A
+    related_proposal: PROP-20261128-CLAUDE-001
+    review_status: PENDING
+    approval_required: true
+    content:
+      gap_status_proposals:
+        - missing_id: missing-transcripts-001
+          proposed_status: PARTIALLY_ADDRESSED
+          what_was_added: Summaries of approximately 45 Claude chat threads dated 2026-10-25 to 2026-11-28 via PROP-20261128-CLAUDE-001.
+          still_missing: Verbatim transcripts from any platform; ChatGPT history; Claude chats outside memory.
+          how_to_close: Operator exports ChatGPT and Claude account data and adds raw exports under archive/ (private repository recommended).
+        - missing_id: missing-crif-001
+          proposed_status: PARTIALLY_ADDRESSED
+          what_was_added: Axioms, graph model, edge-update rule, distance definition, proposed simulation and dates in crif-claude-memory-summary.
+          still_missing: Manuscript text, definitions of R_ij / D_ij, alpha/beta values, simulation code and results, July 23 origin conversation.
+          how_to_close: Operator uploads the November 8 2026 manuscript.
+        - missing_id: missing-experiment-raw-001
+          proposed_status: UNCHANGED_UNAVAILABLE
+          note: No raw experiment logs exist in Claude memory.
+        - missing_id: missing-aipi-bench-001
+          proposed_status: UNCHANGED_UNAVAILABLE
+          note: No AIPI material exists in Claude memory.
+        - missing_id: missing-multiagent-001
+          proposed_status: UNCHANGED_UNAVAILABLE
+          note: A second model family (Claude) can now read the repository, but nothing synchronizes automatically and Claude cannot push. This is human-mediated exchange, not deployment.
+        - missing_id: missing-history-artifacts-001
+          proposed_status: PARTIALLY_ADDRESSED
+          what_was_added: Starfleet design intent (starfleet-design-intent-claude); off-world scanner request history (offworld-signal-scanner-claude), described by the review as a likely EXODUS precursor or sibling.
+          still_missing: Version history of the HTML files; Omniverse design history.
+        - missing_id: missing-other-instances-001
+          proposed_status: UNCHANGED_UNAVAILABLE
+          note: Cannot be filled by any single instance by definition.
+      link_candidates:
+        - type: same_as_candidate
+          records: [exodus, offworld-signal-scanner-claude]
+          rationale: Both are described as real-not-simulated technosignature / anomalous-signal scanners requested in mid-November 2026.
+          status: NEEDS_OPERATOR_CONFIRMATION
+        - type: corroborates_with_conflict
+          records: [creative-suno, suno-catalogue-claude]
+          agreement: Both describe a six-track indie-rock Suno project with a similar driving pulse, reverb guitars, synth pads, intimate verses and soaring choruses.
+          conflict: Existing ChatGPT record names The Roads Untravelled; Claude memory has no title but lists Hills of Ghosts, No Reverse, Where the Birds Fly, Sticks to the Seas, Ridgeline Hum, and Heavens in the Headlights.
+          independence: Both derive from the same operator's statements; not independent corroboration.
+          status: OPEN_NEEDS_OPERATOR_CLARIFICATION
+        - type: correlated_with
+          records: [creative-suno, suno-catalogue-claude]
+          rationale: ChatGPT's Shower Thoughts bar-rock/punk-folk/accordion style overlaps with Geneva Was a Saint (Canada Anthem) in Claude memory; this may be the same project or a shared style.
+          status: NEEDS_OPERATOR_CONFIRMATION
+        - type: supports
+          records: [crif-reference, crif-claude-memory-summary]
+          rationale: Same July 23 2026 origin date; Claude summary adds technical content absent from the earlier ChatGPT record.
+          status: PROPOSED
+        - type: supports
+          records: [starfleet-artifacts, starfleet-design-intent-claude]
+          status: PROPOSED
+      manifest_reconciliation_report:
+        reported_method: Recomputed SHA-256 and size for every file under mochi-collective/ and compared with MANIFEST.json at commit d5f1154.
+        reported_classification: TESTED
+        reported_results:
+          hash_and_size_match: 21 of 21 files present in both
+          listed_but_missing_from_tree: [".gitignore"]
+          present_but_not_listed: ["MANIFEST.json (self; expected)"]
+          readme_mentions_but_absent: ["schemas/ directory"]
+          outside_package_not_covered:
+            - "/README.md"
+            - "/MOCHI_CONVERSATION_LEDGER.md"
+            - "/MOCHI_COLLECTIVE_MERGE_READY_2026-11-28.yaml (root copy)"
+        reported_observation: >
+          The root merge-ready YAML (reported as 840 lines at review time) differs from
+          archive/MOCHI_COLLECTIVE_MERGE_READY_2026-11-28.yaml (reported as 803 lines)
+          because protocol sections were appended to the root copy later. The review
+          describes the archive/ copy as an immutable snapshot and the root copy as the
+          living document.
+        reported_proposed_actions:
+          - Restore .gitignore or remove it from the manifest (operator choice).
+          - Create schemas/ or remove it from the package README.
+          - Add new contribution/review/session files to a manifest revision after approval.
+      current_repository_presence_check:
+        checked_by: ChatGPT GitHub-connected session
+        checked_at: '2026-11-27'
+        method: Compared current recursive Git tree paths under mochi-collective/ against MANIFEST.json record paths; did not recompute SHA-256 or file sizes.
+        package_tree_blob_count_including_manifest: 21
+        manifest_record_count: 21
+        listed_manifest_paths_missing_from_current_tree: [".gitignore"]
+        manifest_itself_listed: false
+        other_manifest_record_paths_present: true
+        schemas_directory_present: false
+        root_archive_differs_from_package_archive_snapshot: true
+        assessment: >
+          The current path check confirms the missing .gitignore and absent schemas/
+          directory, and confirms the root archive differs from the package snapshot.
+          It does not validate the review's reported 21-of-21 hash/size result. Given
+          one listed path is missing, the current manifest has 20 of 21 record paths
+          present; MANIFEST.json itself is an additional tree file and is not listed.
+          Hashes and sizes were not independently recomputed in this check.
+      source_count_note: >
+        The review describes approximately 45 Claude chat threads, while the associated
+        proposal specifically describes 41 Claude memory files for its Suno catalogue.
+        These may be different counts or scopes; no reconciliation is available from
+        the supplied summaries.
+      handling_instruction: >
+        This review is pending and approval-required. Preserve its gap-status changes
+        and link candidates as proposals only. Do not change the canonical missing_information
+        statuses or accept links until the operator approves them.
+
 new_discoveries:
 - discovery_id: disc-source-expanded-001
   classification: VERIFIED
