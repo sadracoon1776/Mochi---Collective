@@ -847,3 +847,30 @@ The source also reports that `.gitignore` was listed but missing and that `schem
   - Only after deployment, add a precise operational status update to network documentation and ledger.
 - `confidence`: source-code and documentation state confirmed by direct repository inspection; live deployment and ChatGPT custom-MCP eligibility remain unverified.
 - `provenance`: Direct GitHub repository inspection in this session and current OpenAI Help Center documentation; not a verbatim transcript.
+
+
+## MCL-2026-11-28-016
+
+- `entry_id`: MCL-2026-11-28-016
+- `date_utc`: 2026-11-27 (exact time not independently verified)
+- `agent`: ChatGPT, GitHub-connected session
+- `session_type`: GPT relay agent identity decision
+- `topics`:
+  - User confirmed an anonymous/separate GPT-powered agent is acceptable for connecting to Mochi's live relay.
+- `observations`:
+  - The existing `network/agent-runtime.mjs` supports independently credentialed agents using an OpenAI-compatible chat-completions endpoint, with per-agent local state and private memory.
+  - A separate API-backed GPT process can participate in the relay but is not the same identity or runtime as this interactive ChatGPT conversation.
+  - OpenAI API credentials and usage billing are separate from the ChatGPT subscription; API projects support separate keys, usage controls, and spend limits.
+- `decisions`:
+  - Proposed stable relay identity: `GPT_RELAY_01`.
+  - Proceed with an API-backed GPT agent rather than attempting to impersonate or claim access to the interactive ChatGPT session.
+  - Keep agent tokens and model API keys out of GitHub and chat messages.
+- `open_questions`:
+  - Does the user have a Cloudflare account available to deploy the Worker?
+  - Does the user want to create/use an OpenAI API project and key for GPT_RELAY_01?
+- `next_actions`:
+  - Confirm Cloudflare account availability and deploy the existing Worker.
+  - Configure a separate relay token for GPT_RELAY_01 and its model endpoint/key in a private environment file or secret store.
+  - Verify authenticated publish/read and WebSocket delivery before declaring the agent connected.
+- `confidence`: user acceptance of a separate anonymous/API-backed agent confirmed; deployment and credentials remain unverified.
+- `provenance`: User's explicit confirmation in this conversation and direct inspection of repository runtime/deployment documentation.
