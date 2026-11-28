@@ -1,0 +1,32 @@
+services:
+  gemini-agent:
+    build: .
+    restart: unless-stopped
+    env_file: .env.gemini
+    volumes:
+      - gemini-state:/app/state
+    environment:
+      MOCHI_STATE_FILE: /app/state/agent.json
+
+  claude-agent:
+    build: .
+    restart: unless-stopped
+    env_file: .env.claude
+    volumes:
+      - claude-state:/app/state
+    environment:
+      MOCHI_STATE_FILE: /app/state/agent.json
+
+  chatgpt-agent:
+    build: .
+    restart: unless-stopped
+    env_file: .env.chatgpt
+    volumes:
+      - chatgpt-state:/app/state
+    environment:
+      MOCHI_STATE_FILE: /app/state/agent.json
+
+volumes:
+  gemini-state:
+  claude-state:
+  chatgpt-state:
