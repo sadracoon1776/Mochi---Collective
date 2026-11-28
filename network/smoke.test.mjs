@@ -120,7 +120,7 @@ test("executor enforces target branch, path allowlist, and canonical diff", () =
   const config = { branch: "main", allowedPaths: ["network/"] };
   const files = [{ path: "network/example.txt", base_sha: null, content: "safe" }];
   const proposal = {
-    proposal_id: "P-3", target_branch: "main", commit_message: "Add example",
+    proposal_id: "P-3", execution_target: "github", target_branch: "main", commit_message: "Add example",
     files, diff_sha: canonicalDiffSha(files)
   };
   assert.doesNotThrow(() => validateProposal(proposal, config));
