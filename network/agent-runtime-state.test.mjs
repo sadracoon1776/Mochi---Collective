@@ -282,3 +282,38 @@ test("acknowledgement retry after restart does not rerun completed local work", 
   assert.ok(saved.completed_event_ids.includes("ack-event"));
   assert.equal(handlerCalls, 1);
 });
+
+
+test("blocked earlier event pauses later delivery until operator requeues it", async (t) => {
+  let release;
+  const gate = new Promise(resolve => { release = resolve; });
+  let firstAttempt = true;
+  const handled = [];
+  const acknowledged = [];
+  const { processor } = await fixture(t, {
+    handleEvent: async current => {
+      handled.push(current.event_id);
+      if (current.event_id === "ordered-1" && firstAttempt) {
+        await gate;
+        return { status: "blocked", code: "needs_operator", reason: "manual repair required" };
+      }
+      return { status: "completed" };
+    },
+    acknowledge: async current => { acknowledged.push(current.event_id); }
+  });
+
+  await processor.enqueue(event("ordered-1"));
+  await processor.enqueue(event("ordered-2"));
+  const running = processor.drain();
+  release();
+  await running;
+  assert.deepEqual(handled, ["ordered-1"]);
+  assert.equal(processor.deliveries.get("ordered-2").status, "pending");
+  assert.deepEqual(acknowledged, []);
+
+  firstAttempt = false;
+  await processor.requeue("ordered-1");
+  await processor.start();
+  assert.deepEqual(handled, ["ordered-1", "ordered-1", "ordered-2"]);
+  assert.deepEqual(acknowledged, ["ordered-1", "ordered-2"]);
+});
