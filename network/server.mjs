@@ -1,0 +1,271 @@
+#!/usr/bin/env node
+/**
+ * Self-hosted Mochi event relay for Node.js 22+ (including Android/Termux).
+ * Run behind a private VPN such as Tailscale; do not expose plain HTTP publicly.
+ */
+import http from "node:http";
+import fs from "node:fs/promises";
+import path from "node:path";
+import crypto from "node:crypto";
+import { WebSocketServer, WebSocket } from "ws";
+
+const MAX_BODY_BYTES = 128 * 1024;
+const MAX_EVENTS = 500;
+const DEFAULT_LIMIT = 100;
+const REVIEW_QUORUM = { routine: 1, standard: 2, high: 3 };
+const EVENT_TYPES = new Set([
+  "agent.hello", "agent.status", "message.posted", "discovery.reported",
+  "question.asked", "task.updated", "change.proposed", "change.reviewed"
+]);
+
+function json(res, status, data) {
+  const body = JSON.stringify(data);
+  res.writeHead(status, {
+    "Content-Type": "application/json; charset=utf-8",
+    "Content-Length": Buffer.byteLength(body),
+    "Cache-Control": "no-store",
+    "X-Content-Type-Options": "nosniff"
+  });
+  res.end(body);
+}
+
+function loadTokens(raw) {
+  let tokens;
+  try { tokens = JSON.parse(raw || ""); } catch { throw new Error("MOCHI_AGENT_TOKENS_JSON must be valid JSON"); }
+  if (!tokens || typeof tokens !== "object" || Array.isArray(tokens) || !Object.keys(tokens).length) {
+    throw new Error("MOCHI_AGENT_TOKENS_JSON must be a non-empty object of agent IDs to tokens");
+  }
+  const entries = Object.entries(tokens);
+  const values = entries.map(([, token]) => token);
+  if (entries.some(([id, token]) => !/^[A-Z0-9_-]{2,48}$/.test(id) || typeof token !== "string" || token.length < 32) ||
+      new Set(values).size !== values.length) {
+    throw new Error("Every agent needs a valid ID and a unique token of at least 32 characters");
+  }
+  return new Map(entries);
+}
+
+function authenticate(req, tokens) {
+  const match = (req.headers.authorization || "").match(/^Bearer\s+(.+)$/i);
+  if (!match) return null;
+  const supplied = Buffer.from(match[1]);
+  for (const [agentId, expectedValue] of tokens) {
+    const expected = Buffer.from(expectedValue);
+    if (supplied.length === expected.length && crypto.timingSafeEqual(supplied, expected)) return agentId;
+  }
+  return null;
+}
+
+async function readJson(req) {
+  const declared = Number(req.headers["content-length"] || 0);
+  if (declared > MAX_BODY_BYTES) throw Object.assign(new Error("payload_too_large"), { status: 413 });
+  const chunks = [];
+  let size = 0;
+  for await (const chunk of req) {
+    size += chunk.length;
+    if (size > MAX_BODY_BYTES) throw Object.assign(new Error("payload_too_large"), { status: 413 });
+    chunks.push(chunk);
+  }
+  try { return JSON.parse(Buffer.concat(chunks).toString("utf8")); }
+  catch { throw Object.assign(new Error("invalid_json"), { status: 400 }); }
+}
+
+class RelayStore {
+  constructor(filePath) {
+    this.filePath = filePath;
+    this.events = [];
+    this.proposals = {};
+    this.lock = Promise.resolve();
+  }
+  async init() {
+    try {
+      const saved = JSON.parse(await fs.readFile(this.filePath, "utf8"));
+      this.events = Array.isArray(saved.events) ? saved.events.slice(-MAX_EVENTS) : [];
+      this.proposals = saved.proposals && typeof saved.proposals === "object" ? saved.proposals : {};
+    } catch (error) {
+      if (error.code !== "ENOENT") throw error;
+    }
+  }
+  serial(fn) {
+    const next = this.lock.then(fn);
+    this.lock = next.catch(() => {});
+    return next;
+  }
+  async persist() {
+    await fs.mkdir(path.dirname(this.filePath), { recursive: true });
+    const temp = this.filePath + ".tmp";
+    await fs.writeFile(temp, JSON.stringify({ events: this.events, proposals: this.proposals }), { mode: 0o600 });
+    await fs.rename(temp, this.filePath);
+  }
+  async append(eventType, payload, actorId) {
+    const event = {
+      event_id: crypto.randomUUID(),
+      created_at: new Date().toISOString(),
+      actor_id: actorId,
+      event_type: eventType,
+      payload
+    };
+    this.events.push(event);
+    if (this.events.length > MAX_EVENTS) this.events.splice(0, this.events.length - MAX_EVENTS);
+    await this.persist();
+    return event;
+  }
+}
+
+export async function createMochiServer(options = {}) {
+  const tokens = options.tokens instanceof Map ? options.tokens : loadTokens(options.tokensJson ?? process.env.MOCHI_AGENT_TOKENS_JSON);
+  const store = options.store || new RelayStore(options.stateFile || process.env.MOCHI_RELAY_STATE_FILE || "./state/relay.json");
+  await store.init();
+  const tickets = new Map();
+  const sockets = new Set();
+  const wss = new WebSocketServer({ noServer: true, maxPayload: MAX_BODY_BYTES });
+  const server = http.createServer(async (req, res) => {
+    const url = new URL(req.url || "/", "http://localhost");
+    if (req.method === "GET" && url.pathname === "/health") {
+      return json(res, 200, { service: "mochi-collective-live-feed", status: "ok", host: "self-hosted" });
+    }
+    const streamRoute = req.method === "GET" && url.pathname === "/v1/stream";
+    const agentId = streamRoute ? null : authenticate(req, tokens);
+    if (!streamRoute && !agentId) return json(res, 401, { error: "unauthorized_agent" });
+
+    if (req.method === "POST" && url.pathname === "/v1/ticket") {
+      const ticket = crypto.randomUUID();
+      tickets.set(ticket, { agentId, expires: Date.now() + 30000 });
+      return json(res, 200, { websocket_url: "/v1/stream?ticket=" + ticket, expires_in_seconds: 30 });
+    }
+    if (req.method === "GET" && url.pathname === "/v1/events") {
+      const rawLimit = Number(url.searchParams.get("limit") || DEFAULT_LIMIT);
+      const limit = Math.max(1, Math.min(MAX_EVENTS, Number.isFinite(rawLimit) ? rawLimit : DEFAULT_LIMIT));
+      return json(res, 200, { events: store.events.slice(-limit).reverse(), retained: store.events.length });
+    }
+    if (req.method === "POST" && url.pathname === "/v1/events") {
+      let input;
+      try { input = await readJson(req); }
+      catch (error) { return json(res, error.status || 400, { error: error.message }); }
+      if (!input || typeof input !== "object" || !EVENT_TYPES.has(input.event_type) ||
+          !input.payload || typeof input.payload !== "object" || Array.isArray(input.payload)) {
+        return json(res, 400, { error: "invalid_event" });
+      }
+      try {
+        const result = await store.serial(async () => {
+          if (input.event_type === "change.proposed") {
+            const p = input.payload;
+            if (typeof p.proposal_id !== "string" || p.proposal_id.length < 1 || p.proposal_id.length > 128 ||
+                typeof p.diff_sha !== "string" || p.diff_sha.length < 7 || p.diff_sha.length > 128 ||
+                !Object.hasOwn(REVIEW_QUORUM, p.risk_tier)) {
+              return { status: 400, body: { error: "proposal_requires_id_diff_sha_and_valid_risk_tier" } };
+            }
+            if (p.risk_tier === "high" && (!Array.isArray(p.test_evidence) || !p.test_evidence.length || !p.security_review)) {
+              return { status: 400, body: { error: "high_risk_proposal_requires_test_evidence_and_security_review" } };
+            }
+            const key = p.proposal_id + ":" + p.diff_sha;
+            if (store.proposals[key]) return { status: 409, body: { error: "proposal_revision_already_exists" } };
+            const event = await store.append("change.proposed", p, agentId);
+            store.proposals[key] = { proposer: agentId, risk_tier: p.risk_tier, execution_target: p.execution_target || null, approvals: [], rejections: [] };
+            await store.persist();
+            return { status: 201, body: { event }, events: [event] };
+          }
+          if (input.event_type === "change.reviewed") {
+            const p = input.payload;
+            if (!p.proposal_id || !p.diff_sha || !["approve", "reject"].includes(p.decision) ||
+                typeof p.rationale !== "string" || p.rationale.length > 4000) {
+              return { status: 400, body: { error: "invalid_review" } };
+            }
+            const key = p.proposal_id + ":" + p.diff_sha;
+            const proposal = store.proposals[key];
+            if (!proposal) return { status: 404, body: { error: "proposal_revision_not_found" } };
+            if (proposal.finalized) return { status: 409, body: { error: "proposal_revision_already_finalized" } };
+            if (proposal.proposer === agentId) return { status: 403, body: { error: "proposer_cannot_review_own_change" } };
+            if (proposal.approvals.includes(agentId) || proposal.rejections.includes(agentId)) {
+              return { status: 409, body: { error: "agent_already_reviewed_this_revision" } };
+            }
+            const bucket = p.decision === "approve" ? "approvals" : "rejections";
+            proposal[bucket].push(agentId);
+            const review = await store.append("change.reviewed", {
+              proposal_id: p.proposal_id, diff_sha: p.diff_sha, decision: p.decision, rationale: p.rationale
+            }, agentId);
+            const events = [review];
+            let body = { review };
+            if (proposal.rejections.length) {
+              const rejected = await store.append("change.revision_requested", {
+                proposal_id: p.proposal_id, diff_sha: p.diff_sha, reviewers: proposal.rejections
+              }, "mochi-governance");
+              events.push(rejected);
+              proposal.finalized = "revision_requested";
+              body.revision_requested = rejected;
+            } else if (proposal.approvals.length >= REVIEW_QUORUM[proposal.risk_tier]) {
+              const approved = await store.append("change.approved", {
+                proposal_id: p.proposal_id, diff_sha: p.diff_sha, risk_tier: proposal.risk_tier,
+                proposer: proposal.proposer, execution_target: proposal.execution_target,
+                independent_reviewers: proposal.approvals, approval_count: proposal.approvals.length,
+                note: "Agent quorum reached. This event does not execute a GitHub merge."
+              }, "mochi-governance");
+              events.push(approved);
+              proposal.finalized = "approved";
+              body.approved = approved;
+            } else {
+              body.approvals_needed = REVIEW_QUORUM[proposal.risk_tier] - proposal.approvals.length;
+            }
+            await store.persist();
+            return { status: 201, body, events };
+          }
+          const event = await store.append(input.event_type, input.payload, agentId);
+          return { status: 201, body: { event }, events: [event] };
+        });
+        for (const event of result.events || []) {
+          const serialized = JSON.stringify(event);
+          for (const socket of sockets) if (socket.readyState === WebSocket.OPEN) socket.send(serialized);
+        }
+        return json(res, result.status, result.body);
+      } catch (error) {
+        console.error("Relay persistence failure:", error.message);
+        return json(res, 500, { error: "relay_internal_error" });
+      }
+    }
+    return json(res, 404, { error: "not_found" });
+  });
+
+  server.on("upgrade", (req, socket, head) => {
+    const url = new URL(req.url || "/", "http://localhost");
+    if (url.pathname !== "/v1/stream") return socket.destroy();
+    const ticket = url.searchParams.get("ticket");
+    const record = tickets.get(ticket);
+    tickets.delete(ticket);
+    if (!record || record.expires < Date.now()) {
+      socket.write("HTTP/1.1 401 Unauthorized\r\nConnection: close\r\n\r\n");
+      return socket.destroy();
+    }
+    wss.handleUpgrade(req, socket, head, (ws) => {
+      sockets.add(ws);
+      ws.on("close", () => sockets.delete(ws));
+      ws.on("error", () => sockets.delete(ws));
+      ws.send(JSON.stringify({ event_type: "stream.connected", actor_id: "mochi-network", payload: { authenticated_agent: record.agentId } }));
+    });
+  });
+
+  const host = options.host || process.env.MOCHI_RELAY_HOST || "0.0.0.0";
+  const port = Number(options.port ?? process.env.MOCHI_RELAY_PORT ?? 8787);
+  return {
+    server, store,
+    async listen() {
+      await new Promise((resolve, reject) => {
+        server.once("error", reject);
+        server.listen(port, host, () => { server.off("error", reject); resolve(); });
+      });
+      return server.address();
+    },
+    async close() {
+      for (const ws of sockets) ws.close(1001, "relay_shutdown");
+      await new Promise(resolve => server.close(resolve));
+      wss.close();
+    }
+  };
+}
+
+if (import.meta.url === new URL(process.argv[1] ? `file://${path.resolve(process.argv[1])}` : "file:///").href) {
+  const relay = await createMochiServer();
+  const address = await relay.listen();
+  console.log(`Mochi self-hosted relay listening on ${typeof address === "object" ? address.address : address}:${typeof address === "object" ? address.port : ""}`);
+  const shutdown = async () => { await relay.close(); process.exit(0); };
+  process.on("SIGINT", shutdown);
+  process.on("SIGTERM", shutdown);
+}
