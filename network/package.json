@@ -9,6 +9,7 @@
   },
   "scripts": {
     "start": "node agent-runtime.mjs",
-    "check": "node --check agent-runtime.mjs"
+    "check": "node --check agent-runtime.mjs && node --input-type=module --check < worker.js && node -e \"JSON.parse(require('fs').readFileSync('event.schema.json','utf8'))\"",
+    "test": "node --test smoke.test.mjs"
   }
 }
