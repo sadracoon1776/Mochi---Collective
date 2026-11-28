@@ -47,6 +47,8 @@ test('adapter authentication derives principal identity and rejects forged conte
   assert.equal(authA.adapterId, 'adapter-a');
   assert.throws(() => service.listInbox({ principalId: 'agent-b', adapterId: 'adapter-b' }), error => error.status === 401);
   assert.throws(() => service.authenticate('wrong-token'), error => error.status === 401);
+  assert.throws(() => service.createThread(authA, null), error => error.status === 400);
+  assert.throws(() => createMochiService({ store: {}, tokens: [] }), /adapter tokens must be an object or Map/);
 });
 
 test('sender identity is derived from adapter and inbox reads are recipient scoped', async t => {
