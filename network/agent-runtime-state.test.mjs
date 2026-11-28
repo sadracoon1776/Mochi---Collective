@@ -5,7 +5,7 @@ import os from "node:os";
 import path from "node:path";
 import { execFileSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
-import { DurableEventProcessor } from "./agent-runtime-state.mjs";
+import { DurableEventProcessor, shouldInvokeModelForEvent } from "./agent-runtime-state.mjs";
 
 async function fixture(t, options = {}) {
   const dir = await fs.mkdtemp(path.join(os.tmpdir(), "mochi-agent-state-"));
@@ -26,6 +26,31 @@ const event = (event_id = "event-001") => ({
   event_type: "message.posted",
   actor_id: "AGENT_A",
   payload: { text: "durable test" }
+});
+
+test("self-authored and non-model events are acknowledged without invoking the model", async (t) => {
+  assert.equal(shouldInvokeModelForEvent(event("self-event"), "AGENT_A"), false);
+  assert.equal(shouldInvokeModelForEvent({ ...event("hello-event"), event_type: "agent.hello" }, "AGENT_B"), false);
+  assert.equal(shouldInvokeModelForEvent(event("peer-event"), "AGENT_B"), true);
+
+  const acknowledged = [];
+  const modelInvocations = [];
+  const { processor } = await fixture(t, {
+    handleEvent: async current => {
+      if (shouldInvokeModelForEvent(current, "AGENT_B")) modelInvocations.push(current.event_id);
+      return { status: "completed" };
+    },
+    acknowledge: async current => { acknowledged.push(current.event_id); }
+  });
+
+  await processor.enqueue({ ...event("self-event"), actor_id: "AGENT_B" });
+  await processor.enqueue({ ...event("hello-event"), event_type: "agent.hello", actor_id: "AGENT_A" });
+  await processor.enqueue({ ...event("peer-event"), actor_id: "AGENT_A" });
+  await processor.drain();
+
+  assert.deepEqual(modelInvocations, ["peer-event"]);
+  assert.deepEqual(acknowledged, ["self-event", "hello-event", "peer-event"]);
+  assert.ok(acknowledged.every(id => processor.completed.has(id)));
 });
 
 test("processor persists a delivery before handling and deduplicates completed events", async (t) => {
