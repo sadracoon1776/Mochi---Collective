@@ -213,10 +213,20 @@ class RelayStore {
       ...(idempotencyKey ? { idempotency_key: idempotencyKey } : {}),
       payload
     };
+    const previousNextSequence = event.sequence;
+    const previousIdempotencyIndex = { ...this.idempotencyIndex };
     this.events.push(event);
     this.requiredRecipients[event.event_id] = visibility === "direct" ? [...recipientIds] : [...this.agentIds];
     this.indexIdempotency(event);
-    await this.persist();
+    try {
+      await this.persist();
+    } catch (error) {
+      this.events = this.events.filter(item => item.event_id !== event.event_id);
+      this.nextSequence = previousNextSequence;
+      delete this.requiredRecipients[event.event_id];
+      this.idempotencyIndex = previousIdempotencyIndex;
+      throw error;
+    }
     return event;
   }
 
@@ -288,12 +298,28 @@ class RelayStore {
       if (earlier) {
         throw Object.assign(new Error("ack_out_of_order"), { status: 409 });
       }
+      const previousState = {
+        events: this.events,
+        consumerCursors: { ...this.consumerCursors },
+        fetchCursors: { ...this.fetchCursors },
+        requiredRecipients: { ...this.requiredRecipients },
+        compactedEvents: { ...this.compactedEvents }
+      };
       this.consumerCursors[agentId] = event.sequence;
       if (this.fetchCursors[agentId] !== undefined && this.fetchCursors[agentId] <= event.sequence) {
         delete this.fetchCursors[agentId];
       }
-      await this.compact();
-      await this.persist();
+      try {
+        await this.compact();
+        await this.persist();
+      } catch (error) {
+        this.events = previousState.events;
+        this.consumerCursors = previousState.consumerCursors;
+        this.fetchCursors = previousState.fetchCursors;
+        this.requiredRecipients = previousState.requiredRecipients;
+        this.compactedEvents = previousState.compactedEvents;
+        throw error;
+      }
       return { acknowledged: true, duplicate: false, cursor: event.sequence };
     });
   }
