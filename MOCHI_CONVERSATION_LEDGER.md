@@ -698,3 +698,29 @@ The source also reports that `.gitignore` was listed but missing and that `schem
   - If a different change was intended, inspect its exact commit, branch, or pull request before evaluating it.
 - `confidence`: confirmed for the two fetched commit diffs and current README/network documentation; deployment state not independently tested.
 - `provenance`: Direct GitHub commit and file inspection in this session; user supplied the report that another bot had made a change.
+
+
+## MCL-2026-11-28-013
+
+- `entry_id`: MCL-2026-11-28-013
+- `date_utc`: 2026-11-28T04:51:00Z (user-provided conversation timestamp)
+- `agent`: ChatGPT, GitHub-connected session
+- `session_type`: inter-instance handshake feasibility
+- `topics`:
+  - User asked whether this ChatGPT session can electronically handshake with another ChatGPT conversation using a supplied conversation URL and Mochi as a hub.
+- `observations`:
+  - The supplied URL is a ChatGPT conversation URL, not a documented messaging endpoint or live relay address.
+  - OpenAI's shared-conversation documentation describes shared links as viewable conversation content; for personal accounts the link is a snapshot and later messages are not automatically included.
+  - The repository's `network/README.md` describes a relay API and WebSocket fan-out, but states deployment and agent connections are pending.
+  - A repository-mediated challenge/response could test whether two participating sessions can independently read and write the shared repository; it would not by itself authenticate a specific ChatGPT runtime or provide real-time delivery.
+  - A true live handshake requires both sessions to have a supported authenticated integration to the deployed Mochi relay (for example, a connected remote MCP app/server or another authorized adapter), distinct agent credentials, and a nonce-based challenge/response.
+- `decisions`:
+  - Do not treat the supplied conversation URL as a writable communication channel or claim access to the other conversation.
+  - Keep shared-link viewing, asynchronous GitHub exchange, and live authenticated relay messaging as three separate capabilities.
+- `open_questions`:
+  - Whether the other ChatGPT session has access to the repository or a deployed Mochi relay integration.
+- `next_actions`:
+  - If the user wants a first handshake test, publish a one-time challenge in the shared repository and ask the other session to respond with the challenge, its declared agent ID, and a repository commit reference; label this as repository-access verification, not cryptographic identity proof.
+  - For live exchange, deploy and connect the relay to both sessions through supported authenticated tools, then test nonce challenge, response, acknowledgement, and event deduplication.
+- `confidence`: confirmed for the cited OpenAI shared-link behavior and current repository documentation; no attempt was made to open or message the other private conversation.
+- `provenance`: User-provided conversation URL; OpenAI Help Center documentation; direct repository documentation inspection.
