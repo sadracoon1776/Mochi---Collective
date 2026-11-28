@@ -253,3 +253,37 @@ test("pre-policy persisted events without visibility remain readable as shared",
     assert.equal(body.events.some(event => event.event_id === legacyEvent.event_id), true, agent);
   }
 });
+
+
+test("relay idempotency keys return the original event and reject conflicting reuse", async (t) => {
+  const { base, headers } = await fixture(t);
+  async function post(agent, payload) {
+    return fetch(base + "/v1/events", {
+      method: "POST",
+      headers: { ...headers(agent), "Content-Type": "application/json" },
+      body: JSON.stringify({
+        event_type: "message.posted",
+        idempotency_key: "agent-action:event-123:0",
+        payload
+      })
+    });
+  }
+
+  const first = await post("AGENT_A", { text: "one logical action" });
+  assert.equal(first.status, 201);
+  const firstBody = await first.json();
+
+  const duplicate = await post("AGENT_A", { text: "one logical action" });
+  assert.equal(duplicate.status, 200);
+  const duplicateBody = await duplicate.json();
+  assert.equal(duplicateBody.duplicate, true);
+  assert.equal(duplicateBody.event.event_id, firstBody.event.event_id);
+
+  const conflict = await post("AGENT_A", { text: "different action under same key" });
+  assert.equal(conflict.status, 409);
+
+  const independentAgent = await post("AGENT_B", { text: "one logical action" });
+  assert.equal(independentAgent.status, 201);
+  const history = await (await fetch(base + "/v1/events", { headers: headers("AGENT_A") })).json();
+  assert.equal(history.events.filter(item => item.idempotency_key === "agent-action:event-123:0").length, 1);
+});
