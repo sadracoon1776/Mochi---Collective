@@ -45,6 +45,8 @@ export class DurableEventProcessor {
     this.processing = false;
     this.stopped = false;
     this.paused = false;
+    this.persistLock = Promise.resolve();
+    this.persistCounter = 0;
   }
 
   async load() {
@@ -92,15 +94,19 @@ export class DurableEventProcessor {
   }
 
   async persist() {
-    await fs.mkdir(path.dirname(this.statePath), { recursive: true });
-    const body = {
-      schema_version: 2,
-      completed_event_ids: [...this.completed].slice(-2000),
-      deliveries: Object.fromEntries(this.deliveries)
-    };
-    const temp = this.statePath + ".tmp";
-    await fs.writeFile(temp, JSON.stringify(body, null, 2), { mode: 0o600 });
-    await fs.rename(temp, this.statePath);
+    const operation = this.persistLock.then(async () => {
+      await fs.mkdir(path.dirname(this.statePath), { recursive: true });
+      const body = {
+        schema_version: 2,
+        completed_event_ids: [...this.completed].slice(-2000),
+        deliveries: Object.fromEntries(this.deliveries)
+      };
+      const temp = `${this.statePath}.${process.pid}.${++this.persistCounter}.tmp`;
+      await fs.writeFile(temp, JSON.stringify(body, null, 2), { mode: 0o600 });
+      await fs.rename(temp, this.statePath);
+    });
+    this.persistLock = operation.catch(() => {});
+    return operation;
   }
 
   pruneCompleted() {
