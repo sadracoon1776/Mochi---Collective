@@ -80,7 +80,7 @@ npm run executor
 Or use the `github-executor` service in `docker-compose.example.yml`.
 
 A proposal for this executor must include:
-- `target_branch`: exactly the configured branch.
+- `execution_target`: `github` (other approved proposal types are ignored by this executor).\n- `target_branch`: exactly the configured branch.
 - `commit_message`: a short commit message.
 - `files`: 1–10 entries with `path`, `content`, and `base_sha` (use `null` for a new file; updates require the current 40-character Git blob SHA).
 - `diff_sha`: SHA-256 of the UTF-8 JSON string for the files normalized to `{path, base_sha, content}`, with entries sorted by path in JavaScript string/code-point order and missing base SHA normalized to null.
