@@ -428,3 +428,54 @@ test("relay compacts only fully acknowledged events and keeps idempotent ack tom
   assert.equal(duplicate.duplicate, true);
   assert.equal(duplicate.cursor, 502);
 });
+
+
+test("shared event recipient set is fixed when the event is created", async (t) => {
+  const dir = await fs.mkdtemp(path.join(os.tmpdir(), "mochi-agent-roster-"));
+  const stateFile = path.join(dir, "relay.json");
+  let relay = await createMochiServer({
+    tokensJson: JSON.stringify({ AGENT_A: "a".repeat(40), AGENT_B: "b".repeat(40) }),
+    host: "127.0.0.1",
+    port: 0,
+    stateFile
+  });
+  let address = await relay.listen();
+  let base = `http://127.0.0.1:${address.port}`;
+  t.after(async () => {
+    await relay.close();
+    await fs.rm(dir, { recursive: true, force: true });
+  });
+
+  const old = await fetch(base + "/v1/events", {
+    method: "POST",
+    headers: { Authorization: `Bearer ${"a".repeat(40)}`, "Content-Type": "application/json" },
+    body: JSON.stringify({ event_type: "message.posted", payload: { text: "before agent C" } })
+  });
+  const oldId = (await old.json()).event.event_id;
+  await relay.close();
+
+  relay = await createMochiServer({
+    tokensJson: JSON.stringify({
+      AGENT_A: "a".repeat(40),
+      AGENT_B: "b".repeat(40),
+      AGENT_C: "c".repeat(40)
+    }),
+    host: "127.0.0.1",
+    port: 0,
+    stateFile
+  });
+  address = await relay.listen();
+  base = `http://127.0.0.1:${address.port}`;
+  const headersC = { Authorization: `Bearer ${"c".repeat(40)}` };
+  const beforeJoin = await (await fetch(base + "/v1/events", { headers: headersC })).json();
+  assert.equal(beforeJoin.events.some(event => event.event_id === oldId), false);
+
+  const fresh = await fetch(base + "/v1/events", {
+    method: "POST",
+    headers: { Authorization: `Bearer ${"a".repeat(40)}`, "Content-Type": "application/json" },
+    body: JSON.stringify({ event_type: "message.posted", payload: { text: "after agent C" } })
+  });
+  const freshId = (await fresh.json()).event.event_id;
+  const afterJoin = await (await fetch(base + "/v1/events", { headers: headersC })).json();
+  assert.equal(afterJoin.events.some(event => event.event_id === freshId), true);
+});
