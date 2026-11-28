@@ -158,7 +158,7 @@ export async function createMochiServer(options = {}) {
       if (Object.hasOwn(input, "actor_id") || Object.hasOwn(input, "sender_id")) {
         return json(res, 400, { error: "sender_identity_is_server_derived" });
       }
-      const visibility = input.visibility ?? "shared";
+      const visibility = Object.hasOwn(input, "visibility") ? input.visibility : "shared";
       const recipientIds = input.recipient_ids ?? [];
       if (!["shared", "direct"].includes(visibility) || !Array.isArray(recipientIds) ||
           (input.recipient_ids !== undefined && input.visibility === undefined)) {
