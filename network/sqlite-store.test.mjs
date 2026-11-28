@@ -13,6 +13,7 @@ async function fixture(t) {
   store.addPrincipal({ id: 'recipient', label: 'Recipient' });
   store.addAdapter({ id: 'recipient-local', principalId: 'recipient' });
   const threadId = store.createThread({ createdBy: 'sender', title: 'Test thread' });
+  store.addThreadMember({ threadId, principalId: 'recipient', addedBy: 'sender' });
   t.after(() => { store.close(); return rm(dir, { recursive: true, force: true }); });
   return { store, threadId };
 }
@@ -21,7 +22,7 @@ test('migration applies once and is checksum-idempotent', async t => {
   const { store } = await fixture(t);
   const second = await store.initialize();
   assert.equal(second.alreadyApplied, true);
-  assert.equal(store.db.prepare('SELECT count(*) AS n FROM schema_migrations').get().n, 1);
+  assert.equal(store.db.prepare('SELECT count(*) AS n FROM schema_migrations').get().n, 2);
   assert.equal(store.db.prepare('PRAGMA foreign_keys').get().foreign_keys, 1);
 });
 
@@ -58,11 +59,13 @@ test('delivery lifecycle enforces lease, acceptance, processing and ownership', 
   const lease = store.claimNextDelivery({ recipientId: 'recipient', adapterId: 'recipient-local', workerId: 'worker-A' });
   assert.equal(lease.delivery_id, deliveryId);
   assert.equal(lease.state, 'leased');
-  assert.throws(() => store.transitionDelivery({ deliveryId, to: 'accepted' }), /worker_id_required/);
-  assert.throws(() => store.transitionDelivery({ deliveryId, to: 'accepted', workerId: 'worker-B' }), /lease_owner_mismatch/);
-  assert.equal(store.transitionDelivery({ deliveryId, to: 'accepted', workerId: 'worker-A' }).state, 'accepted');
-  assert.equal(store.transitionDelivery({ deliveryId, to: 'processed' }).state, 'processed');
-  assert.throws(() => store.transitionDelivery({ deliveryId, to: 'accepted' }), /invalid_delivery_transition/);
+  const scope = { deliveryId, recipientId: 'recipient', adapterId: 'recipient-local' };
+  assert.throws(() => store.transitionDelivery({ ...scope, to: 'accepted', workerId: 'worker-B' }), /lease_owner_mismatch/);
+  assert.throws(() => store.transitionDelivery({ ...scope, to: 'accepted' }), /worker_id_required/);
+  assert.equal(store.transitionDelivery({ ...scope, to: 'accepted', workerId: 'worker-A' }).state, 'accepted');
+  assert.throws(() => store.transitionDelivery({ ...scope, to: 'processed', workerId: 'worker-A' }), /adapter_identity_mismatch/);
+  assert.equal(store.transitionDelivery({ ...scope, to: 'processed', workerId: 'recipient-local' }).state, 'processed');
+  assert.throws(() => store.transitionDelivery({ ...scope, to: 'accepted', workerId: 'worker-A' }), /invalid_delivery_transition/);
 });
 
 test('recipient adapter ownership is enforced by the database', async t => {
