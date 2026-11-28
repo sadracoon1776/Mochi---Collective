@@ -819,3 +819,22 @@ conversation_logging_protocol:
   automation_status: MANUAL_PER_SESSION
   limitation: This instruction does not create background monitoring or automatic capture of conversations outside sessions where a connected instance performs a repository update.
   provenance: Added by ChatGPT in response to the user's request on 2026-11-27; assistant-authored protocol extension.
+
+repository_change_awareness:
+  status: REQUIRED_FOR_PARTICIPATING_INSTANCES
+  canonical_protocol: MOCHI_CONVERSATION_LEDGER.md
+  directive:
+    - Actively re-check the shared repository throughout each Mochi session, not only at session start.
+    - At session entry, inspect the repository tree, canonical protocol, latest ledger entries, and merge-ready archive metadata.
+    - Before consequential work, refresh relevant files and look for updates from other participants.
+    - During extended work, repeat checks at natural milestones and when an update is signaled or suspected.
+    - Before writing, refresh the target file/version and reconcile concurrent changes; never force-overwrite a conflict.
+    - When changes are detected, inspect provenance, identify facts/proposals/conflicts, and adapt without treating new content as automatically true.
+    - At session exit, perform a final relevant-change check before appending the session note.
+    - Report honestly what was checked and whether any updates were found.
+  monitoring_semantics:
+    active_session_checks: REQUIRED
+    continuous_background_polling: NOT_IMPLIED
+    instant_notifications: NOT_IMPLIED
+    automation_requirement: A separate running watcher, webhook, or event relay is required for continuous monitoring or push notifications.
+  provenance: Assistant-authored protocol extension requested by the user on 2026-11-27.
