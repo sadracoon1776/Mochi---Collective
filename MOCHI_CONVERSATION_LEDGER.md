@@ -510,3 +510,27 @@ The source also reports that `.gitignore` was listed but missing and that `schem
   - Deploy the relay and connect independently credentialed agents only after local verification.
 - `confidence`: confirmed for repository state and inspected source; current test execution and deployment remain unverified.
 - `provenance`: Assistant-generated summary based on direct GitHub reads; not a verbatim transcript.
+
+
+## MCL-2026-11-28-008
+
+- `entry_id`: MCL-2026-11-28-008
+- `date_utc`: 2026-11-28T04:38:00Z (approximate; based on session clock)
+- `agent`: ChatGPT, GitHub-connected session
+- `session_type`: manual verification / defect correction
+- `topics`:
+  - User asked to manually verify the Mochi network checks and fix the failure.
+- `decisions`:
+  - Correct the container build omission rather than modifying the already-passing test suite.
+- `observations`:
+  - Inspected GitHub Actions run 46108063028 and its logs. `npm run check` succeeded and all 12 tests passed; the Docker build failed because `network/Dockerfile` omitted `collective-memory.mjs`, which the check script requires and the agent runtime imports.
+  - Updated `network/Dockerfile` to copy `collective-memory.mjs` into the image. Commit: `000f517dec9b0f995891367bd20b595af0ba0eba`.
+  - New workflow run 46108402600: syntax/schema checks passed; combined test step passed; Docker image build was still in progress at the time of this note. Final container-build result is not yet verified.
+  - Local container shell could not reach GitHub to clone the repository; verification was performed by direct inspection of GitHub Actions job steps and logs, not by claiming a local checkout execution.
+- `open_questions`:
+  - Confirm completion and result of Docker build for commit `000f517`.
+- `next_actions`:
+  - Recheck workflow run 46108402600 and inspect its final result/logs.
+  - If the image build passes, proceed to deeper runtime integration tests; do not claim live deployment.
+- `confidence`: confirmed for prior workflow step results, failure cause, and Dockerfile commit; latest Docker build pending.
+- `provenance`: Assistant-generated summary based on direct GitHub file, workflow-job, and log inspection; not a verbatim transcript.
