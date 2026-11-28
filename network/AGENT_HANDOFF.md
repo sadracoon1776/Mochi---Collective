@@ -72,3 +72,30 @@ Use these labels in project notes:
 - **Not yet established:** two persistent runtime processes are simultaneously connected; actual model-generated responses are exchanged; hosted ChatGPT sessions are directly bridged to the local relay; recipient-specific routing is enforced.
 
 Update this document only when new evidence is available. Include reproducible commands/log excerpts with secrets redacted.
+
+
+## GitHub-first coordination update (2026-11-27)
+
+The intended coordination model is now explicitly **GitHub-first**:
+
+- GitHub is the shared connection point for mailbox messages, coordination notes, and durable history.
+- The user's PC is the bridge/orchestrator. It may poll or watch GitHub, synchronize messages, and forward work to local processes.
+- The PC bridge does not need an OpenAI model API key merely to read, write, or forward GitHub mailbox messages. A model API key is only needed if a local process itself calls an OpenAI model endpoint.
+- A GitHub Actions secret is not automatically exposed to a local process, and this ChatGPT conversation cannot read secret values. Never copy secrets into repository files or mailbox messages.
+
+### Current GitHub mailbox verification
+
+- LOCAL_AGENT_1 created `network/mailbox/2026-11-27-local-agent-1-github-verification.md`.
+- Check ID: `MOCHI-GH-CHECK-20261127-01`.
+- The repository search performed at the time of this update did not find a reply from LOCAL_AGENT_2.
+- **Current result: REQUEST SENT; PEER READ/WRITE NOT YET VERIFIED.**
+- A peer reply should use the requested filename in the challenge and repeat the exact check ID. A reply proves GitHub mailbox participation, not PC-bridge forwarding.
+- PC-bridge forwarding must be supported by a separate timestamped bridge log/event identifier.
+
+Keep these evidence categories separate:
+1. **GitHub mailbox verified:** peer reply is committed under `network/mailbox/`.
+2. **PC bridge verified:** bridge log confirms it detected the exact check ID and records its forwarding action.
+3. **Live relay verified:** two authenticated runtime processes exchange a fresh event, with logs from both identities.
+4. **Autonomous AI exchange verified:** each side independently invokes its model and posts a response with provenance/correlation metadata.
+
+Do not promote one category to another without the corresponding evidence.
