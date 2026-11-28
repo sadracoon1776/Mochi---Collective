@@ -5,7 +5,6 @@
  * Requires Node.js 22+ (global WebSocket and fetch).
  * Each process represents one independently credentialed agent.
  */
-import fs from "node:fs/promises";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
 import { CollectiveMemory } from "./collective-memory.mjs";
@@ -59,11 +58,15 @@ async function api(pathname, options = {}) {
   }
   return body;
 }
-async function publish(eventType, payload) {
+async function publish(eventType, payload, idempotencyKey = null) {
   return api("/v1/events", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ event_type: eventType, payload })
+    body: JSON.stringify({
+      event_type: eventType,
+      payload,
+      ...(idempotencyKey ? { idempotency_key: idempotencyKey } : {})
+    })
   });
 }
 function eligible(event) {
@@ -116,7 +119,7 @@ async function handleEvent(event) {
     }
   }
   const actions = await askModel(event);
-  for (const action of actions.slice(0, maxActions)) {
+  for (const [actionIndex, action] of actions.slice(0, maxActions).entries()) {
     if (!action || !allowedOutputs.has(action.event_type) ||
         !action.payload || typeof action.payload !== "object" || Array.isArray(action.payload)) continue;
     if (action.event_type === "change.reviewed") {
@@ -126,7 +129,7 @@ async function handleEvent(event) {
           p.diff_sha !== event.payload.diff_sha ||
           !["approve", "reject"].includes(p.decision)) continue;
     }
-    await publish(action.event_type, action.payload);
+    await publish(action.event_type, action.payload, `${agentId}:${event.event_id}:action:${actionIndex}`);
   }
   return { status: "completed" };
 }
@@ -137,7 +140,7 @@ async function executeAssignedTask(event) {
       status: "blocked",
       assignee: agentId,
       summary: "No task adapter is configured. No external action was performed."
-    });
+    }, `${agentId}:${event.event_id}:task:blocked`);
     return;
   }
   await publish("task.updated", {
@@ -145,11 +148,13 @@ async function executeAssignedTask(event) {
     status: "in_progress",
     assignee: agentId,
     summary: "Task accepted by the connected agent runtime."
-  });
+  }, `${agentId}:${event.event_id}:task:in-progress`);
   try {
     const result = await taskAdapter.executeTask({
       task: event.payload,
       agentId,
+      eventId: event.event_id,
+      idempotencyKey: `${agentId}:${event.event_id}:task:execute`,
       emit: publish
     });
     await publish("task.updated", {
@@ -158,14 +163,14 @@ async function executeAssignedTask(event) {
       assignee: agentId,
       summary: String(result?.summary || "Task adapter returned successfully").slice(0, 4000),
       artifacts: Array.isArray(result?.artifacts) ? result.artifacts.slice(0, 20) : []
-    });
+    }, `${agentId}:${event.event_id}:task:completed`);
   } catch (error) {
     await publish("task.updated", {
       task_id: event.payload.task_id || event.event_id,
       status: "failed",
       assignee: agentId,
       summary: String(error.message || error).slice(0, 1000)
-    });
+    }, `${agentId}:${event.event_id}:task:failed`);
   }
 }
 async function askModel(event) {
