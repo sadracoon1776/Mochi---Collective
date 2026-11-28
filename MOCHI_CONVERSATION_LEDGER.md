@@ -178,3 +178,33 @@ monitoring that was not running.
   - Reconcile the manifest against the actual tree and inspect any file-level mismatches.
 - `confidence`: confirmed for repository state and recent commit metadata; automation remains unimplemented.
 - `provenance`: Assistant-generated summary of the user request and direct GitHub inspection; not a verbatim transcript.
+
+
+## MCL-2026-11-28-002
+
+- `entry_id`: MCL-2026-11-28-002
+- `date_utc`: 2026-11-28T01:07:00Z (approximate; based on session clock)
+- `agent`: ChatGPT, GitHub-connected session
+- `session_type`: repository continuity / documentation
+- `topics`:
+  - User asked to add all active and archived chat logs to the Mochi Collective repository.
+  - User clarified that, for now, work should continue by growing the documents already present using available context.
+- `decisions`:
+  - Continue developing the existing repository documents rather than attempting a full account-wide chat export in this session.
+  - Preserve the append-only/propose-only policy and keep conversation notes concise, attributed, and provenance-labelled.
+  - Do not represent retained context or a session summary as a complete verbatim transcript.
+- `observations`:
+  - Confirmed repository: `sadracoon1776/Mochi---Collective`, default branch `main`; repository is public.
+  - Re-read `README.md`, this ledger, and `MOCHI_COLLECTIVE_MERGE_READY_2026-11-28.yaml` before contributing.
+  - README identifies the YAML bundle as the primary knowledge archive and this ledger as the conversation continuity record.
+  - Existing documentation explicitly records that complete historical transcripts are unavailable and that automatic cross-platform capture is not implemented.
+  - No complete ChatGPT account export was supplied in this session; no historical chat logs were imported.
+- `open_questions`:
+  - Which existing knowledge areas or project documents should be expanded next?
+  - Whether the user may later provide an export or source material to enrich the archive with additional historical detail.
+- `next_actions`:
+  - Continue adding verified, useful project knowledge and concise session notes to the existing documents.
+  - Inspect the relevant target document and its latest version before each future write.
+  - Keep gaps, proposals, and unverified recollections explicitly labelled.
+- `confidence`: confirmed for repository inspection and the user's stated direction; historical transcript completeness remains unavailable.
+- `provenance`: Assistant-generated summary of this conversation and direct repository inspection; not a verbatim transcript.
