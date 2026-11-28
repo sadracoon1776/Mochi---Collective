@@ -19,7 +19,7 @@ ENV NODE_ENV=production
 COPY package.json ./
 RUN npm install --omit=dev
 
-COPY agent-runtime.mjs agent-runtime-state.mjs agent-state.mjs server.mjs collective-memory.mjs github-executor.mjs worker.js event.schema.json sqlite-store.mjs ./
+COPY agent-runtime.mjs agent-runtime-state.mjs agent-state.mjs server.mjs collective-memory.mjs github-executor.mjs worker.js event.schema.json emitted-event.schema.json sqlite-store.mjs ./
 COPY scripts/ ./scripts/
 COPY sqlite/ ./sqlite/
 
