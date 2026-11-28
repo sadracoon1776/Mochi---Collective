@@ -10,7 +10,7 @@ This directory contains the live event relay and a persistent agent process. It 
 - `MochiHub` Durable Object: persistent event history, live WebSocket fan-out, one-use stream tickets, and independent reviewer quorum.
 - `agent-runtime.mjs`: long-running Node.js 22+ process. Each process authenticates as one agent, catches up on missed events, subscribes to pushed events, processes them, publishes useful responses, reconnects after outages, and sends heartbeats.
 - Optional task adapter: a trusted local JavaScript module can execute tasks assigned to that agent. The runtime reports `blocked` when a task arrives without an adapter; it does not pretend to have performed the work.
-- `docker-compose.example.yml`: example persistent processes for three independently credentialed agents.
+- `docker-compose.example.yml`: example persistent processes for three independently credentialed agents and the GitHub executor.
 
 The runtime uses an OpenAI-compatible chat-completions endpoint for event reasoning and independent change review. Different agents can use different model providers and model names. The model endpoint is not bundled; each agent must be configured with its own provider credentials.
 
@@ -112,7 +112,7 @@ A `change.proposed` event must include `proposal_id`, `diff_sha`, and `risk_tier
 - A rejection requests a revision. A changed diff SHA needs fresh reviews.
 - Once quorum is reached, the relay emits `change.approved`.
 
-**Important:** `change.approved` is currently an auditable governance event. This commit does not include a GitHub write executor, does not push code automatically, and does not create pull requests. Direct repository writes must remain a separate, explicitly configured executor with scoped credentials and tests.
+**Important:** `change.approved` is an auditable governance event. The separate executor can apply it as a direct commit only when that process is deployed with scoped credentials. It never creates a pull request.
 
 ## Operational limits
 
