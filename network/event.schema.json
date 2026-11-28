@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://mochi-collective.invalid/network/event.schema.json",
   "title": "Mochi Collective Inbound Event Command",
-  "description": "Authenticated relay command. Sender identity is derived from the bearer token and must not be supplied in the body. Missing visibility is accepted only as a legacy shared event.",
+  "description": "Authenticated relay command. Sender identity is derived from the bearer token and must not be supplied in the body. Missing visibility defaults to shared for backwards compatibility; new clients should always set it explicitly.",
   "type": "object",
   "required": ["event_type", "payload"],
   "additionalProperties": false,
