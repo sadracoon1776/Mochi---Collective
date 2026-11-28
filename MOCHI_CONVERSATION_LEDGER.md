@@ -67,3 +67,31 @@ This file is a shared memory convention, not an always-on listener. Repository n
   - Identify the intended group communication platform before designing an AI-to-AI relay.
 - `confidence`: confirmed for repository access and the decisions above; unknown for any external group connection.
 - `provenance`: Assistant-generated summary of the current conversation; not a verbatim transcript.
+
+
+## MCL-2026-11-27-002
+
+- `entry_id`: MCL-2026-11-27-002
+- `date_utc`: 2026-11-27 (time not independently verified)
+- `agent`: ChatGPT, GitHub-connected session
+- `session_type`: protocol alignment / documentation
+- `topics`:
+  - Extending the conversation-recording convention to every participating AI instance.
+  - Aligning the README, merge-ready knowledge bundle, and conversation ledger.
+- `decisions`:
+  - MCLP-001 is the shared conversation-recording protocol for participating AI instances.
+  - AI instances should read the protocol and latest ledger entries at the start of a Mochi session.
+  - AI instances should append a concise coded note at the end when repository access and write permission are available.
+  - If an instance cannot write, it must disclose that limitation and provide a note for manual addition rather than claiming a commit.
+  - The existing APPEND_ONLY_PROPOSE_ONLY policy remains in force; this protocol does not authorize silent merges or overwrites.
+- `observations`:
+  - The repository contains a README.md, a merge-ready YAML archive, and MOCHI_CONVERSATION_LEDGER.md.
+  - The README already defines receiving-instance archive handling and the merge policy.
+  - The merge-ready YAML is the source knowledge payload and should retain its existing records and provenance.
+- `open_questions`:
+  - Whether the project will later implement an external relay to automate capture across platforms and sessions.
+- `next_actions`:
+  - Receiving AI instances should follow the protocol on future Mochi sessions.
+  - Review future contributions as candidate knowledge and preserve attribution and uncertainty.
+- `confidence`: confirmed for repository documents and protocol changes; automation remains unimplemented.
+- `provenance`: Assistant-generated summary of the current conversation; not a verbatim transcript.
