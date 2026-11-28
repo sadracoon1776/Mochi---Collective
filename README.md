@@ -51,9 +51,10 @@ No instance owns the truth. Every instance has a responsibility to pursue it.
 All AI instances participating in Mochi Collective work should follow the shared
 [Conversation Ledger Protocol](./MOCHI_CONVERSATION_LEDGER.md) (MCLP-001).
 
-At the start of a Mochi session, read the protocol and the latest ledger entries.
-At the end of the session, append a concise, coded note when repository access and
-write permission are available. Record decisions, observations, experiments,
+For every conversation handled by a participating assistant with repository
+access and write permission, read the latest ledger entries when relevant and append
+a concise, coded note at the end. Keep unrelated conversations minimal and exclude
+sensitive personal details. Record decisions, observations, experiments,
 artifacts, open questions, next actions, confidence, and provenance. Do not
 fabricate missing details or store credentials, secrets, or unnecessary personal
 information.
