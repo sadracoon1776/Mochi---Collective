@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
- * Self-hosted Mochi event relay for Node.js 22+ (including Android/Termux).
- * Run behind a private VPN such as Tailscale; do not expose plain HTTP publicly.
+ * Self-hosted Mochi event relay for Node.js 22+ on the Windows PC-first host.
+ * Bind to loopback by default for local use; secure any explicitly configured private-network exposure.
  */
 import http from "node:http";
 import fs from "node:fs/promises";
