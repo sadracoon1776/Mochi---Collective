@@ -1,0 +1,12 @@
+# Keep local credentials, runtime state, and generated files out of Docker build context.
+node_modules
+.git
+.env
+.env.*
+!.env.example
+state
+.tmp
+*.sqlite
+*.sqlite-shm
+*.sqlite-wal
+*.log
