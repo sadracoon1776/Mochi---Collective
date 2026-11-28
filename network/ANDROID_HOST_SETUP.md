@@ -51,6 +51,7 @@ cp relay.env.example .env.relay
 cp gpt-relay.env.example .env.gpt-relay
 nano .env.relay
 nano .env.gpt-relay
+chmod 600 .env.relay .env.gpt-relay
 ```
 
 In `.env.relay`, replace the example token in `MOCHI_AGENT_TOKENS_JSON` with the generated value. Keep the JSON on one line. For example, the shape is:
@@ -130,6 +131,7 @@ Paste:
 
 ```sh
 #!/data/data/com.termux/files/usr/bin/sh
+umask 077
 termux-wake-lock
 cd "$HOME/Mochi---Collective/network" || exit 1
 set -a
