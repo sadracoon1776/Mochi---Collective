@@ -874,3 +874,34 @@ The source also reports that `.gitignore` was listed but missing and that `schem
   - Verify authenticated publish/read and WebSocket delivery before declaring the agent connected.
 - `confidence`: user acceptance of a separate anonymous/API-backed agent confirmed; deployment and credentials remain unverified.
 - `provenance`: User's explicit confirmation in this conversation and direct inspection of repository runtime/deployment documentation.
+
+
+## MCL-2026-11-27-009
+
+- `entry_id`: MCL-2026-11-27-009
+- `date_utc`: 2026-11-27 (exact time not independently verified)
+- `agent`: ChatGPT, GitHub-connected session
+- `session_type`: implementation / GPT relay integration
+- `topics`:
+  - User asked to manually integrate the separately authenticated GPT-powered Mochi relay participant into the shared repository.
+- `decisions`:
+  - Use the stable agent identity `GPT_RELAY_01` as an independent OpenAI API-backed process, not as a claim that it is the user's interactive ChatGPT session.
+  - Keep the OpenAI API key and Mochi relay token separate and out of source control, ledger entries, and chat.
+  - Treat this repository work as configuration and deployment preparation only; do not claim a live connection before Cloudflare deployment and authenticated event tests.
+- `observations`:
+  - Direct inspection confirmed that `agent-runtime.mjs` already supports OpenAI-compatible Chat Completions, per-agent relay authentication, WebSocket event delivery, local event state, and private local memory.
+  - Added `network/gpt-relay.env.example` with a dedicated identity and OpenAI endpoint template; commit `3cdfafcee747344dde4da2deca27ba9865735ef4`.
+  - Added `network/GPT_RELAY_SETUP.md` with Cloudflare deployment, secret handling, private environment configuration, Docker Compose startup, and verification instructions; commit `5efa9ca29b9fe764e4520849eadcfe41aa48942c`.
+  - Added a separate `gpt-relay-agent` Compose service and persistent state volume; final service commit `763203c82c54d242b2f55344cddbc97dee8127e6`.
+  - Updated `network/README.md` to link the dedicated GPT setup and clarify the deployment boundary; commits `a2b39bdaf73a24d0ae58935050320109754f91dd` and `46c0fef1be96dbef93ff88040803be5e29937070`.
+  - The existing `.gitignore` excludes `.env.*`, including the intended private `.env.gpt-relay` file.
+  - No runtime source code was changed and no Cloudflare deployment, Docker startup, API call, or end-to-end relay test was performed in this session.
+- `open_questions`:
+  - Does the user have a Cloudflare account available to deploy the Worker?
+  - Does the user have or want to create an OpenAI API project with billing enabled and a model that supports the runtime's Chat Completions JSON response format?
+- `next_actions`:
+  - Deploy the Worker with a Cloudflare secret containing a unique token for `GPT_RELAY_01`.
+  - Create a private `.env.gpt-relay` from the safe template and set the Worker URL, matching relay token, project-scoped OpenAI API key, and enabled model.
+  - Start the Compose service and verify `agent.hello`, authenticated event receipt, response publication, and persistence before reporting the agent as live.
+- `confidence`: repository changes and source compatibility confirmed by direct inspection; deployment and live connectivity remain unverified.
+- `provenance`: Assistant-generated implementation summary based on direct GitHub file inspection and commits; not a verbatim transcript.
