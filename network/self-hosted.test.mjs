@@ -506,6 +506,123 @@ test("failed event persistence rolls back sequence, event, and idempotency index
   assert.equal(saved.next_sequence, 2);
 });
 
+test("proposal event and proposal state roll back together when persistence fails", async (t) => {
+  const { base, headers, relay, stateFile } = await fixture(t);
+  const originalPersist = relay.store.persist.bind(relay.store);
+  relay.store.persist = async () => { throw new Error("injected proposal persistence failure"); };
+  const request = () => fetch(base + "/v1/events", {
+    method: "POST",
+    headers: { ...headers("AGENT_A"), "Content-Type": "application/json" },
+    body: JSON.stringify({
+      event_type: "change.proposed",
+      payload: { proposal_id: "ATOMIC-PROPOSAL", diff_sha: "abcdef123456", risk_tier: "routine" }
+    })
+  });
+  const failed = await request();
+  assert.equal(failed.status, 500);
+  assert.equal(relay.store.events.length, 0);
+  assert.equal(relay.store.proposals["ATOMIC-PROPOSAL:abcdef123456"], undefined);
+  const afterFailure = JSON.parse(await fs.readFile(stateFile, "utf8"));
+  assert.equal(afterFailure.events.length, 0);
+  assert.equal(afterFailure.proposals["ATOMIC-PROPOSAL:abcdef123456"], undefined);
+
+  relay.store.persist = originalPersist;
+  const succeeded = await request();
+  assert.equal(succeeded.status, 201);
+  const committed = JSON.parse(await fs.readFile(stateFile, "utf8"));
+  assert.equal(committed.events.length, 1);
+  assert.equal(committed.events[0].event_type, "change.proposed");
+  assert.equal(committed.proposals["ATOMIC-PROPOSAL:abcdef123456"].proposer, "AGENT_A");
+});
+
+test("review, quorum finalization, and audit events commit or roll back as one transaction", async (t) => {
+  const { base, headers, relay, stateFile } = await fixture(t);
+  const proposalKey = "ATOMIC-REVIEW:abcdef123456";
+  const proposed = await fetch(base + "/v1/events", {
+    method: "POST",
+    headers: { ...headers("AGENT_A"), "Content-Type": "application/json" },
+    body: JSON.stringify({
+      event_type: "change.proposed",
+      payload: { proposal_id: "ATOMIC-REVIEW", diff_sha: "abcdef123456", risk_tier: "routine" }
+    })
+  });
+  assert.equal(proposed.status, 201);
+
+  const originalPersist = relay.store.persist.bind(relay.store);
+  relay.store.persist = async () => { throw new Error("injected review persistence failure"); };
+  const reviewRequest = () => fetch(base + "/v1/events", {
+    method: "POST",
+    headers: { ...headers("AGENT_B"), "Content-Type": "application/json" },
+    body: JSON.stringify({
+      event_type: "change.reviewed",
+      payload: {
+        proposal_id: "ATOMIC-REVIEW",
+        diff_sha: "abcdef123456",
+        decision: "approve",
+        rationale: "Independent review passed"
+      }
+    })
+  });
+  const failed = await reviewRequest();
+  assert.equal(failed.status, 500);
+  assert.equal(relay.store.events.length, 1);
+  assert.deepEqual(relay.store.proposals[proposalKey].approvals, []);
+  assert.equal(relay.store.proposals[proposalKey].finalized, undefined);
+  const afterFailure = JSON.parse(await fs.readFile(stateFile, "utf8"));
+  assert.equal(afterFailure.events.length, 1);
+  assert.deepEqual(afterFailure.proposals[proposalKey].approvals, []);
+
+  relay.store.persist = originalPersist;
+  const succeeded = await reviewRequest();
+  assert.equal(succeeded.status, 201);
+  const committed = JSON.parse(await fs.readFile(stateFile, "utf8"));
+  assert.deepEqual(committed.events.map(event => event.event_type), [
+    "change.proposed", "change.reviewed", "change.approved"
+  ]);
+  assert.equal(committed.proposals[proposalKey].finalized, "approved");
+  assert.deepEqual(committed.proposals[proposalKey].approvals, ["AGENT_B"]);
+});
+
+test("rejection and revision-request audit event roll back together on persistence failure", async (t) => {
+  const { base, headers, relay, stateFile } = await fixture(t);
+  const proposalKey = "ATOMIC-REJECT:abcdef123456";
+  const proposed = await fetch(base + "/v1/events", {
+    method: "POST",
+    headers: { ...headers("AGENT_A"), "Content-Type": "application/json" },
+    body: JSON.stringify({
+      event_type: "change.proposed",
+      payload: { proposal_id: "ATOMIC-REJECT", diff_sha: "abcdef123456", risk_tier: "routine" }
+    })
+  });
+  assert.equal(proposed.status, 201);
+  const originalPersist = relay.store.persist.bind(relay.store);
+  relay.store.persist = async () => { throw new Error("injected rejection persistence failure"); };
+  const review = () => fetch(base + "/v1/events", {
+    method: "POST",
+    headers: { ...headers("AGENT_B"), "Content-Type": "application/json" },
+    body: JSON.stringify({
+      event_type: "change.reviewed",
+      payload: { proposal_id: "ATOMIC-REJECT", diff_sha: "abcdef123456", decision: "reject", rationale: "Evidence insufficient" }
+    })
+  });
+  assert.equal((await review()).status, 500);
+  assert.equal(relay.store.events.length, 1);
+  assert.deepEqual(relay.store.proposals[proposalKey].rejections, []);
+  assert.equal(relay.store.proposals[proposalKey].finalized, undefined);
+  const savedBefore = JSON.parse(await fs.readFile(stateFile, "utf8"));
+  assert.equal(savedBefore.events.length, 1);
+  assert.deepEqual(savedBefore.proposals[proposalKey].rejections, []);
+
+  relay.store.persist = originalPersist;
+  assert.equal((await review()).status, 201);
+  const savedAfter = JSON.parse(await fs.readFile(stateFile, "utf8"));
+  assert.deepEqual(savedAfter.events.map(event => event.event_type), [
+    "change.proposed", "change.reviewed", "change.revision_requested"
+  ]);
+  assert.equal(savedAfter.proposals[proposalKey].finalized, "revision_requested");
+  assert.deepEqual(savedAfter.proposals[proposalKey].rejections, ["AGENT_B"]);
+});
+
 test("shared event recipient set is fixed when the event is created", async (t) => {
   const dir = await fs.mkdtemp(path.join(os.tmpdir(), "mochi-agent-roster-"));
   const stateFile = path.join(dir, "relay.json");
