@@ -1,8 +1,8 @@
 # Mochi SQLite data model
 
-**Status:** PROPOSED — schema specification, not deployed
+**Status:** migration 001 and additive migration 002 are implemented in the repository; standalone service is tested; no production cutover
 
-The initial relational model is in [`sqlite/001_initial.sql`](sqlite/001_initial.sql). It defines principals/adapters, threads, immutable messages, per-recipient deliveries, append-only operational events, a shared-only GitHub sync outbox, verified backup receipts, artifacts, and migration checksums.
+The base relational model is in [`sqlite/001_initial.sql`](sqlite/001_initial.sql), with explicit thread membership and legacy participant backfill in [`sqlite/002_thread_members.sql`](sqlite/002_thread_members.sql). It defines principals/adapters, threads, immutable messages, per-recipient deliveries, append-only operational events, a shared-only GitHub sync outbox, verified backup receipts, artifacts, and migration checksums.
 
 See [message lifecycle](MESSAGE_LIFECYCLE.md) for transaction semantics and [migration plan](SQLITE_MIGRATION_PLAN.md) for staging/cutover controls.
 
