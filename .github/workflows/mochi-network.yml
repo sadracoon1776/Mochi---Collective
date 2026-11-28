@@ -5,10 +5,6 @@ on:
     paths:
       - "network/**"
       - ".github/workflows/mochi-network.yml"
-  pull_request:
-    paths:
-      - "network/**"
-      - ".github/workflows/mochi-network.yml"
   workflow_dispatch:
 
 jobs:
