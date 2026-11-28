@@ -16,12 +16,11 @@
 
 1. Review `001_initial.sql` and `002_thread_members.sql` and approve their table/constraint semantics.
 2. Migration 002 creates explicit thread membership and backfills existing thread creators, senders, and recipients.
-3. The runner verifies each migration checksum and commits each DDL + marker insert atomically.
-2. Implement a migration runner that opens the DB with foreign keys enabled, WAL mode, busy timeout, and explicit transaction handling.
-3. Verify the SQL file checksum against the migration registry before applying.
-4. Apply each migration and insert its `schema_migrations` marker in the same transaction.
-5. Refuse startup on checksum drift, unknown newer schema, or partial migration.
-6. Test fresh DB creation, repeated runner invocation, interrupted migration recovery, and backup/restore.
+3. Implement a migration runner that opens the DB with foreign keys enabled, WAL mode, busy timeout, and explicit transaction handling.
+4. Verify each SQL file checksum against the migration registry before applying it.
+5. Apply each migration and insert its `schema_migrations` marker in the same transaction.
+6. Refuse startup on checksum drift, unknown newer schema, or partial migration.
+7. Test fresh DB creation, repeated runner invocation, interrupted migration recovery, and backup/restore.
 
 ## Phase 2 — repository and service layer
 
