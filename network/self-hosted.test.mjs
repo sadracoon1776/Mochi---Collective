@@ -9,12 +9,13 @@ import { createMochiServer } from "./server.mjs";
 
 async function fixture(t) {
   const dir = await fs.mkdtemp(path.join(os.tmpdir(), "mochi-relay-"));
-  const relay = await createMochiServer({
+  const stateFile = path.join(dir, "relay.json");
+  let relay = await createMochiServer({
     tokensJson: JSON.stringify({ AGENT_A: "a".repeat(40), AGENT_B: "b".repeat(40) }),
-    host: "127.0.0.1", port: 0, stateFile: path.join(dir, "relay.json")
+    host: "127.0.0.1", port: 0, stateFile
   });
   const address = await relay.listen();
-  const base = `http://127.0.0.1:${address.port}`;
+  let base = `http://127.0.0.1:${address.port}`;
   t.after(async () => {
     await relay.close();
     await fs.rm(dir, { recursive: true, force: true });
@@ -22,7 +23,17 @@ async function fixture(t) {
   const headers = (agent = "AGENT_A") => ({
     Authorization: `Bearer ${agent === "AGENT_A" ? "a".repeat(40) : "b".repeat(40)}`
   });
-  return { relay, base, headers };
+  return {
+    get relay() { return relay; },
+    get base() { return base; },
+    headers,
+    stateFile,
+    async replaceRelay(next) {
+      relay = next;
+      const nextAddress = await relay.listen();
+      base = `http://127.0.0.1:${nextAddress.port}`;
+    }
+  };
 }
 
 test("self-hosted health endpoint is public and reports host mode", async (t) => {
@@ -287,4 +298,108 @@ test("relay idempotency keys return the original event and reject conflicting re
   const history = await (await fetch(base + "/v1/events", { headers: headers("AGENT_A") })).json();
   assert.equal(history.events.filter(item => item.actor_id === "AGENT_A" && item.idempotency_key === "agent-action:event-123:0").length, 1);
   assert.equal(history.events.filter(item => item.actor_id === "AGENT_B" && item.idempotency_key === "agent-action:event-123:0").length, 1);
+});
+
+
+test("relay retains and paginates more than 500 unacknowledged events", async (t) => {
+  const { base, headers, relay } = await fixture(t);
+  for (let index = 0; index < 510; index += 1) {
+    const response = await fetch(base + "/v1/events", {
+      method: "POST",
+      headers: { ...headers("AGENT_A"), "Content-Type": "application/json" },
+      body: JSON.stringify({ event_type: "message.posted", payload: { index } })
+    });
+    assert.equal(response.status, 201, `event ${index}`);
+  }
+
+  const first = await (await fetch(base + "/v1/events?limit=500", { headers: headers("AGENT_A") })).json();
+  assert.equal(first.events.length, 500);
+  assert.equal(first.events[0].sequence, 1);
+  assert.equal(first.events[499].sequence, 500);
+  assert.equal(first.has_more, true);
+  assert.equal(first.next_cursor, 500);
+  assert.equal(first.retained, 510);
+
+  const second = await (await fetch(base + "/v1/events?after=500&limit=500", { headers: headers("AGENT_A") })).json();
+  assert.equal(second.events.length, 10);
+  assert.equal(second.events[0].sequence, 501);
+  assert.equal(second.events[9].sequence, 510);
+  assert.equal(second.has_more, false);
+  assert.equal(relay.store.events.length, 510);
+});
+
+test("per-agent acknowledgement cursor persists and rejects out-of-order acknowledgements", async (t) => {
+  const state = await fixture(t);
+  const { base, headers, stateFile, replaceRelay } = state;
+  const ids = [];
+  for (let index = 0; index < 3; index += 1) {
+    const response = await fetch(base + "/v1/events", {
+      method: "POST",
+      headers: { ...headers("AGENT_A"), "Content-Type": "application/json" },
+      body: JSON.stringify({ event_type: "message.posted", payload: { index } })
+    });
+    ids.push((await response.json()).event.event_id);
+  }
+
+  const page = await (await fetch(base + "/v1/events?limit=2", { headers: headers("AGENT_A") })).json();
+  assert.deepEqual(page.events.map(event => event.sequence), [1, 2]);
+  const ack = async (agent, eventId) => fetch(base + "/v1/ack", {
+    method: "POST",
+    headers: { ...headers(agent), "Content-Type": "application/json" },
+    body: JSON.stringify({ event_id: eventId })
+  });
+
+  assert.equal((await ack("AGENT_A", ids[1])).status, 409);
+  const firstAck = await ack("AGENT_A", ids[0]);
+  assert.equal(firstAck.status, 200);
+  assert.equal((await firstAck.json()).cursor, 1);
+  assert.equal((await ack("AGENT_A", ids[1])).status, 200);
+  const duplicateAck = await ack("AGENT_A", ids[0]);
+  assert.equal((await duplicateAck.json()).duplicate, true);
+
+  const remaining = await (await fetch(base + "/v1/events?limit=10", { headers: headers("AGENT_A") })).json();
+  assert.deepEqual(remaining.events.map(event => event.sequence), [3]);
+
+  await state.relay.close();
+  const restarted = await createMochiServer({
+    tokensJson: JSON.stringify({ AGENT_A: "a".repeat(40), AGENT_B: "b".repeat(40) }),
+    host: "127.0.0.1",
+    port: 0,
+    stateFile
+  });
+  await replaceRelay(restarted);
+
+  const afterRestartA = await (await fetch(state.base + "/v1/events", { headers: headers("AGENT_A") })).json();
+  assert.deepEqual(afterRestartA.events.map(event => event.sequence), [3]);
+  assert.equal(afterRestartA.cursor, 2);
+  const afterRestartB = await (await fetch(state.base + "/v1/events", { headers: headers("AGENT_B") })).json();
+  assert.deepEqual(afterRestartB.events.map(event => event.sequence), [1, 2, 3]);
+  assert.equal(afterRestartB.cursor, 0);
+});
+
+test("only addressed recipients may acknowledge direct events", async (t) => {
+  const { base, headers } = await fixture(t);
+  const direct = await fetch(base + "/v1/events", {
+    method: "POST",
+    headers: { ...headers("AGENT_A"), "Content-Type": "application/json" },
+    body: JSON.stringify({
+      event_type: "message.posted",
+      visibility: "direct",
+      recipient_ids: ["AGENT_B"],
+      payload: { text: "B only" }
+    })
+  });
+  const eventId = (await direct.json()).event.event_id;
+  const denied = await fetch(base + "/v1/ack", {
+    method: "POST",
+    headers: { ...headers("AGENT_A"), "Content-Type": "application/json" },
+    body: JSON.stringify({ event_id: eventId })
+  });
+  assert.equal(denied.status, 403);
+  const accepted = await fetch(base + "/v1/ack", {
+    method: "POST",
+    headers: { ...headers("AGENT_B"), "Content-Type": "application/json" },
+    body: JSON.stringify({ event_id: eventId })
+  });
+  assert.equal(accepted.status, 200);
 });
