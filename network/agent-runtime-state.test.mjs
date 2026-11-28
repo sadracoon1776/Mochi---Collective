@@ -220,3 +220,47 @@ test("operator CLI lists dead letters and requeues them without losing history",
   assert.equal(saved.deliveries["cli-dead-event"].total_attempts, 3);
   assert.equal(saved.deliveries["cli-dead-event"].error_history.length, 1);
 });
+
+
+test("acknowledgement retry after restart does not rerun completed local work", async (t) => {
+  const dir = await fs.mkdtemp(path.join(os.tmpdir(), "mochi-ack-restart-"));
+  const statePath = path.join(dir, "agent.json");
+  t.after(() => fs.rm(dir, { recursive: true, force: true }));
+  let first;
+  let handlerCalls = 0;
+  let ackCalls = 0;
+  first = new DurableEventProcessor({
+    statePath,
+    handleEvent: async () => { handlerCalls += 1; return { status: "completed" }; },
+    acknowledge: async current => {
+      const state = JSON.parse(await fs.readFile(statePath, "utf8"));
+      assert.equal(state.deliveries[current.event_id].status, "ack_pending");
+      ackCalls += 1;
+      throw new Error("temporary ack outage");
+    },
+    baseDelayMs: 10000,
+    sleep: async () => first.stop()
+  });
+  await first.load();
+  await first.enqueue(event("ack-event"));
+  await first.drain();
+  let saved = JSON.parse(await fs.readFile(statePath, "utf8"));
+  assert.equal(saved.deliveries["ack-event"].status, "ack_pending");
+  assert.equal(handlerCalls, 1);
+  assert.equal(ackCalls, 1);
+  assert.equal(saved.completed_event_ids.includes("ack-event"), false);
+
+  const second = new DurableEventProcessor({
+    statePath,
+    handleEvent: async () => { throw new Error("handler must not run again"); },
+    acknowledge: async () => {},
+    sleep: async () => {}
+  });
+  const restored = await second.load();
+  assert.equal(restored.restored, 1);
+  await second.start();
+  saved = JSON.parse(await fs.readFile(statePath, "utf8"));
+  assert.equal(saved.deliveries["ack-event"].status, "completed");
+  assert.ok(saved.completed_event_ids.includes("ack-event"));
+  assert.equal(handlerCalls, 1);
+});
