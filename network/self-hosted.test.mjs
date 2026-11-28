@@ -205,3 +205,19 @@ test("legacy events without visibility remain shared for backwards compatibility
     assert.equal(replay.events.some(item => item.event_id === event.event_id), true);
   }
 });
+
+
+test("self-hosted relay defaults to loopback binding", async (t) => {
+  const dir = await fs.mkdtemp(path.join(os.tmpdir(), "mochi-loopback-"));
+  const relay = await createMochiServer({
+    tokens: new Map([["AGENT_A", "a".repeat(40)]]),
+    port: 0,
+    stateFile: path.join(dir, "relay.json")
+  });
+  t.after(async () => {
+    await relay.close();
+    await fs.rm(dir, { recursive: true, force: true });
+  });
+  const address = await relay.listen();
+  assert.equal(address.address, "127.0.0.1");
+});
