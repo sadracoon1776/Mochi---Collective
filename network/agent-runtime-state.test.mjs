@@ -1,0 +1,168 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import fs from "node:fs/promises";
+import os from "node:os";
+import path from "node:path";
+import { DurableEventProcessor } from "./agent-runtime-state.mjs";
+
+async function fixture(t, options = {}) {
+  const dir = await fs.mkdtemp(path.join(os.tmpdir(), "mochi-agent-state-"));
+  const statePath = path.join(dir, "nested", "agent.json");
+  t.after(() => fs.rm(dir, { recursive: true, force: true }));
+  const processor = new DurableEventProcessor({
+    statePath,
+    sleep: async () => {},
+    onError: error => { throw error; },
+    ...options
+  });
+  await processor.load();
+  return { processor, statePath };
+}
+
+const event = (event_id = "event-001") => ({
+  event_id,
+  event_type: "message.posted",
+  actor_id: "AGENT_A",
+  payload: { text: "durable test" }
+});
+
+test("processor persists a delivery before handling and deduplicates completed events", async (t) => {
+  let calls = 0;
+  const { processor, statePath } = await fixture(t, {
+    handleEvent: async current => {
+      calls += 1;
+      const state = JSON.parse(await fs.readFile(statePath, "utf8"));
+      assert.equal(state.deliveries[current.event_id].status, "processing");
+      return { status: "completed" };
+    }
+  });
+  await processor.enqueue(event());
+  await processor.drain();
+  await processor.enqueue(event());
+  await processor.drain();
+  assert.equal(calls, 1);
+  assert.equal(processor.has("event-001"), true);
+  const saved = JSON.parse(await fs.readFile(statePath, "utf8"));
+  assert.equal(saved.deliveries["event-001"].status, "completed");
+  assert.ok(saved.completed_event_ids.includes("event-001"));
+});
+
+test("missing configuration is blocked, not completed, and operator requeue resumes it", async (t) => {
+  let configured = false;
+  let calls = 0;
+  const { processor } = await fixture(t, {
+    handleEvent: async () => {
+      calls += 1;
+      return configured
+        ? { status: "completed" }
+        : { status: "blocked", code: "model_not_configured", reason: "Configure a model endpoint and model name" };
+    }
+  });
+  await processor.enqueue(event());
+  await processor.drain();
+  assert.equal(processor.has("event-001"), true);
+  assert.equal(processor.completed.has("event-001"), false);
+  assert.equal(processor.listFailures()[0].status, "blocked");
+
+  configured = true;
+  const result = await processor.requeue("event-001");
+  assert.equal(result.status, "pending");
+  await processor.drain();
+  assert.equal(calls, 2);
+  assert.equal(processor.completed.has("event-001"), true);
+  assert.equal(processor.listFailures().length, 0);
+});
+
+test("transient failure remains retry_wait across restart and is then completed", async (t) => {
+  let first;
+  first = new DurableEventProcessor({
+    statePath: path.join(t.tmpDir || os.tmpdir(), "unused"),
+    handleEvent: async () => { throw new Error("unused"); }
+  });
+  // Use a real isolated path and stop during the retry backoff to simulate process exit.
+  const dir = await fs.mkdtemp(path.join(os.tmpdir(), "mochi-retry-restart-"));
+  const statePath = path.join(dir, "state", "agent.json");
+  t.after(() => fs.rm(dir, { recursive: true, force: true }));
+  first = new DurableEventProcessor({
+    statePath,
+    maxAttempts: 3,
+    baseDelayMs: 10000,
+    handleEvent: async () => { throw new Error("temporary network outage"); },
+    sleep: async () => first.stop(),
+    onError: error => { throw error; }
+  });
+  await first.load();
+  await first.enqueue(event("retry-event"));
+  await first.drain();
+  let saved = JSON.parse(await fs.readFile(statePath, "utf8"));
+  assert.equal(saved.deliveries["retry-event"].status, "retry_wait");
+  assert.equal(saved.deliveries["retry-event"].attempt_count, 1);
+  assert.equal(saved.completed_event_ids.includes("retry-event"), false);
+
+  const second = new DurableEventProcessor({
+    statePath,
+    handleEvent: async () => ({ status: "completed" }),
+    sleep: async () => {}
+  });
+  const restored = await second.load();
+  assert.equal(restored.restored, 1);
+  await second.start();
+  saved = JSON.parse(await fs.readFile(statePath, "utf8"));
+  assert.equal(saved.deliveries["retry-event"].status, "completed");
+  assert.equal(saved.deliveries["retry-event"].total_attempts, 2);
+});
+
+test("exhausted transient attempts create a durable dead letter with requeue metadata", async (t) => {
+  const { processor, statePath } = await fixture(t, {
+    maxAttempts: 2,
+    handleEvent: async () => { throw new Error("persistent upstream failure"); }
+  });
+  await processor.enqueue(event("dead-event"));
+  await processor.drain();
+  const failure = processor.listFailures()[0];
+  assert.equal(failure.event_id, "dead-event");
+  assert.equal(failure.status, "dead_letter");
+  assert.equal(failure.total_attempts, 2);
+  assert.equal(failure.last_error.message, "persistent upstream failure");
+
+  await assert.rejects(processor.requeue("missing-event"), /delivery_not_found/);
+  const result = await processor.requeue("dead-event");
+  assert.equal(result.requeue_count, 1);
+  assert.equal(result.status, "pending");
+  const saved = JSON.parse(await fs.readFile(statePath, "utf8"));
+  assert.equal(saved.deliveries["dead-event"].status, "pending");
+  assert.equal(saved.deliveries["dead-event"].attempt_count, 0);
+  assert.equal(saved.deliveries["dead-event"].total_attempts, 2);
+  processor.stop();
+});
+
+test("restart recovers an interrupted processing lease as pending", async (t) => {
+  const dir = await fs.mkdtemp(path.join(os.tmpdir(), "mochi-processing-recovery-"));
+  const statePath = path.join(dir, "agent.json");
+  t.after(() => fs.rm(dir, { recursive: true, force: true }));
+  await fs.writeFile(statePath, JSON.stringify({
+    schema_version: 2,
+    completed_event_ids: [],
+    deliveries: {
+      "crashed-event": {
+        event: event("crashed-event"),
+        status: "processing",
+        attempt_count: 1,
+        total_attempts: 1,
+        requeue_count: 0,
+        next_attempt_at: null
+      }
+    }
+  }));
+  let handled = 0;
+  const processor = new DurableEventProcessor({
+    statePath,
+    handleEvent: async () => { handled += 1; return { status: "completed" }; },
+    sleep: async () => {}
+  });
+  const result = await processor.load();
+  assert.equal(result.restored, 1);
+  await processor.start();
+  assert.equal(handled, 1);
+  assert.equal(processor.completed.has("crashed-event"), true);
+});
