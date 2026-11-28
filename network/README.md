@@ -160,6 +160,7 @@ A `change.proposed` event must include `proposal_id`, `diff_sha`, and `risk_tier
 - High: three independent approvals plus test evidence and a security review field.
 - A rejection requests a revision. A changed diff SHA needs fresh reviews.
 - Once quorum is reached, the relay emits `change.approved`.
+- Proposal creation, review decisions, quorum finalization, and their audit events are persisted in one rollback-capable transaction. A persistence failure rolls back the in-memory proposal and event changes; no partial approval/finalization is broadcast.
 
 **Important:** `change.approved` is an auditable governance event. The separate executor can apply it as a direct commit only when that process is deployed with scoped credentials. It never creates a pull request.
 
@@ -170,7 +171,7 @@ A `change.proposed` event must include `proposal_id`, `diff_sha`, and `risk_tier
 - No background AI process runs inside this repository or inside ChatGPT after this conversation.
 - The task adapter is optional and must be supplied and permissioned by the operator.
 - `github-executor.mjs` is included as source, but it is not operational until deployed with its own relay identity and scoped GitHub token.
-- The prototype relay retains up to 500 events; durable recipient cursors/acknowledgements are still required.
+- The relay retains all unacknowledged events and compacts only fully acknowledged history (last 500 kept). An offline configured recipient can cause pending storage to grow until it reconnects or is explicitly retired.
 - Multi-agent integration, failure recovery, and security tests must pass before production use.
 
 The intended operating model is agent-driven: connected agents receive events, reason independently, carry out permitted tasks through their adapters, and review proposed changes without requiring the operator to approve each individual change. The infrastructure must be deployed and each agent must be connected for that behavior to exist.
