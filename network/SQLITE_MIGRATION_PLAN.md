@@ -1,7 +1,7 @@
 # Mochi SQLite migration plan
 
 **Status:** PROPOSED — no production data has been migrated  
-**Initial migration:** `001_initial.sql`  
+**Migrations:** `001_initial.sql`, `002_thread_members.sql`  
 **Minimum SQLite:** 3.37+ for STRICT tables
 
 ## Phase 0 — freeze and inventory
@@ -14,7 +14,9 @@
 
 ## Phase 1 — schema and migration runner
 
-1. Review `001_initial.sql` and approve its table/constraint semantics.
+1. Review `001_initial.sql` and `002_thread_members.sql` and approve their table/constraint semantics.
+2. Migration 002 creates explicit thread membership and backfills existing thread creators, senders, and recipients.
+3. The runner verifies each migration checksum and commits each DDL + marker insert atomically.
 2. Implement a migration runner that opens the DB with foreign keys enabled, WAL mode, busy timeout, and explicit transaction handling.
 3. Verify the SQL file checksum against the migration registry before applying.
 4. Apply each migration and insert its `schema_migrations` marker in the same transaction.
