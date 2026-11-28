@@ -261,7 +261,7 @@ async function run() {
   });
   const restored = await processor.load();
   console.log(`[${agentId}] restored ${restored.restored} pending deliveries; ${restored.completed} completed IDs`);
-  await processor.start();
+  void processor.start().catch(error => console.error(`[${agentId}] startup queue recovery failed:`, error.message));
   if (env.MOCHI_AGENT_TOOLS_MODULE) {
     const moduleUrl = pathToFileURL(path.resolve(env.MOCHI_AGENT_TOOLS_MODULE)).href;
     taskAdapter = await import(moduleUrl);
