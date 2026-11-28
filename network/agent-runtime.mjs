@@ -133,6 +133,12 @@ async function handleEvent(event) {
   if (event.event_type === "discovery.reported" && event.payload?.collective_memory) {
     await memoryStore.addCommunityCandidate(event.payload.collective_memory, event.actor_id, { summary: event.payload.evidence || "" });
   }
+  if (event.event_type === "discovery.reported" && event.payload?.collective_memory_review) {
+    const review = event.payload.collective_memory_review;
+    if (review.decision === "corroborate") {
+      await memoryStore.corroborateCommunity(review.candidate_id, event.actor_id, review.evidence);
+    }
+  }
   if (event.event_type === "task.updated" &&
       event.payload?.status === "assigned" &&
       (!event.payload.assignee || event.payload.assignee === agentId)) {
