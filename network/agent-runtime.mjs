@@ -163,7 +163,12 @@ async function executeAssignedTask(event) {
       agentId,
       eventId: event.event_id,
       idempotencyKey: `${agentId}:${event.event_id}:task:execute`,
-      emit: publish
+      emit: (eventType, payload, actionKey) => {
+        if (typeof actionKey !== "string" || !actionKey.trim()) {
+          throw new Error("task adapter emit requires a stable actionKey");
+        }
+        return publish(eventType, payload, `${agentId}:${event.event_id}:adapter:${actionKey}`);
+      }
     });
     await publish("task.updated", {
       task_id: event.payload.task_id || event.event_id,
