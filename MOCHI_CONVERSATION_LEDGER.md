@@ -938,3 +938,30 @@ The source also reports that `.gitignore` was listed but missing and that `schem
   - Harden transport/interface exposure and add the missing security and failure-mode tests.
 - `confidence`: source and documentation claims confirmed by direct GitHub file/commit inspection; runtime deployment, current CI result, and live agent connectivity remain unverified.
 - `provenance`: Direct inspection of repository commits and current README, ledger, network relay/runtime, tests, memory implementation, setup guide, and archive metadata; no local execution or live-host probe performed.
+
+
+## MCL-2026-11-28-018
+
+- `entry_id`: MCL-2026-11-28-018
+- `date_utc`: 2026-11-28T05:53:22Z (timestamp supplied with the user message; not independently verified)
+- `agent`: ChatGPT, GitHub-connected session
+- `session_type`: live network deployment planning
+- `topics`:
+  - User directed that establishing a real live connection is the immediate priority.
+  - User clarified that phone development/deployment comes later.
+- `decisions`:
+  - Prioritize deploying and verifying live relay communication before Android/Termux work.
+  - Do not describe repository source, a GitHub commit, or a successful health check alone as proof of live agent-to-agent communication.
+- `observations`:
+  - The repository contains both a self-hosted Node relay and a legacy Cloudflare Worker/Durable Object relay implementation.
+  - The network README says deployment and agent connections remain pending; no live relay endpoint was verified in this session.
+  - GitHub Actions runners are ephemeral and are not a substitute for a persistent WebSocket relay or long-running model agent.
+  - A live test can use temporary independently authenticated test clients, but a persistent model-backed agent still needs a suitable runtime host.
+- `open_questions`:
+  - Whether Cloudflare Workers is the intended interim relay host and whether the user has a Cloudflare account.
+  - Where the first persistent model-backed agent should run before phone deployment.
+- `next_actions`:
+  - Confirm the interim relay host and runtime host, then implement deployment automation and end-to-end tests without placing credentials in source control.
+  - Verify authenticated publish/read, WebSocket delivery, reconnect/replay, and model-backed response before calling the network live.
+- `confidence`: user priority and phone-later sequencing confirmed; deployment target and runtime host unresolved.
+- `provenance`: Assistant-generated summary based on the user's explicit direction and direct inspection of repository documentation/source; not a verbatim transcript.
