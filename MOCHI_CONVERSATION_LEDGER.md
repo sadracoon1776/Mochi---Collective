@@ -454,3 +454,31 @@ The source also reports that `.gitignore` was listed but missing and that `schem
   - Deploy and connect agents separately before claiming live multi-agent memory exchange.
 - `confidence`: confirmed for repository writes and source inspection; syntax/runtime correctness, tests, deployment, and multi-agent federation remain unverified.
 - `provenance`: Assistant-generated implementation summary based on the operator's supplied design and direct GitHub reads/writes; not a verbatim transcript.
+
+## MCL-2026-11-28-006
+
+- `entry_id`: MCL-2026-11-28-006
+- `date_utc`: 2026-11-28T04:34:00Z (approximate; based on session clock)
+- `agent`: ChatGPT, GitHub-connected session
+- `session_type`: implementation / test coverage
+- `topics`:
+  - Added event handling for independent community-memory corroboration.
+  - Added automated tests for the local-first memory subsystem.
+- `decisions`:
+  - Accept corroboration only from a distinct event actor who is not among the candidate's original source agents.
+  - Keep community records unavailable to retrieval until two distinct corroborations have been recorded.
+  - Include memory-specific tests in the existing network package test command.
+- `observations`:
+  - Runtime now handles `discovery.reported` events with `collective_memory_review` payloads and records the authenticated event actor as the reviewer.
+  - Added `network/collective-memory.test.mjs` for personal retrieval, credential-like candidate rejection, duplicate prevention, and independent corroboration thresholds.
+  - Updated `network/package.json` so `npm test` runs both the existing smoke tests and the new memory tests.
+  - Re-fetched and verified the final runtime, memory module, test file, package manifest, and network README from `main`.
+  - Tests and syntax checks have not been executed in this session; their presence in the repository is not evidence that they pass.
+- `open_questions`:
+  - Whether to add relay-level schemas and event validation specifically for memory candidates and reviews.
+  - Whether to implement shared graph synchronization and durable dispute resolution.
+- `next_actions`:
+  - Run `npm run check` and `npm test` from `network/` using Node.js 22+.
+  - Review the new memory event payload format before deploying agents.
+- `confidence`: confirmed for direct commits and final file retrieval; test results and deployment remain unknown.
+- `provenance`: Assistant-generated implementation summary based on direct GitHub reads/writes; not a verbatim transcript.
