@@ -103,7 +103,7 @@ class RelayStore {
     await fs.writeFile(temp, JSON.stringify({ events: this.events, proposals: this.proposals }), { mode: 0o600 });
     await fs.rename(temp, this.filePath);
   }
-  async append(eventType, payload, actorId, { visibility = "shared", recipientIds = [] } = {}) {
+  async append(eventType, payload, actorId, { visibility = "shared", recipientIds = [], idempotencyKey = null } = {}) {
     const event = {
       event_id: crypto.randomUUID(),
       created_at: new Date().toISOString(),
@@ -111,6 +111,7 @@ class RelayStore {
       event_type: eventType,
       visibility,
       ...(visibility === "direct" ? { recipient_ids: recipientIds } : {}),
+      ...(idempotencyKey ? { idempotency_key: idempotencyKey } : {}),
       payload
     };
     this.events.push(event);
@@ -158,6 +159,11 @@ export async function createMochiServer(options = {}) {
       if (Object.hasOwn(input, "actor_id") || Object.hasOwn(input, "sender_id")) {
         return json(res, 400, { error: "sender_identity_is_server_derived" });
       }
+      if (input.idempotency_key !== undefined &&
+          (typeof input.idempotency_key !== "string" || !input.idempotency_key.trim() || input.idempotency_key.length > 200)) {
+        return json(res, 400, { error: "invalid_idempotency_key" });
+      }
+      const idempotencyKey = input.idempotency_key ?? null;
       const visibility = Object.hasOwn(input, "visibility") ? input.visibility : "shared";
       const recipientIds = input.recipient_ids ?? [];
       if (!["shared", "direct"].includes(visibility) || !Array.isArray(recipientIds) ||
@@ -175,9 +181,21 @@ export async function createMochiServer(options = {}) {
       if (input.event_type.startsWith("change.") && visibility !== "shared") {
         return json(res, 400, { error: "governance_events_must_be_shared" });
       }
-      const eventOptions = { visibility, recipientIds };
+      const eventOptions = { visibility, recipientIds, idempotencyKey };
       try {
         const result = await store.serial(async () => {
+          if (idempotencyKey) {
+            const existing = store.events.find(event => event.actor_id === agentId && event.idempotency_key === idempotencyKey);
+            if (existing) {
+              const samePayload = JSON.stringify(existing.payload) === JSON.stringify(input.payload);
+              const sameRecipients = JSON.stringify(existing.recipient_ids || []) === JSON.stringify(recipientIds);
+              if (existing.event_type !== input.event_type || existing.visibility !== visibility ||
+                  !samePayload || !sameRecipients) {
+                return { status: 409, body: { error: "idempotency_key_conflict" } };
+              }
+              return { status: 200, body: { event: existing, duplicate: true }, events: [] };
+            }
+          }
           if (input.event_type === "change.proposed") {
             const p = input.payload;
             if (typeof p.proposal_id !== "string" || p.proposal_id.length < 1 || p.proposal_id.length > 128 ||
@@ -190,7 +208,7 @@ export async function createMochiServer(options = {}) {
             }
             const key = p.proposal_id + ":" + p.diff_sha;
             if (store.proposals[key]) return { status: 409, body: { error: "proposal_revision_already_exists" } };
-            const event = await store.append("change.proposed", p, agentId);
+            const event = await store.append("change.proposed", p, agentId, eventOptions);
             store.proposals[key] = { proposer: agentId, risk_tier: p.risk_tier, execution_target: p.execution_target || null, approvals: [], rejections: [] };
             await store.persist();
             return { status: 201, body: { event }, events: [event] };
@@ -213,7 +231,7 @@ export async function createMochiServer(options = {}) {
             proposal[bucket].push(agentId);
             const review = await store.append("change.reviewed", {
               proposal_id: p.proposal_id, diff_sha: p.diff_sha, decision: p.decision, rationale: p.rationale
-            }, agentId);
+            }, agentId, eventOptions);
             const events = [review];
             let body = { review };
             if (proposal.rejections.length) {
