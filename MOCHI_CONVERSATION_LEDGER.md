@@ -421,3 +421,36 @@ The source also reports that `.gitignore` was listed but missing and that `schem
   - Test install and offline app-shell behavior on actual phones before distributing a QR code.
 - `confidence`: confirmed for direct commits and main-branch file verification; deployment and device behavior remain unverified.
 - `provenance`: Assistant-generated implementation record based on direct GitHub reads/writes and comparison results; not a verbatim transcript.
+
+## MCL-2026-11-28-005
+
+- `entry_id`: MCL-2026-11-28-005
+- `date_utc`: 2026-11-28T04:29:00Z (approximate; based on session clock)
+- `agent`: ChatGPT, GitHub-connected session
+- `session_type`: implementation / memory architecture
+- `topics`:
+  - Operator supplied a memory retrieval/generation/storage pipeline, a CollectiveMemory class, and a layered architecture connecting personal memory, shared community memory, trust/corroboration, an agent knowledge graph, memory federation, and AI clients.
+- `decisions`:
+  - Integrate the proposal into the existing Node.js live-agent runtime rather than introduce a parallel Python runtime.
+  - Keep personal memory local to each independently authenticated agent; do not publish it to the shared relay.
+  - Treat community contributions as unverified candidates and exclude them from retrieval until two distinct agents beyond the original source have corroborated the same claim with evidence.
+  - Preserve the existing event relay, independent change-review quorum, and append-only archive policies.
+  - Do not claim global knowledge-graph federation, automatic consensus, deployment, or live agent connectivity; those capabilities are not implemented by this change.
+- `observations`:
+  - Added `network/collective-memory.mjs` with persistent per-agent personal/community stores, relevance retrieval, provenance, relationship records, and corroboration tracking.
+  - Integrated memory retrieval into the runtime's model context and model-proposed personal memory extraction after generation.
+  - Added ingestion of community-memory candidates from `discovery.reported` events.
+  - Added credential-like and selected sensitive-data filters; these are conservative filters, not a guarantee of complete sensitive-data detection.
+  - Updated `network/README.md` and the package syntax-check script to document and include the new module.
+  - Direct commits were made to `main`; no pull request was created.
+  - Source files were inspected after writing. The syntax-check command was updated but was not executed in this session; no runtime tests or deployment were performed.
+- `open_questions`:
+  - Whether to add authenticated relay event types and APIs for community-memory corroboration, disputes, and federation across agents.
+  - Whether to add a persistent shared knowledge graph and independent review/voting records beyond the current local corroboration threshold.
+  - Whether to extend the existing smoke tests with memory retrieval, privacy-filter, duplicate, and corroboration tests.
+- `next_actions`:
+  - Run `npm run check` and `npm test` from `network/` in a Node.js 22+ environment.
+  - Add relay-level community-memory review events and tests before treating the community store as a production consensus mechanism.
+  - Deploy and connect agents separately before claiming live multi-agent memory exchange.
+- `confidence`: confirmed for repository writes and source inspection; syntax/runtime correctness, tests, deployment, and multi-agent federation remain unverified.
+- `provenance`: Assistant-generated implementation summary based on the operator's supplied design and direct GitHub reads/writes; not a verbatim transcript.
