@@ -13,7 +13,7 @@ export const REVIEW_QUORUM = Object.freeze({ routine: 1, standard: 2, high: 3 })
 export function canonicalDiffSha(files) {
   const normalized = [...files]
     .map(file => ({ path: file.path, base_sha: file.base_sha ?? null, content: file.content }))
-    .sort((a, b) => a.path.localeCompare(b.path));
+    .sort((a, b) => a.path < b.path ? -1 : a.path > b.path ? 1 : 0);
   return createHash("sha256").update(JSON.stringify(normalized), "utf8").digest("hex");
 }
 
@@ -68,7 +68,9 @@ export function validateProposal(proposal, config) {
         (typeof file.base_sha !== "string" || !/^[a-f0-9]{40}$/i.test(file.base_sha))) {
       throw new Error(`Invalid base blob SHA for ${p}`);
     }
-    totalBytes += Buffer.byteLength(file.content, "utf8");
+    const fileBytes = Buffer.byteLength(file.content, "utf8");
+    if (fileBytes > 900_000) throw new Error(`File exceeds 900 KB limit: ${p}`);
+    totalBytes += fileBytes;
   }
   if (totalBytes > 1_500_000) throw new Error("Proposal exceeds 1.5 MB total content limit");
   if (canonicalDiffSha(proposal.files) !== proposal.diff_sha) {
