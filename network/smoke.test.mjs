@@ -86,3 +86,45 @@ test("high-risk proposal requires evidence and a security review", async () => {
   }));
   assert.equal(response.status, 400);
 });
+
+
+process.env.MOCHI_AGENT_ID = "GITHUB_EXECUTOR_TEST";
+process.env.MOCHI_AGENT_TOKEN = "r".repeat(40);
+process.env.MOCHI_NETWORK_URL = "https://mochi.invalid";
+process.env.MOCHI_GITHUB_TOKEN = "test-token";
+process.env.MOCHI_GITHUB_REPO = "owner/repository";
+process.env.MOCHI_GITHUB_ALLOWED_PATHS = "network/";
+const { canonicalDiffSha, validateApproval, validateProposal } = await import("./github-executor.mjs");
+
+test("executor diff digest is stable regardless of file input order", () => {
+  const a = [
+    { path: "network/b.txt", base_sha: null, content: "B" },
+    { path: "network/a.txt", base_sha: null, content: "A" }
+  ];
+  const b = [...a].reverse();
+  assert.equal(canonicalDiffSha(a), canonicalDiffSha(b));
+});
+
+test("executor validates exact independent reviewer quorum", () => {
+  const proposal = { proposal_id: "P-2", diff_sha: "digest", risk_tier: "standard" };
+  const approval = {
+    proposal_id: "P-2", diff_sha: "digest", risk_tier: "standard",
+    proposer: "AGENT_A", independent_reviewers: ["AGENT_B", "AGENT_C"]
+  };
+  assert.doesNotThrow(() => validateApproval(proposal, approval));
+  assert.throws(() => validateApproval(proposal, { ...approval, independent_reviewers: ["AGENT_A", "AGENT_B"] }));
+  assert.throws(() => validateApproval(proposal, { ...approval, independent_reviewers: ["AGENT_B"] }));
+});
+
+test("executor enforces target branch, path allowlist, and canonical diff", () => {
+  const config = { branch: "main", allowedPaths: ["network/"] };
+  const files = [{ path: "network/example.txt", base_sha: null, content: "safe" }];
+  const proposal = {
+    proposal_id: "P-3", target_branch: "main", commit_message: "Add example",
+    files, diff_sha: canonicalDiffSha(files)
+  };
+  assert.doesNotThrow(() => validateProposal(proposal, config));
+  assert.throws(() => validateProposal({ ...proposal, target_branch: "other" }, config));
+  const unsafe = [{ path: "../README.md", base_sha: null, content: "bad" }];
+  assert.throws(() => validateProposal({ ...proposal, files: unsafe, diff_sha: canonicalDiffSha(unsafe) }, config));
+});
