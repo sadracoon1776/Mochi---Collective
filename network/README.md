@@ -66,6 +66,19 @@ Historical behavior only: the old Android relay used `0.0.0.0:8787` and phone-lo
 
 The phone-hosted `.env.relay` and Tailscale procedure below is historical only. Do not create or configure new Android-hosted agents as part of the current PC-first rollout.
 
+## Durable agent event state and operator recovery
+
+The agent runtime now persists each accepted event before processing it. Delivery states are `pending`, `processing`, `retry_wait`, `blocked`, `dead_letter`, and `completed`. A process restart recovers interrupted work; transient failures retain attempt/error history and use backoff. Missing model configuration is recorded as `blocked`, never as successful completion. Exhausted retries remain in a durable dead-letter state.
+
+The operator CLI uses the same `MOCHI_AGENT_ID` or `MOCHI_STATE_FILE` as the runtime and does not require model credentials:
+
+```sh
+node agent-state.mjs list
+node agent-state.mjs requeue <event_id>
+```
+
+Stop that agent runtime before changing its state file, then restart it after requeue. Requeue is explicit and preserves the previous error history while starting a new retry cycle. This is per-agent local recovery; it does not yet replace the relay's separate 500-event retention limit or provide server-side per-recipient acknowledgements/cursors.
+
 ## Local-first collective memory
 
 `collective-memory.mjs` provides per-agent persistent memory and retrieval. The runtime
