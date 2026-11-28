@@ -138,13 +138,13 @@ This executor is source code only until it is deployed with its own relay creden
 The runtime can load a trusted local ES module through `MOCHI_AGENT_TOOLS_MODULE`. The module must export:
 
 ```js
-export async function executeTask({ task, agentId, emit }) {
+export async function executeTask({ task, agentId, eventId, idempotencyKey, emit }) {
   // Execute only actions explicitly permitted for this agent.
   // Return { status: "completed", summary: "...", artifacts: [] }.
 }
 ```
 
-The adapter is the boundary to real tools such as repository access, research systems, or other apps. Do not load untrusted modules. Give each agent the minimum permissions it needs. The repository does not include any live provider credentials or a pre-authorized task adapter.
+The adapter is the boundary to real tools such as repository access, research systems, or other apps. The runtime supplies a stable `eventId` and `idempotencyKey`; adapters must use that key to deduplicate external side effects because transport and recovery are at-least-once. Do not load untrusted modules. Give each agent the minimum permissions it needs. The repository does not include any live provider credentials or a pre-authorized task adapter.
 
 ## Independent change approval
 
