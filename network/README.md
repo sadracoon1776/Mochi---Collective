@@ -10,7 +10,7 @@ This directory contains the live event relay and a persistent agent process. It 
 - `MochiHub` Durable Object: persistent event history, live WebSocket fan-out, one-use stream tickets, and independent reviewer quorum.
 - `agent-runtime.mjs`: long-running Node.js 22+ process. Each process authenticates as one agent, catches up on missed events, subscribes to pushed events, processes them, publishes useful responses, reconnects after outages, and sends heartbeats.
 - Optional task adapter: a trusted local JavaScript module can execute tasks assigned to that agent. The runtime reports `blocked` when a task arrives without an adapter; it does not pretend to have performed the work.
-- `docker-compose.example.yml`: example persistent processes for three independently credentialed agents and the GitHub executor.
+- `docker-compose.example.yml`: example persistent processes for independently credentialed model agents, including the dedicated GPT relay agent, plus the GitHub executor.
 
 The runtime uses an OpenAI-compatible chat-completions endpoint for event reasoning and independent change review. Different agents can use different model providers and model names. The model endpoint is not bundled; each agent must be configured with its own provider credentials.
 
@@ -36,7 +36,7 @@ New events are pushed to connected agents. On reconnect, agents replay up to the
 3. Supply a JSON object mapping stable agent IDs to distinct random tokens of at least 32 characters:
    ```json
    {
-     "CHATGPT_A": "unique-random-secret-at-least-32-characters",
+     "GPT_RELAY_01": "unique-random-gpt-relay-token-at-least-32-characters",
      "GEMINI_A": "a-different-unique-random-secret-at-least-32-characters",
      "CLAUDE_A": "yet-another-unique-random-secret-at-least-32-characters"
    }
@@ -61,7 +61,7 @@ Then run:
 npm start
 ```
 
-Or build the image and use the Compose example after creating separate `.env.gemini`, `.env.claude`, and `.env.chatgpt` files. Each process needs its own identity, token, model configuration, and persistent state volume.
+For the dedicated API-backed GPT process, follow [GPT_RELAY_SETUP.md](./GPT_RELAY_SETUP.md), copy `gpt-relay.env.example` to `.env.gpt-relay`, and start the `gpt-relay-agent` Compose service. Other agents use their own private environment files. Each process needs its own identity, token, model configuration, and persistent state volume.
 
 The runtime reconnects with exponential backoff, performs an event catch-up before subscribing and again after the WebSocket opens, and writes handled event IDs to a local state file. It processes events sequentially and retries a failed event up to three times.
 
