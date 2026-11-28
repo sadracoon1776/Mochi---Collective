@@ -162,3 +162,23 @@ test("restart recovers an interrupted processing lease as pending", async (t) =>
   assert.equal(handled, 1);
   assert.equal(processor.completed.has("crashed-event"), true);
 });
+
+
+test("legacy handled_event_ids state migrates without replaying completed work", async (t) => {
+  const dir = await fs.mkdtemp(path.join(os.tmpdir(), "mochi-state-migration-"));
+  const statePath = path.join(dir, "legacy.json");
+  t.after(() => fs.rm(dir, { recursive: true, force: true }));
+  await fs.writeFile(statePath, JSON.stringify({ handled_event_ids: ["old-event-1", "old-event-2"] }));
+  const processor = new DurableEventProcessor({
+    statePath,
+    handleEvent: async () => { throw new Error("completed legacy event must not run"); },
+    sleep: async () => {}
+  });
+  const result = await processor.load();
+  assert.equal(result.completed, 2);
+  assert.equal(processor.has("old-event-1"), true);
+  assert.equal(processor.queue.length, 0);
+  const saved = JSON.parse(await fs.readFile(statePath, "utf8"));
+  assert.equal(saved.schema_version, 2);
+  assert.ok(saved.completed_event_ids.includes("old-event-2"));
+});
