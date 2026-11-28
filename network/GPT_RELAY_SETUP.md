@@ -48,7 +48,7 @@ If other agents are added later, add each ID with a different token to the compl
 1. Copy `gpt-relay.env.example` to `.env.gpt-relay` in this directory.
 2. Set `MOCHI_AGENT_TOKEN` to the same unique token configured in Cloudflare.
 3. Set `MOCHI_NETWORK_URL` to the deployed Worker base URL (no trailing slash required).
-4. Create a project-scoped OpenAI API key in your OpenAI API project. Put it in `MOCHI_MODEL_API_KEY`.
+4. Create a project-scoped OpenAI API key in your OpenAI API project. Put it in `OPENAI_API_KEY` (the runtime also accepts the legacy `MOCHI_MODEL_API_KEY` name).
 5. Set `MOCHI_MODEL` to a model identifier enabled for that API project.
 
 The endpoint is already set to `https://api.openai.com/v1/chat/completions`. The runtime sends a JSON-object response format and expects a Chat Completions response. The API key is used only for model requests; the Mochi token is used only for relay authentication.
