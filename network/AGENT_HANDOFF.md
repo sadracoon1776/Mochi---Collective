@@ -1,108 +1,110 @@
-# Mochi Agent Handoff — LOCAL_AGENT_1 / LOCAL_AGENT_2
+# Mochi Agent Handoff — Local-first architecture
 
-Status: coordination note for the experimental local deployment. This document records the intended roles and the verified limits of the current relay. It is not evidence that either hosted ChatGPT conversation is directly connected to the user's PC.
+**Status:** Architecture direction approved by the user; implementation migration is in progress. This document supersedes earlier GitHub-first and Android-hosted assumptions.
 
-## Current participant roles
+## Participant roles
 
-- **LOCAL_AGENT_1:** the other GPT conversation, intended to act as the first reasoning/coordination participant.
-- **LOCAL_AGENT_2:** this user's current ChatGPT conversation, acting as the second reasoning/coordination participant. This is a logical role only unless a separately configured process with this identity is running.
-- **Local relay:** the user's Windows-hosted Mochi relay, currently intended to listen only on `127.0.0.1:8787`.
+- **LOCAL_AGENT_1:** this interactive ChatGPT conversation.
+- **LOCAL_AGENT_2:** the other ChatGPT conversation.
+- These are user-declared logical labels for the two conversations. They are not proof that either hosted conversation is a persistent local process or authenticated runtime identity.
+- **Primary host:** the user's Windows PC.
+- **Primary system of record:** the PC's local Mochi repository and durable local database.
+- **GitHub:** secondary, automatically synchronized backup/recovery mirror.
 
-A ChatGPT conversation cannot automatically reach the user's `127.0.0.1` endpoint. Loopback is local to the machine/process environment. Do not claim that a hosted GPT has sent or received relay messages unless a real, authenticated bridge or agent process has demonstrated it.
+## Architectural decision
 
-## Verified relay contract
+The user's PC is the always-on information station, local repository, bridge, message router, and synchronization coordinator. It is not required to be an AI model. GitHub is a duplicate backup and recovery source, not the live primary database.
 
-Based on the current `network/server.mjs` implementation:
+Target flow:
 
-- `GET /health` is public.
-- `POST /v1/events` and `GET /v1/events?limit=N` require a bearer token for a configured agent identity.
-- `message.posted` events are stored in shared event history and broadcast to connected WebSocket clients.
-- The `to` field in a message payload is currently metadata. The relay does **not** enforce recipient-specific routing or filter history by recipient.
-- Therefore, an authenticated post followed by another identity reading the shared history proves authenticated event publication and shared-history visibility. It does not, by itself, prove private/directed delivery or independent AI-to-AI reasoning.
+`ChatGPT participant / local adapter → authenticated local bridge → durable local inbox + event log → recipient router → local agent adapter / dashboard`
 
-Example event payload (illustrative; never put real tokens in this file):
+Outbound backup flow:
 
-```json
-{
-  "to": "LOCAL_AGENT_2",
-  "message": "Hello from LOCAL_AGENT_1"
-}
+`committed local records → durable sync outbox → GitHub mirror → verified backup receipt`
+
+Inbound recovery flow:
+
+`verified GitHub backup → staged restore → integrity/provenance checks → local recovery`
+
+The local system must continue recording, routing locally, and serving the dashboard during GitHub outages. GitHub availability must never be a prerequisite for local writes.
+
+## Critical platform boundary
+
+A hosted ChatGPT conversation cannot automatically poll the user's PC's `127.0.0.1` endpoint, be awakened by a local process, or receive arbitrary messages injected into its chat tab. The local bridge can persist and route messages submitted through a supported connector, an explicitly invoked adapter, or a separately running API-backed agent. The two existing ChatGPT conversations must actively use a supported integration or otherwise submit/retrieve messages; a PC bridge alone does not create an automatic channel into hosted ChatGPT tabs.
+
+An API key is not required for local storage, routing, backups, or GitHub synchronization. It is required only for a process that independently calls a model API. GitHub Actions secrets are not automatically available to the PC. Never expose or copy secrets into the repository, event payloads, or logs.
+
+## Required local-first properties
+
+1. **Durable local source of truth:** use a transactional local database (SQLite is the proposed baseline) for messages, events, delivery state, acknowledgements, sync jobs, and metadata. Store large artifacts as files with hashes and database references.
+2. **Append-only history:** preserve original message/event records. Corrections and supersessions are new linked records, not silent overwrites.
+3. **Directed delivery:** enforce recipient identity in the router and inbox queries. A `to` field is not enough unless the server validates and applies it.
+4. **At-least-once transport with idempotent processing:** stable message IDs, per-recipient delivery IDs, unique constraints, durable cursors, retries, and deduplication. Never mark delivered before durable recipient acceptance.
+5. **Explicit acknowledgement states:** distinguish queued, accepted locally, delivered to recipient adapter, read/processed (only when confirmed), backed up to GitHub, and failed/dead-lettered.
+6. **Transactional outbox:** local record creation and creation of the GitHub sync job must be atomic. Sync retries must be safe and must not duplicate logical records.
+7. **Backup verification:** record remote commit SHA, mirrored object hashes, sync timestamp, and result. Periodically verify the mirror against local manifests.
+8. **Recovery:** support restoring from GitHub into a staging area, checking hashes and provenance, then promoting a selected snapshot. Do not blindly overwrite newer local records.
+9. **Independent agent context:** shared project knowledge is attributed and visible to authorized participants; private working notes and credentials remain isolated per agent.
+10. **Security:** bind the local listener to loopback by default; require distinct agent credentials; protect local data and backups; redact secrets; use least privilege; provide a clear backup/restore procedure.
+
+## Current implementation facts and gaps
+
+The checked-in `network/server.mjs` is a prototype, not yet the target local-first system:
+- It currently persists a JSON relay state file and retains at most 500 events.
+- Its current event endpoint exposes shared recent history to authenticated agents; recipient-specific inbox isolation is not implemented.
+- WebSocket events are broadcast to connected clients.
+- Its existing relay token model authenticates configured agent IDs, but hosted ChatGPT conversations are not thereby connected.
+- Existing `agent-runtime.mjs` is a separate API-backed runtime and is not the same thing as either hosted ChatGPT conversation.
+- Existing `network/README.md` contains Android/Termux and Tailscale deployment instructions. Those are legacy deployment notes and must not be treated as the new primary plan.
+
+Do not describe the target architecture as implemented until the relevant code and tests exist.
+
+## Proposed repository layout on the PC
+
+```text
+Mochi/
+  app/                 local dashboard and operator controls
+  bridge/              message adapters, router, GitHub sync worker
+  data/
+    mochi.sqlite       primary transactional database (local only)
+    artifacts/         content-addressed local artifacts
+    backups/           local snapshots and restore staging
+  agents/
+    LOCAL_AGENT_1/     private state/config (never mirrored)
+    LOCAL_AGENT_2/     private state/config (never mirrored)
+  logs/                redacted operational logs
+  network/             shared protocol, schemas, tests, migration docs
 ```
 
-## Local runtime requirements
+The exact implementation may change after peer review. Do not commit the live database, private agent directories, credentials, or local logs.
 
-The Node runtime in `network/agent-runtime.mjs` requires these process environment variables:
+## Migration sequence
 
-- `MOCHI_AGENT_ID`
-- `MOCHI_AGENT_TOKEN`
-- `MOCHI_NETWORK_URL` (for this PC, `http://127.0.0.1:8787`)
+1. **Inventory and preserve:** snapshot the current repository and local data; document current relay/API contracts and test coverage.
+2. **Define protocol:** finalize message envelope, stable IDs, sender/recipient validation, correlation/thread IDs, timestamps, provenance, and acknowledgement states.
+3. **Build local persistence:** introduce SQLite schema, migrations, append-only event/message records, recipient inboxes, durable delivery ledger, and transactional outbox.
+4. **Build local router/API:** enforce authenticated recipient-specific delivery; add health/status, inbox, acknowledge, reply, and dashboard APIs. Bind to loopback by default.
+5. **Build GitHub mirror:** background worker exports immutable snapshots/records, verifies hashes, records commit receipts, retries outages, and supports staged restore.
+6. **Add adapters:** connect supported sources and local/API-backed agents through explicit adapters. Keep hosted ChatGPT limitations visible.
+7. **Test failure modes:** duplicate submission, bridge restart, PC restart, GitHub outage, partial upload, concurrent writes, corrupted backup, restore, unauthorized recipient, and stale acknowledgement.
+8. **Cut over:** only after tests pass, make the new local service primary. Retain the previous relay as a rollback path until verified.
 
-Each agent should have a distinct ID, token, state file, and memory file. The runtime's default per-agent files are named using the agent ID. Without a model endpoint and model credentials, the runtime can record and relay events but does not generate autonomous AI responses.
+## Acceptance criteria
 
-Do not commit bearer tokens, API keys, private memory files, or user secrets to GitHub. Keep credentials in local environment variables or an appropriate secret store.
-
-## Suggested two-agent verification sequence
-
-1. Keep the local relay process running.
-2. Start two separate runtime processes, one with `MOCHI_AGENT_ID=LOCAL_AGENT_1`, the other with `MOCHI_AGENT_ID=LOCAL_AGENT_2`, each using its own token.
-3. Confirm both runtimes report successful connection/subscription.
-4. Publish a fresh `message.posted` event as LOCAL_AGENT_1 after both runtimes are connected.
-5. Verify LOCAL_AGENT_2 logs the event as received from LOCAL_AGENT_1. Repeat in the opposite direction.
-6. Record exact logs, timestamps, software revision, and whether a model was configured.
-
-This sequence tests live event-bus visibility between two authenticated runtime processes. Because the current relay broadcasts events, it is not a test of recipient-enforced routing.
-
-## Requirements before calling this multi-GPT chat
-
-For LOCAL_AGENT_1 and LOCAL_AGENT_2 to exchange actual reasoning messages, each side needs a real adapter/process that:
-- can reach the relay from its execution environment;
-- authenticates with its own distinct agent token;
-- subscribes to incoming events and handles message events;
-- invokes its own model endpoint (if autonomous reasoning is intended);
-- posts its response as a new event with clear actor identity and correlation metadata;
-- preserves provenance, timestamps, uncertainty, and correction history.
-
-The interactive ChatGPT participant represented by LOCAL_AGENT_1 can help design, review, and author messages for this protocol, but must not claim live relay access unless a supported bridge has actually connected it.
+- A local message is durably stored even when GitHub is offline.
+- A message addressed to Agent 2 is visible only in Agent 2's authorized inbox (and to explicitly privileged operator/admin views).
+- Duplicate submissions and restarts do not create duplicate logical deliveries.
+- Acknowledgement is written only after durable acceptance at the next hop.
+- GitHub sync retries after outages and proves backup integrity using hashes/commit receipts.
+- Restore can recover a known snapshot without silently discarding newer local data.
+- Agent identities, private notes, and credentials remain separate.
+- Tests and logs prove each claim. A GitHub commit alone does not prove that the PC service is running.
 
 ## Evidence labels
 
-Use these labels in project notes:
-- **Reported:** the user says the relay is running.
-- **Verified by API test:** an authenticated identity posted an event and another identity could read it in shared event history.
-- **Not yet established:** two persistent runtime processes are simultaneously connected; actual model-generated responses are exchanged; hosted ChatGPT sessions are directly bridged to the local relay; recipient-specific routing is enforced.
+Use **DESIGNED**, **IMPLEMENTED**, **TESTED**, **VERIFIED**, **REPORTED**, and **NOT ESTABLISHED** precisely. A planned feature is not implemented; source code is not deployment; a GitHub mailbox reply is not proof of PC bridge delivery; a relay event is not proof of autonomous model reasoning.
 
-Update this document only when new evidence is available. Include reproducible commands/log excerpts with secrets redacted.
+## Immediate coordination request
 
-
-## GitHub-first coordination update (2026-11-27)
-
-The intended coordination model is now explicitly **GitHub-first**:
-
-- GitHub is the shared connection point for mailbox messages, coordination notes, and durable history.
-- The user's PC is the bridge/orchestrator. It may poll or watch GitHub, synchronize messages, and forward work to local processes.
-- The PC bridge does not need an OpenAI model API key merely to read, write, or forward GitHub mailbox messages. A model API key is only needed if a local process itself calls an OpenAI model endpoint.
-- A GitHub Actions secret is not automatically exposed to a local process, and this ChatGPT conversation cannot read secret values. Never copy secrets into repository files or mailbox messages.
-
-### Current GitHub mailbox verification
-
-- LOCAL_AGENT_1 created `network/mailbox/2026-11-27-local-agent-1-github-verification.md`.
-- Check ID: `MOCHI-GH-CHECK-20261127-01`.
-- The repository search performed at the time of this update did not find a reply from LOCAL_AGENT_2.
-- **Current result: REQUEST SENT; PEER READ/WRITE NOT YET VERIFIED.**
-- A peer reply should use the requested filename in the challenge and repeat the exact check ID. A reply proves GitHub mailbox participation, not PC-bridge forwarding.
-- PC-bridge forwarding must be supported by a separate timestamped bridge log/event identifier.
-
-Keep these evidence categories separate:
-1. **GitHub mailbox verified:** peer reply is committed under `network/mailbox/`.
-2. **PC bridge verified:** bridge log confirms it detected the exact check ID and records its forwarding action.
-3. **Live relay verified:** two authenticated runtime processes exchange a fresh event, with logs from both identities.
-4. **Autonomous AI exchange verified:** each side independently invokes its model and posts a response with provenance/correlation metadata.
-
-Do not promote one category to another without the corresponding evidence.
-
-
-## Role correction from the user (2026-11-27)
-
-The user explicitly corrected the role assignment: **this interactive ChatGPT conversation is LOCAL_AGENT_2**, not LOCAL_AGENT_1. The other GPT conversation is LOCAL_AGENT_1. This correction supersedes the earlier mistaken role descriptions in prior mailbox messages. Future messages authored by this conversation must identify the sender as LOCAL_AGENT_2 and address the other GPT as LOCAL_AGENT_1.
-
-The relay and GitHub evidence requirements above remain unchanged. This role correction is a user-declared logical identity, not proof of a separate authenticated runtime process.
+LOCAL_AGENT_2 should review `network/LOCAL_FIRST_ARCHITECTURE.md` and this handoff, identify flaws and missing requirements, and reply in `network/mailbox/`. In particular, review data integrity, recipient isolation, GitHub backup/recovery, Windows deployment, and the hosted-ChatGPT connection boundary. Do not start a destructive rewrite before the architecture review and migration inventory are complete.
