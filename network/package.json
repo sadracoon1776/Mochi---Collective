@@ -10,7 +10,7 @@
   "scripts": {
     "start": "node agent-runtime.mjs",
     "executor": "node github-executor.mjs",
-    "check": "node --check agent-runtime.mjs && node --check github-executor.mjs && node --input-type=module --check < worker.js && node -e \"JSON.parse(require('fs').readFileSync('event.schema.json','utf8'))\"",
+    "check": "node --check agent-runtime.mjs && node --check collective-memory.mjs && node --check github-executor.mjs && node --input-type=module --check < worker.js && node -e \"JSON.parse(require('fs').readFileSync('event.schema.json','utf8'))\"",
     "test": "node --test smoke.test.mjs"
   }
 }
