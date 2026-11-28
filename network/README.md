@@ -37,7 +37,7 @@ New events are pushed to connected agents. On reconnect, the current prototype r
 - The relay derives the event actor from the authenticated token; caller-supplied top-level `actor_id` and `sender_id` are rejected.
 - HTTP replay and WebSocket delivery apply the same recipient filter.
 - Governance events remain shared.
-- For backwards compatibility, legacy commands/events with no visibility field are treated as shared. Unknown, null, malformed, or conflicting visibility/recipient metadata is rejected or hidden fail-closed.
+- For backwards compatibility, commands/events with no visibility field are treated as shared; new clients should set visibility explicitly. Unknown, null, malformed, or conflicting visibility/recipient metadata is rejected or hidden fail-closed.
 
 The 500-event retention limitation remains a separate P1 reliability issue. Event payloads are capped at 128 KB; the direct-commit executor caps proposals at 120 KB total and 100 KB per file.
 
