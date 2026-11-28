@@ -17,6 +17,11 @@ function requiredString(value, name) {
   return value;
 }
 
+function requestObject(value) {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) throw fail(400, 'invalid_request_body');
+  return value;
+}
+
 function normalizeTokens(tokens) {
   if (typeof tokens === 'string') {
     try { tokens = JSON.parse(tokens); }
@@ -28,6 +33,7 @@ function normalizeTokens(tokens) {
     try { tokens = JSON.parse(raw); }
     catch { throw new Error('MOCHI_SQLITE_ADAPTER_TOKENS_JSON must be valid JSON'); }
   }
+  if (Array.isArray(tokens) || typeof tokens !== 'object') throw new TypeError('adapter tokens must be an object or Map');
   const entries = tokens instanceof Map ? [...tokens.entries()] : Object.entries(tokens);
   const values = entries.map(([, token]) => token);
   if (!entries.length || entries.some(([id, token]) =>
@@ -85,6 +91,7 @@ export function createMochiService({ store, tokens }) {
 
   function createThread(context, input = {}) {
     const auth = requireAuth(context);
+    input = requestObject(input);
     const privacyClass = input.privacyClass ?? 'shared';
     if (!PRIVACY_CLASSES.has(privacyClass)) throw fail(400, 'invalid_privacy_class');
     assertPrivacyRole(auth.principalKind, privacyClass);
@@ -101,6 +108,7 @@ export function createMochiService({ store, tokens }) {
 
   function addThreadMember(context, threadId, input = {}) {
     const auth = requireAuth(context);
+    input = requestObject(input);
     const thread = store.getThread(requiredString(threadId, 'thread_id'));
     if (!thread) throw fail(404, 'thread_not_found');
     if (thread.created_by !== auth.principalId && auth.principalKind !== 'operator') {
@@ -117,6 +125,7 @@ export function createMochiService({ store, tokens }) {
 
   function enqueueMessage(context, input = {}) {
     const auth = requireAuth(context);
+    input = requestObject(input);
     for (const key of ['senderId', 'senderPrincipalId', 'sender_id', 'sender_principal_id', 'actorId', 'actor_id', 'sourceAdapterId', 'source_adapter_id']) {
       if (Object.hasOwn(input, key)) throw fail(400, 'sender_identity_is_server_derived');
     }
@@ -167,6 +176,7 @@ export function createMochiService({ store, tokens }) {
 
   function listInbox(context, options = {}) {
     const auth = requireAuth(context);
+    options = requestObject(options);
     return store.listInbox({
       recipientId: auth.principalId,
       adapterId: auth.adapterId,
@@ -177,6 +187,7 @@ export function createMochiService({ store, tokens }) {
 
   function claimNextDelivery(context, options = {}) {
     const auth = requireAuth(context);
+    options = requestObject(options);
     const lease = store.claimNextDelivery({
       recipientId: auth.principalId,
       adapterId: auth.adapterId,
@@ -195,6 +206,7 @@ export function createMochiService({ store, tokens }) {
 
   function transitionDelivery(context, input = {}) {
     const auth = requireAuth(context);
+    input = requestObject(input);
     const deliveryId = requiredString(input.deliveryId, 'delivery_id');
     const to = input.to;
     if (!TRANSITIONS.has(to)) throw fail(400, 'invalid_delivery_transition');
