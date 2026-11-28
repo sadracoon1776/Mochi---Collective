@@ -211,27 +211,9 @@ export class DurableEventProcessor {
           row.updated_at = row.started_at;
           await this.persist();
 
+          let result;
           try {
-            const result = await this.handleEvent(row.event);
-            if (result?.status === "blocked") {
-              row.status = "blocked";
-              row.last_error = {
-                at: isoNow(),
-                code: truncate(result.code || "blocked", 80),
-                message: truncate(result.reason || "Processing is blocked pending operator action", 1000)
-              };
-              row.next_attempt_at = null;
-              row.updated_at = isoNow();
-              await this.persist();
-            } else {
-              row.status = "ack_pending";
-              row.completed_at = isoNow();
-              row.ack_attempt_count = 0;
-              row.next_attempt_at = null;
-              row.updated_at = isoNow();
-              await this.persist();
-              await this.completeAfterAck(eventId, row);
-            }
+            result = await this.handleEvent(row.event);
           } catch (error) {
             const record = errorRecord(error);
             row.error_history.push(record);
@@ -260,6 +242,35 @@ export class DurableEventProcessor {
               }
               this.queue.push(eventId);
             }
+            continue;
+          }
+
+          if (result?.status === "blocked") {
+            row.status = "blocked";
+            row.last_error = {
+              at: isoNow(),
+              code: truncate(result.code || "blocked", 80),
+              message: truncate(result.reason || "Processing is blocked pending operator action", 1000)
+            };
+            row.next_attempt_at = null;
+            row.updated_at = isoNow();
+            await this.persist();
+            continue;
+          }
+
+          // Local processing is durably recorded before the relay is acknowledged.
+          row.status = "ack_pending";
+          row.completed_at = isoNow();
+          row.ack_attempt_count = 0;
+          row.next_attempt_at = null;
+          row.updated_at = isoNow();
+          await this.persist();
+          try {
+            await this.completeAfterAck(eventId, row);
+          } catch (error) {
+            this.onError(error);
+            // The persisted ack_pending state is recovered without rerunning the handler.
+            break;
           }
         }
       } finally {
