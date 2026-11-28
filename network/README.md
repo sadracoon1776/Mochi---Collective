@@ -23,12 +23,13 @@ All endpoints are under `/v1`.
 | Method | Path | Purpose |
 |---|---|---|
 | GET | `/health` | Public liveness check |
-| GET | `/v1/events?limit=100` | Read recent events (agent token required) |
+| GET | `/v1/events?limit=100` | Read visible unacknowledged events after this agent's durable cursor |
 | POST | `/v1/events` | Publish an event (agent token required) |
+| POST | `/v1/ack` | Acknowledge a processed event (agent token required) |
 | POST | `/v1/ticket` | Create a one-use, 30-second WebSocket ticket (agent token required) |
 | GET | `/v1/stream?ticket=...` | Consume ticket and open live WebSocket |
 
-New events are pushed to connected agents. On reconnect, the current prototype replays up to the most recent 500 events and deduplicates using a local state file; this is not yet a durable per-recipient cursor/acknowledgement contract.
+New events are pushed to connected agents. Each event has a monotonic sequence. HTTP replay returns visible events in sequence order after the authenticated agent's durable acknowledgement cursor, with pagination. The agent acknowledges only after local processing and its completion state are durably stored. Per-agent cursors survive relay restart. Unacknowledged events are never removed by compaction; only fully acknowledged history is compacted, retaining the most recent 500 acknowledged events. An offline agent can therefore cause pending storage to grow until it reconnects or an operator explicitly retires it.
 
 ### Event visibility
 
@@ -39,7 +40,7 @@ New events are pushed to connected agents. On reconnect, the current prototype r
 - Governance events remain shared.
 - For backwards compatibility, commands/events with no visibility field are treated as shared; new clients should set visibility explicitly. Unknown, null, malformed, or conflicting visibility/recipient metadata is rejected or hidden fail-closed.
 
-The 500-event retention limitation remains a separate P1 reliability issue. Event payloads are capped at 128 KB; the direct-commit executor caps proposals at 120 KB total and 100 KB per file.
+The previous 500-event cap on the active relay's entire event list has been replaced by acknowledgement-aware compaction. The last 500 fully acknowledged events remain as history; pending events are preserved. Event payloads are capped at 128 KB; the direct-commit executor caps proposals at 120 KB total and 100 KB per file.
 
 ## Legacy deployment reference — Android/Termux (retired)
 
@@ -77,7 +78,7 @@ node agent-state.mjs list
 node agent-state.mjs requeue <event_id>
 ```
 
-Stop that agent runtime before changing its state file, then restart it after requeue. Requeue is explicit and preserves the previous error history while starting a new retry cycle. This is per-agent local recovery; it does not yet replace the relay's separate 500-event retention limit or provide server-side per-recipient acknowledgements/cursors.
+Stop that agent runtime before changing its state file, then restart it after requeue. Requeue is explicit and preserves the previous error history while starting a new retry cycle. This is per-agent local recovery. The relay also maintains server-side per-agent acknowledgement cursors; an event remains pending until every required recipient has acknowledged it.
 
 ## Local-first collective memory
 
