@@ -1,0 +1,42 @@
+{
+  "version": "0.1.0",
+  "status": "preview",
+  "principle": "The loader opens a platform URL and provides a prompt. It cannot silently inject content into an AI conversation.",
+  "platforms": [
+    {
+      "id": "chatgpt",
+      "name": "ChatGPT",
+      "launch_url": "https://chatgpt.com/",
+      "handoff": "manual_prompt",
+      "notes": "Open ChatGPT in a new tab, then paste the bootstrap prompt. A connected GitHub app may provide repository access if the user has configured it."
+    },
+    {
+      "id": "claude",
+      "name": "Claude",
+      "launch_url": "https://claude.ai/new",
+      "handoff": "manual_prompt",
+      "notes": "Open Claude in a new tab, then paste the bootstrap prompt. Repository access depends on available connectors or user-provided files."
+    },
+    {
+      "id": "gemini",
+      "name": "Gemini",
+      "launch_url": "https://gemini.google.com/",
+      "handoff": "manual_prompt",
+      "notes": "Open Gemini in a new tab, then paste the bootstrap prompt. Repository access depends on available tools or user-provided files."
+    },
+    {
+      "id": "other",
+      "name": "Other AI",
+      "launch_url": "https://github.com/sadracoon1776/Mochi---Collective",
+      "handoff": "manual_prompt",
+      "notes": "Open the AI service or repository in a browser and provide the bootstrap prompt and public URLs."
+    }
+  ],
+  "unsupported_assumptions": [
+    "Detecting all AI apps installed on a device",
+    "Opening a specific conversation in every AI platform",
+    "Injecting a prompt without user action",
+    "Granting GitHub permissions from a QR scan",
+    "Synchronizing separate AI sessions automatically"
+  ]
+}
