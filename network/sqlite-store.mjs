@@ -173,9 +173,13 @@ export function openMochiStore({ dbPath = './state/mochi.sqlite', migrationPath 
     const marks = states.map(() => '?').join(',');
     const params = [recipientId, ...(adapterId ? [adapterId] : []), ...states, Math.max(1, Math.min(200, Number(limit) || 50))];
     return db.prepare(`SELECT m.message_id,m.thread_id,m.sender_principal_id,m.recipient_principal_id,m.message_type,
-      m.content_json,m.content_sha256,m.privacy_class,m.created_at,d.delivery_id,d.adapter_id,d.state,d.attempt_count
+      m.content_json,m.content_sha256,m.privacy_class,m.created_at,d.delivery_id,d.adapter_id,d.state,d.attempt_count,
+      t.privacy_class AS thread_privacy_class
       FROM deliveries d JOIN messages m ON m.message_id=d.message_id
+      JOIN threads t ON t.thread_id=m.thread_id
+      JOIN thread_members tm ON tm.thread_id=m.thread_id AND tm.principal_id=d.recipient_principal_id
       WHERE d.recipient_principal_id=? ${adapterId ? 'AND d.adapter_id=?' : ''} AND d.state IN (${marks})
+        AND (t.privacy_class='shared' OR m.privacy_class=t.privacy_class)
       ORDER BY d.created_at,d.delivery_id LIMIT ?`).all(...params).map(row => ({ ...row, content: JSON.parse(row.content_json) }));
   }
 
@@ -184,11 +188,15 @@ export function openMochiStore({ dbPath = './state/mochi.sqlite', migrationPath 
     const timestamp = now();
     const expiry = new Date(Date.now() + Math.max(5, Math.min(3600, leaseSeconds)) * 1000).toISOString();
     return transaction(() => {
-      const row = db.prepare(`SELECT delivery_id,message_id FROM deliveries
-        WHERE recipient_principal_id=? AND adapter_id=? AND (
-          state IN ('queued','retry_wait') AND (next_attempt_at IS NULL OR next_attempt_at<=?) OR
-          state='leased' AND lease_expires_at<=?
-        ) ORDER BY created_at,delivery_id LIMIT 1`).get(recipientId, adapterId, timestamp, timestamp);
+      const row = db.prepare(`SELECT d.delivery_id,d.message_id FROM deliveries d
+        JOIN messages m ON m.message_id=d.message_id
+        JOIN threads t ON t.thread_id=m.thread_id
+        JOIN thread_members tm ON tm.thread_id=m.thread_id AND tm.principal_id=d.recipient_principal_id
+        WHERE d.recipient_principal_id=? AND d.adapter_id=?
+          AND (t.privacy_class='shared' OR m.privacy_class=t.privacy_class) AND (
+            d.state IN ('queued','retry_wait') AND (d.next_attempt_at IS NULL OR d.next_attempt_at<=?) OR
+            d.state='leased' AND d.lease_expires_at<=?
+          ) ORDER BY d.created_at,d.delivery_id LIMIT 1`).get(recipientId, adapterId, timestamp, timestamp);
       if (!row) return null;
       db.prepare(`UPDATE deliveries SET state='leased',attempt_count=attempt_count+1,lease_owner=?,lease_expires_at=?,
         next_attempt_at=NULL,updated_at=? WHERE delivery_id=?`).run(workerId, expiry, timestamp, row.delivery_id);
@@ -197,19 +205,22 @@ export function openMochiStore({ dbPath = './state/mochi.sqlite', migrationPath 
     });
   }
 
-  function transitionDelivery({ deliveryId, to, workerId = null, errorCode = null, errorSummary = null, retryAt = null }) {
-    requiredString(deliveryId, 'deliveryId');
+  function transitionDelivery({ deliveryId, recipientId, adapterId, to, workerId = null, errorCode = null, errorSummary = null, retryAt = null }) {
+    requiredString(deliveryId, 'deliveryId'); requiredString(recipientId, 'recipientId'); requiredString(adapterId, 'adapterId');
     const transitions = {
       accepted: new Set(['leased']), processed: new Set(['accepted']), retry_wait: new Set(['leased']),
-      dead_letter: new Set(['leased','retry_wait']), cancelled: new Set(['queued','retry_wait'])
+      dead_letter: new Set(['leased']), cancelled: new Set(['queued','retry_wait'])
     };
     if (!transitions[to]) throw new TypeError(`unsupported transition: ${to}`);
+    if (to === 'retry_wait' && (!retryAt || !Number.isFinite(Date.parse(retryAt)))) throw new TypeError('retryAt must be a valid timestamp');
     return transaction(() => {
-      const current = db.prepare('SELECT * FROM deliveries WHERE delivery_id=?').get(deliveryId);
+      const current = db.prepare('SELECT * FROM deliveries WHERE delivery_id=? AND recipient_principal_id=? AND adapter_id=?')
+        .get(deliveryId, recipientId, adapterId);
       if (!current) throw new Error('delivery_not_found');
       if (!transitions[to].has(current.state)) throw new Error(`invalid_delivery_transition: ${current.state}->${to}`);
-      if (['accepted','retry_wait','dead_letter'].includes(to) && !workerId) throw new Error('worker_id_required');
+      if (['accepted','retry_wait','dead_letter','processed'].includes(to) && !workerId) throw new Error('worker_id_required');
       if (['accepted','retry_wait','dead_letter'].includes(to) && current.lease_owner !== workerId) throw new Error('lease_owner_mismatch');
+      if (to === 'processed' && workerId !== adapterId) throw new Error('adapter_identity_mismatch');
       const timestamp = now();
       db.prepare(`UPDATE deliveries SET state=?,accepted_at=CASE WHEN ?='accepted' THEN ? ELSE accepted_at END,
         processed_at=CASE WHEN ?='processed' THEN ? ELSE processed_at END,
