@@ -84,7 +84,6 @@ test("self-hosted relay consumes one-use tickets and broadcasts WebSocket events
   assert.equal(ticketResponse.status, 200);
   const ticket = await ticketResponse.json();
   const ws = new WebSocket(`ws://127.0.0.1:${new URL(base).port}${ticket.websocket_url}`);
-  t.after(() => { try { ws.close(); } catch {} });
   const firstMessage = once(ws, "message");
   await once(ws, "open");
   const connected = JSON.parse((await firstMessage)[0].toString());
@@ -97,4 +96,6 @@ test("self-hosted relay consumes one-use tickets and broadcasts WebSocket events
   });
   const pushed = JSON.parse((await nextMessage)[0].toString());
   assert.equal(pushed.payload.text, "live ping");
+  ws.close();
+  await once(ws, "close");
 });
