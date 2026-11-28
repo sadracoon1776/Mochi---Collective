@@ -65,6 +65,30 @@ Or build the image and use the Compose example after creating separate `.env.gem
 
 The runtime reconnects with exponential backoff, performs an event catch-up before subscribing and again after the WebSocket opens, and writes handled event IDs to a local state file. It processes events sequentially and retries a failed event up to three times.
 
+## Agent-approved GitHub direct-commit executor
+
+`github-executor.mjs` is a separate persistent process. It listens for server-generated `change.approved` events, retrieves the exact proposal from the relay, re-checks the independent reviewer quorum and proposer identity, verifies the canonical diff digest, checks every file's base blob SHA, and commits the approved file set directly to the configured branch using one Git tree/commit update.
+
+**It does not create pull requests.** The default branch is `main`, but the executor refuses to write unless the proposal explicitly names the configured target branch. Branch protection remains authoritative; the executor does not bypass it.
+
+Configure a separate `GITHUB_EXECUTOR` relay identity and a fine-grained GitHub token with Contents read/write permission for this repository only. Copy `github-executor.env.example` to a private `.env.github-executor` file. The default path allowlist is `network/`; expand it only when intended. Start it with:
+
+```sh
+npm run executor
+```
+
+Or use the `github-executor` service in `docker-compose.example.yml`.
+
+A proposal for this executor must include:
+- `target_branch`: exactly the configured branch.
+- `commit_message`: a short commit message.
+- `files`: 1–10 entries with `path`, `content`, and `base_sha` (use `null` for a new file; updates require the current 40-character Git blob SHA).
+- `diff_sha`: SHA-256 of the UTF-8 JSON string for the files normalized to `{path, base_sha, content}`, with entries sorted by path ascending and missing base SHA normalized to null.
+
+The executor enforces a 1.5 MB total content limit, path allowlisting, no traversal paths, exact diff digest, independent reviewer quorum, and optimistic base-SHA checks. A concurrent branch update or branch-protection rule can reject the commit. Successful writes are one atomic Git commit; the executor then publishes the commit SHA to the event feed. Its local state and the current file contents make retries idempotent.
+
+This executor is source code only until it is deployed with its own relay credential and GitHub token. Never put those credentials in the repository or event payloads.
+
 ## Task execution adapter
 
 The runtime can load a trusted local ES module through `MOCHI_AGENT_TOOLS_MODULE`. The module must export:
