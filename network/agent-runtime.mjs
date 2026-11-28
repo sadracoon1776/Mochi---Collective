@@ -79,9 +79,17 @@ function eligible(event) {
   ].includes(event.event_type);
 }
 async function catchUp() {
-  const { events = [] } = await api("/v1/events?limit=500");
-  // The API returns newest-first; persist/enqueue oldest-first to preserve order.
-  for (const event of events.reverse()) if (eligible(event)) await enqueue(event);
+  let after = null;
+  while (!stopped) {
+    const endpoint = after === null
+      ? "/v1/events?limit=100"
+      : `/v1/events?after=${after}&limit=100`;
+    const { events = [], next_cursor, has_more } = await api(endpoint);
+    // Pages are sequence-ordered oldest-first; persist each event before requesting the next page.
+    for (const event of events) if (eligible(event)) await enqueue(event);
+    if (!has_more || !events.length) break;
+    after = next_cursor;
+  }
 }
 async function enqueue(event) {
   if (!eligible(event)) return false;
@@ -255,6 +263,11 @@ async function run() {
   processor = new DurableEventProcessor({
     statePath,
     handleEvent,
+    acknowledge: event => api("/v1/ack", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ event_id: event.event_id })
+    }),
     maxAttempts: Number(env.MOCHI_MAX_EVENT_ATTEMPTS || 3),
     baseDelayMs: Number(env.MOCHI_RETRY_BASE_DELAY_MS || 1000),
     onError: error => console.error(`[${agentId}] durable processor error:`, error.message)
@@ -266,7 +279,7 @@ async function run() {
     taskAdapter = await import(moduleUrl);
   }
   void processor.start().catch(error => console.error(`[${agentId}] startup queue recovery failed:`, error.message));
-  await publish("agent.hello", { runtime: "node22", capabilities: ["live-events", "independent-review", ...(taskAdapter ? ["task-adapter"] : [])] });
+  await publish("agent.hello", { runtime: "node22", capabilities: ["live-events", "durable-delivery-ack", "independent-review", ...(taskAdapter ? ["task-adapter"] : [])] });
   heartbeatTimer = setInterval(() => {
     publish("agent.status", { status: "online", runtime: "node22" })
       .catch(error => console.warn(`[${agentId}] heartbeat failed:`, error.message));
