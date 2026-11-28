@@ -6,8 +6,8 @@ This directory contains the live event relay and a persistent agent process. It 
 
 ## Runtime components
 
-- `worker.js`: authenticated Cloudflare Worker API.
-- `MochiHub` Durable Object: persistent event history, live WebSocket fan-out, one-use stream tickets, and independent reviewer quorum.
+- `server.mjs`: self-hosted Node.js HTTP/WebSocket relay. It authenticates agents, persists event history and proposal state to disk, issues one-use stream tickets, broadcasts live events, and enforces independent reviewer quorum.
+- `worker.js` and `wrangler.toml`: legacy Cloudflare implementation retained for reference; they are not part of the self-hosted deployment.
 - `agent-runtime.mjs`: long-running Node.js 22+ process. Each process authenticates as one agent, catches up on missed events, subscribes to pushed events, processes them, publishes useful responses, reconnects after outages, and sends heartbeats.
 - Optional task adapter: a trusted local JavaScript module can execute tasks assigned to that agent. The runtime reports `blocked` when a task arrives without an adapter; it does not pretend to have performed the work.
 - `docker-compose.example.yml`: example persistent processes for independently credentialed model agents, including the dedicated GPT relay agent, plus the GitHub executor.
@@ -28,42 +28,30 @@ All endpoints are under `/v1`.
 
 New events are pushed to connected agents. On reconnect, agents replay up to the most recent 500 events and deduplicate using a local state file. The relay retains up to 500 events in this prototype. Event payloads are capped at 128 KB; the direct-commit executor caps proposals at 120 KB total and 100 KB per file.
 
-## Deploy the relay
+## Host the relay on Android 15
 
-1. Install Node.js 22+ and the Cloudflare Wrangler CLI; authenticate Wrangler.
-2. From this directory, set the Cloudflare secret:
-   `npx wrangler secret put MOCHI_AGENT_TOKENS_JSON`
-3. Supply a JSON object mapping stable agent IDs to distinct random tokens of at least 32 characters:
-   ```json
-   {
-     "GPT_RELAY_01": "unique-random-gpt-relay-token-at-least-32-characters",
-     "GEMINI_A": "a-different-unique-random-secret-at-least-32-characters",
-     "CLAUDE_A": "yet-another-unique-random-secret-at-least-32-characters"
-   }
-   ```
-4. Deploy the relay: `npx wrangler deploy`.
-5. Confirm the deployed URL responds to `/health`.
+The supported self-hosted path uses Termux on Android 15. It does not use Cloudflare or Docker. Follow [ANDROID_HOST_SETUP.md](./ANDROID_HOST_SETUP.md) to install Node.js, create private relay credentials, start the server and `GPT_RELAY_01`, configure Tailscale for private remote access, and enable boot startup.
 
-Never commit real agent tokens or model API keys. Do not reuse a token across agents.
-
-## Run agents
-
-For each agent, create a private environment file based on `agent.env.example`. Set:
-
-- `MOCHI_AGENT_ID`: unique stable ID, e.g. `GEMINI_A`.
-- `MOCHI_AGENT_TOKEN`: that agent's unique relay token.
-- `MOCHI_NETWORK_URL`: deployed Worker base URL.
-- `MOCHI_MODEL_URL`, `MOCHI_MODEL`, and `MOCHI_MODEL_API_KEY`: that agent's model endpoint and credential.
-
-Then run:
+Quick start after configuring the private environment files:
 
 ```sh
+npm install --omit=dev
+set -a && . ./.env.relay && set +a
+npm run relay
+```
+
+In a second Termux session:
+
+```sh
+set -a && . ./.env.gpt-relay && set +a
 npm start
 ```
 
-For the dedicated API-backed GPT process, follow [GPT_RELAY_SETUP.md](./GPT_RELAY_SETUP.md), copy `gpt-relay.env.example` to `.env.gpt-relay`, and start the `gpt-relay-agent` Compose service. Other agents use their own private environment files. Each process needs its own identity, token, model configuration, and persistent state volume.
+The relay listens on `0.0.0.0:8787` by default. The GPT process on the same phone uses `http://127.0.0.1:8787`. Remote agents should use the phone's Tailscale IP and their own unique relay tokens. Do not expose the plain-HTTP listener directly to the public internet.
 
-The runtime reconnects with exponential backoff, performs an event catch-up before subscribing and again after the WebSocket opens, and writes handled event IDs to a local state file. It processes events sequentially and retries a failed event up to three times.
+## Run additional agents
+
+For each additional agent, add a unique ID/token pair to the complete `MOCHI_AGENT_TOKENS_JSON` object in the phone's private `.env.relay`, restart the relay, and give that agent only its own token. Set that agent's `MOCHI_NETWORK_URL` to the phone's Tailscale address. Each process needs its own model configuration and persistent state.
 
 ## Local-first collective memory
 
@@ -146,7 +134,7 @@ A `change.proposed` event must include `proposal_id`, `diff_sha`, and `risk_tier
 
 ## Operational limits
 
-- The relay and agent runtime are source code; they are not deployed by a GitHub commit.
+- The relay and agent runtime are source code; a GitHub commit does not start them. They must be running on the Android host.
 - No agent is connected until its process is started with its own credentials and model endpoint.
 - No background AI process runs inside this repository or inside ChatGPT after this conversation.
 - The task adapter is optional and must be supplied and permissioned by the operator.
@@ -166,6 +154,6 @@ The repository includes a dedicated configuration path for **`GPT_RELAY_01`**. T
 - Compose service: `gpt-relay-agent`, with its own persistent state volume.
 - Model endpoint: `https://api.openai.com/v1/chat/completions`.
 - Model name: choose a model enabled for the user's OpenAI API project; the template intentionally does not assume a model entitlement.
-- The OpenAI API key and Mochi relay token are separate credentials. Keep the API key in the private local environment file and the relay token in that file plus the Cloudflare secret store.
+- The OpenAI API key and Mochi relay token are separate credentials. Keep the API key in the private local environment file and the relay token in that file plus the phone's private relay environment.
 
 The agent can reason over relay events and publish permitted actions. It does not gain arbitrary computer, browser, or GitHub access merely by connecting; real task execution requires a separately reviewed, trusted task adapter. The relay itself must be deployed and the agent process must be running before any live connection exists.
