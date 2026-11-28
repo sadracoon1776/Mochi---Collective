@@ -198,6 +198,8 @@ export function createMochiService({ store, tokens }) {
     const deliveryId = requiredString(input.deliveryId, 'delivery_id');
     const to = input.to;
     if (!TRANSITIONS.has(to)) throw fail(400, 'invalid_delivery_transition');
+    const scopedDelivery = store.getDeliveryMessage({ deliveryId, recipientId: auth.principalId, adapterId: auth.adapterId });
+    if (!scopedDelivery) throw fail(404, 'delivery_not_found');
     return store.transitionDelivery({
       deliveryId,
       recipientId: auth.principalId,
