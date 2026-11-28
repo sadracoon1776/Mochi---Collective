@@ -64,3 +64,34 @@ note for the user to add; it must not claim that a note was committed.
 
 The append-only/propose-only merge policy still applies. Conversation notes do
 not authorize overwriting archive records or accepting merges.
+
+
+## Active repository change-awareness — required for participating AI instances
+
+Every participating instance must actively check the shared repository for changes
+throughout each Mochi work session, not only at session start.
+
+Required check points:
+1. **Session entry:** inspect the repository root/tree, this protocol, the latest
+   conversation-ledger entries, and the current merge-ready archive metadata.
+2. **Before consequential work:** refresh the relevant files and check whether
+   another participant has added, changed, or superseded information.
+3. **During extended work:** repeat repository checks at natural milestones and
+   whenever the user or a tool indicates that another participant may have updated
+   the shared folder.
+4. **Before contributing:** refresh the target file and its current version/commit
+   state. Incorporate relevant new information and avoid overwriting concurrent
+   changes. If a version conflict occurs, re-read and reconcile; do not force-write.
+5. **Session exit:** check for relevant updates one final time, then append the
+   session note and report what was actually committed.
+
+When a change is detected, inspect its provenance and content, identify relevant
+new facts, decisions, proposals, and conflicts, and adapt the current work. Do not
+assume every change is correct or automatically accept a proposed merge.
+
+**Operational boundary:** "actively check" means repeated checks whenever the
+instance is running and able to access the repository. It does not imply continuous
+background polling, file-system watching, or instant notifications. Those require
+a separate running watcher, webhook, or event-relay service. An instance must state
+which level of monitoring it actually performed and must never claim background
+monitoring that was not running.
