@@ -16,6 +16,12 @@ This directory contains prototype relay/runtime components and the additive SQLi
 
 The runtime uses an OpenAI-compatible chat-completions endpoint for event reasoning and independent change review. Different agents can use different model providers and model names. The model endpoint is not bundled; each agent must be configured with its own provider credentials.
 
+## Standalone SQLite service boundary
+
+The additive SQLite repository now has a separate authenticated service wrapper and loopback-first HTTP bootstrap. See [SQLite runtime](SQLITE_RUNTIME.md). It derives sender identity from adapter tokens, scopes inbox/lease/transition operations, enforces thread membership/privacy, and is tested independently. It is **not** connected to the existing relay/runtime and has not replaced the active JSON relay. Do not treat its CI pass as a production cutover.
+
+The optional standalone service uses `npm run sqlite:serve`, `MOCHI_SQLITE_ADAPTER_TOKENS_JSON`, and `MOCHI_SQLITE_DB`. It binds to `127.0.0.1:8788` by default. Provision principal/adapter records locally first; never commit token values. A non-loopback bind is an explicit private-network exposure decision and must be secured separately.
+
 ## Event API
 
 All endpoints are under `/v1`.
