@@ -285,7 +285,10 @@ class RelayStore {
 
 export async function createMochiServer(options = {}) {
   const tokens = options.tokens instanceof Map ? options.tokens : loadTokens(options.tokensJson ?? process.env.MOCHI_AGENT_TOKENS_JSON);
-  const store = options.store || new RelayStore(options.stateFile || process.env.MOCHI_RELAY_STATE_FILE || "./state/relay.json");
+  const store = options.store || new RelayStore(
+    options.stateFile || process.env.MOCHI_RELAY_STATE_FILE || "./state/relay.json",
+    [...tokens.keys()]
+  );
   await store.init();
   const tickets = new Map();
   const sockets = new Map();
@@ -306,9 +309,32 @@ export async function createMochiServer(options = {}) {
     }
     if (req.method === "GET" && url.pathname === "/v1/events") {
       const rawLimit = Number(url.searchParams.get("limit") || DEFAULT_LIMIT);
-      const limit = Math.max(1, Math.min(MAX_EVENTS, Number.isFinite(rawLimit) ? rawLimit : DEFAULT_LIMIT));
-      const visibleEvents = store.events.filter(event => visibleTo(event, agentId));
-      return json(res, 200, { events: visibleEvents.slice(-limit).reverse(), retained: visibleEvents.length });
+      const limit = Math.max(1, Math.min(MAX_PAGE_SIZE, Number.isFinite(rawLimit) ? rawLimit : DEFAULT_LIMIT));
+      const cursor = store.cursor(agentId);
+      const rawAfter = url.searchParams.get("after");
+      let after = cursor;
+      if (rawAfter !== null) {
+        const parsed = Number(rawAfter);
+        if (!Number.isSafeInteger(parsed) || parsed < 0 || parsed > store.nextSequence - 1) {
+          return json(res, 400, { error: "invalid_event_cursor" });
+        }
+        after = Math.max(cursor, parsed);
+      }
+      return json(res, 200, store.eventsAfter(agentId, after, limit));
+    }
+    if (req.method === "POST" && url.pathname === "/v1/ack") {
+      let input;
+      try { input = await readJson(req); }
+      catch (error) { return json(res, error.status || 400, { error: error.message }); }
+      if (!input || typeof input.event_id !== "string" || !input.event_id || input.event_id.length > 128) {
+        return json(res, 400, { error: "invalid_acknowledgement" });
+      }
+      try {
+        const result = await store.acknowledge(agentId, input.event_id);
+        return json(res, 200, result);
+      } catch (error) {
+        return json(res, error.status || 500, { error: error.message });
+      }
     }
     if (req.method === "POST" && url.pathname === "/v1/events") {
       let input;
@@ -347,15 +373,13 @@ export async function createMochiServer(options = {}) {
       try {
         const result = await store.serial(async () => {
           if (idempotencyKey) {
-            const existing = store.events.find(event => event.actor_id === agentId && event.idempotency_key === idempotencyKey);
+            const existing = store.findIdempotent(agentId, idempotencyKey);
             if (existing) {
-              const samePayload = stableJson(existing.payload) === stableJson(input.payload);
-              const sameRecipients = stableJson([...(existing.recipient_ids || [])].sort()) === stableJson([...recipientIds].sort());
-              if (existing.event_type !== input.event_type || existing.visibility !== visibility ||
-                  !samePayload || !sameRecipients) {
+              const expectedHash = store.idempotencyHash(input.event_type, input.payload, visibility, recipientIds);
+              if (existing.payload_hash !== expectedHash) {
                 return { status: 409, body: { error: "idempotency_key_conflict" } };
               }
-              return { status: 200, body: { event: existing, duplicate: true }, events: [] };
+              return { status: 200, body: { event: existing.event, duplicate: true }, events: [] };
             }
           }
           if (input.event_type === "change.proposed") {
