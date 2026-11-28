@@ -310,17 +310,21 @@ export async function createMochiServer(options = {}) {
     if (req.method === "GET" && url.pathname === "/v1/events") {
       const rawLimit = Number(url.searchParams.get("limit") || DEFAULT_LIMIT);
       const limit = Math.max(1, Math.min(MAX_PAGE_SIZE, Number.isFinite(rawLimit) ? rawLimit : DEFAULT_LIMIT));
-      const cursor = store.cursor(agentId);
-      const rawAfter = url.searchParams.get("after");
-      let after = cursor;
-      if (rawAfter !== null) {
-        const parsed = Number(rawAfter);
-        if (!Number.isSafeInteger(parsed) || parsed < 0 || parsed > store.nextSequence - 1) {
-          return json(res, 400, { error: "invalid_event_cursor" });
+      const result = await store.serial(() => {
+        const cursor = store.cursor(agentId);
+        const rawAfter = url.searchParams.get("after");
+        let after = cursor;
+        if (rawAfter !== null) {
+          const parsed = Number(rawAfter);
+          if (!Number.isSafeInteger(parsed) || parsed < 0 || parsed > store.nextSequence - 1) {
+            return { error: "invalid_event_cursor" };
+          }
+          after = Math.max(cursor, parsed);
         }
-        after = Math.max(cursor, parsed);
-      }
-      return json(res, 200, store.eventsAfter(agentId, after, limit));
+        return { page: store.eventsAfter(agentId, after, limit) };
+      });
+      if (result.error) return json(res, 400, { error: result.error });
+      return json(res, 200, result.page);
     }
     if (req.method === "POST" && url.pathname === "/v1/ack") {
       let input;
