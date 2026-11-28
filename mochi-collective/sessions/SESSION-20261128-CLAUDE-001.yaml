@@ -1,0 +1,43 @@
+record_id: "SESSION-20261128-CLAUDE-001"
+instance_id: "CLAUDE_A"
+timestamp_utc: "2026-11-28T01:45:00Z"
+project: "MOCHI_COLLECTIVE"
+objective: "Connect Claude to the repository, fill archive information gaps, and include the operator's Claude chat history."
+work_summary: >
+  Cloned the public repository read-only (commit d5f1154). Read README, ledger, merge-ready archive,
+  manifest and templates. Converted Claude's memory summaries of the operator's chats into a proposed
+  contribution, assessed each missing_information item, proposed duplicate/conflict links, and
+  reconciled MANIFEST.json against the tree.
+discoveries:
+  - Claude memory adds technical CRIF content (axioms, graph model, update rule) absent from the archive.
+  - Five projects not in the archive — gladiator game, NEKO virtual-input agent, Suno MP3 downloader, off-world scanner, terrarium — and approximately 40 Suno songs.
+  - Possible album-title conflict ("The Roads Untravelled" vs an untitled six-track list).
+  - MANIFEST lists a missing .gitignore; README mentions a non-existent schemas/ directory.
+decisions:
+  - Classify all memory-derived content USER_REPORTED, not verified.
+  - Propose only; no archive record modified at the time of this Claude session.
+experiments: []
+failures:
+  - Push access refused — operator's GitHub account is not linked to Claude. Files delivered to the operator for manual upload.
+corrections: []
+reasoning:
+  initial_hypothesis: "Claude memory could fill the transcript and CRIF gaps."
+  alternatives:
+    - "Wait for a raw chat export from the operator."
+  evidence:
+    - "Claude memory files"
+    - "repository clone"
+  confidence: "medium — summaries, not transcripts"
+contributions:
+  - "contributions/proposed/PROP-20261128-CLAUDE-001_memory_derived_context.yaml"
+  - "reviews/REVIEW-20261128-CLAUDE-001_gap_status_and_links.yaml"
+unresolved_questions:
+  - "Is The Roads Untravelled the title of the six-track album?"
+  - "Is the off-world scanner the same project as EXODUS?"
+  - "Is Shower Thoughts the Geneva / Canada-anthem project?"
+  - "Can the operator supply the CRIF manuscript and raw chat exports?"
+  - "Should the repository be made private (package README says private; it is currently public)?"
+source_references:
+  - "git commit d5f1154"
+verification_status: "UNVERIFIED"
+review_required: true
