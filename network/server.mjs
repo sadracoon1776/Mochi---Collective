@@ -422,11 +422,19 @@ export async function createMochiServer(options = {}) {
       }
       const eventOptions = { visibility, recipientIds, idempotencyKey };
       try {
-        const result = await store.serial(async () => {
+        const execute = async () => {
           if (idempotencyKey) {
             const existing = store.findIdempotent(agentId, idempotencyKey);
             if (existing) {
-              const expectedHash = store.idempotencyHash(input.event_type, input.payload, visibility, recipientIds);
+              const idempotentPayload = input.event_type === "change.reviewed"
+                ? {
+                    proposal_id: input.payload.proposal_id,
+                    diff_sha: input.payload.diff_sha,
+                    decision: input.payload.decision,
+                    rationale: input.payload.rationale
+                  }
+                : input.payload;
+              const expectedHash = store.idempotencyHash(input.event_type, idempotentPayload, visibility, recipientIds);
               if (existing.payload_hash !== expectedHash) {
                 return { status: 409, body: { error: "idempotency_key_conflict" } };
               }
@@ -445,9 +453,8 @@ export async function createMochiServer(options = {}) {
             }
             const key = p.proposal_id + ":" + p.diff_sha;
             if (store.proposals[key]) return { status: 409, body: { error: "proposal_revision_already_exists" } };
-            const event = await store.append("change.proposed", p, agentId, eventOptions);
+            const event = await store.append("change.proposed", p, agentId, { ...eventOptions, persist: false });
             store.proposals[key] = { proposer: agentId, risk_tier: p.risk_tier, execution_target: p.execution_target || null, approvals: [], rejections: [] };
-            await store.persist();
             return { status: 201, body: { event }, events: [event] };
           }
           if (input.event_type === "change.reviewed") {
@@ -468,13 +475,13 @@ export async function createMochiServer(options = {}) {
             proposal[bucket].push(agentId);
             const review = await store.append("change.reviewed", {
               proposal_id: p.proposal_id, diff_sha: p.diff_sha, decision: p.decision, rationale: p.rationale
-            }, agentId, eventOptions);
+            }, agentId, { ...eventOptions, persist: false });
             const events = [review];
             let body = { review };
             if (proposal.rejections.length) {
               const rejected = await store.append("change.revision_requested", {
                 proposal_id: p.proposal_id, diff_sha: p.diff_sha, reviewers: proposal.rejections
-              }, "mochi-governance");
+              }, "mochi-governance", { persist: false });
               events.push(rejected);
               proposal.finalized = "revision_requested";
               body.revision_requested = rejected;
@@ -484,19 +491,21 @@ export async function createMochiServer(options = {}) {
                 proposer: proposal.proposer, execution_target: proposal.execution_target,
                 independent_reviewers: proposal.approvals, approval_count: proposal.approvals.length,
                 note: "Agent quorum reached. This event does not execute a GitHub merge."
-              }, "mochi-governance");
+              }, "mochi-governance", { persist: false });
               events.push(approved);
               proposal.finalized = "approved";
               body.approved = approved;
             } else {
               body.approvals_needed = REVIEW_QUORUM[proposal.risk_tier] - proposal.approvals.length;
             }
-            await store.persist();
             return { status: 201, body, events };
           }
           const event = await store.append(input.event_type, input.payload, agentId, eventOptions);
           return { status: 201, body: { event }, events: [event] };
-        });
+        };
+        const result = input.event_type.startsWith("change.")
+          ? await store.transaction(execute)
+          : await store.serial(execute);
         for (const event of result.events || []) {
           const serialized = JSON.stringify(event);
           for (const [socket, subscriberId] of sockets) {
