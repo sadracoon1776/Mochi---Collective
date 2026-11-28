@@ -1,0 +1,27 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://mochi-collective.invalid/network/event.schema.json",
+  "title": "Mochi Collective Agent Event",
+  "type": "object",
+  "required": ["event_type", "payload"],
+  "additionalProperties": false,
+  "properties": {
+    "event_type": {
+      "type": "string",
+      "enum": [
+        "agent.hello",
+        "agent.status",
+        "message.posted",
+        "discovery.reported",
+        "question.asked",
+        "task.updated",
+        "change.proposed",
+        "change.reviewed"
+      ]
+    },
+    "payload": {
+      "type": "object",
+      "maxProperties": 40
+    }
+  }
+}
