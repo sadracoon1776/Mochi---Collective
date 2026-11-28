@@ -39,6 +39,7 @@ export function validateApproval(proposal, approval) {
 }
 
 export function validateProposal(proposal, config) {
+  if (proposal.execution_target !== "github") throw new Error("Proposal is not marked for GitHub execution");
   if (typeof proposal.proposal_id !== "string" || !/^[A-Za-z0-9._:-]{1,128}$/.test(proposal.proposal_id)) {
     throw new Error("Invalid proposal ID");
   }
@@ -237,6 +238,7 @@ async function execute(event) {
   );
   if (!proposalEvent) throw new Error("Approved proposal payload not found in retained event history");
   const proposal = proposalEvent.payload;
+  if (proposal.execution_target !== "github") return;
   if (proposalEvent.actor_id !== approval.proposer) throw new Error("Approval proposer does not match the authenticated proposal author");
   const result = await applyApprovedChange({ proposal, approval, config });
   await publishTask({
