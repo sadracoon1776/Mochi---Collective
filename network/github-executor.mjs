@@ -69,10 +69,10 @@ export function validateProposal(proposal, config) {
       throw new Error(`Invalid base blob SHA for ${p}`);
     }
     const fileBytes = Buffer.byteLength(file.content, "utf8");
-    if (fileBytes > 900_000) throw new Error(`File exceeds 900 KB limit: ${p}`);
+    if (fileBytes > 100_000) throw new Error(`File exceeds 100 KB limit: ${p}`);
     totalBytes += fileBytes;
   }
-  if (totalBytes > 1_500_000) throw new Error("Proposal exceeds 1.5 MB total content limit");
+  if (totalBytes > 120_000) throw new Error("Proposal exceeds 120 KB total content limit");
   if (canonicalDiffSha(proposal.files) !== proposal.diff_sha) {
     throw new Error("Proposal diff_sha does not match canonical file payload");
   }
