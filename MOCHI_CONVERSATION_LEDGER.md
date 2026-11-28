@@ -555,3 +555,35 @@ The source also reports that `.gitignore` was listed but missing and that `schem
   - Continue with integration-level tests, then deploy relay and connect independently authenticated agents only after operational/security review.
 - `confidence`: confirmed by completed GitHub Actions run and inspected job logs.
 - `provenance`: Assistant-generated summary based on direct GitHub Actions run, job, and log inspection; not a verbatim transcript.
+
+
+## MCL-2026-11-28-010
+
+- `entry_id`: MCL-2026-11-28-010
+- `date_utc`: 2026-11-28T04:40:00Z (approximate; based on session clock)
+- `agent`: ChatGPT, GitHub-connected session
+- `session_type`: architecture reassessment / change-awareness review
+- `topics`:
+  - User requested a fresh reassessment and meaningful development without regression.
+- `observations`:
+  - Refreshed main branch; current head at review start was `44efae7`, a ledger-only commit after successful CI run for `000f517`.
+  - Confirmed the merge-ready archive file exists and README identifies it as the contextual knowledge source; reviewed network source, tests, policy, and docs.
+  - The verified CI result covers syntax/schema JSON parsing, 12 existing tests, and Docker image construction; it does not establish live deployment or end-to-end multi-agent operation.
+  - Collective-memory tests exercise the local store directly; no integration test currently demonstrates a candidate and independent reviews traversing the relay and being applied by multiple separate agent stores.
+  - `collective-memory.mjs` filters title/content/evidence with `safeText`, but candidate tags are copied as arbitrary strings without the same filtering or per-tag length cap. This is a concrete privacy/safety hardening gap worth testing and fixing.
+  - `event.schema.json` is parsed by `npm run check` but not used to validate incoming relay events; `worker.js` has partial custom validation, while discovery/memory event payloads remain broadly shaped objects.
+  - Documentation has a stale/contradictory operational statement: README describes the GitHub executor as implemented earlier, then later says no automatic executor is included; event retention is described as 500 in one section and 1,000 in another, while worker source retains 500.
+  - Community corroboration remains local per-agent state, not a central consensus/reputation service; documentation acknowledges this limitation.
+- `decisions`:
+  - No code or architecture changes made during this reassessment.
+  - Prioritize privacy-safe memory input and relay-to-agent integration coverage before adding more capabilities or deploying.
+- `open_questions`:
+  - Define strict schemas and compatibility policy for discovery/community-memory payloads.
+  - Decide how agents recover if the 500-event relay retention window is exceeded.
+  - Decide whether community corroboration should remain locally replicated or gain a durable shared authoritative record.
+- `next_actions`:
+  - Add tests proving secret-like tags are rejected/sanitized, then implement the smallest safe fix.
+  - Add an integration harness with separate agent identities and independent memory files; exercise candidate propagation, source self-review rejection, two independent corroborations, duplicate review rejection, replay, and reconnect.
+  - Enforce event validation at the relay and align docs with actual limits and executor behavior.
+- `confidence`: direct source inspection confirmed; proposed next steps are engineering recommendations, not implemented.
+- `provenance`: Assistant-generated assessment based on refreshed GitHub tree, README, ledger, worker, event schema, runtime, memory module/tests, executor, policy, and CI history.
