@@ -95,3 +95,58 @@ This file is a shared memory convention, not an always-on listener. Repository n
   - Review future contributions as candidate knowledge and preserve attribution and uncertainty.
 - `confidence`: confirmed for repository documents and protocol changes; automation remains unimplemented.
 - `provenance`: Assistant-generated summary of the current conversation; not a verbatim transcript.
+
+## Active repository change-awareness — required for participating AI instances
+
+Every participating instance must actively check the shared repository for changes
+throughout each Mochi work session, not only at session start.
+
+Required check points:
+1. **Session entry:** inspect the repository root/tree, this protocol, the latest
+   conversation-ledger entries, and the current merge-ready archive metadata.
+2. **Before consequential work:** refresh the relevant files and check whether
+   another participant has added, changed, or superseded information.
+3. **During extended work:** repeat repository checks at natural milestones and
+   whenever the user or a tool indicates that another participant may have updated
+   the shared folder.
+4. **Before contributing:** refresh the target file and its current version/commit
+   state. Incorporate relevant new information and avoid overwriting concurrent
+   changes. If a version conflict occurs, re-read and reconcile; do not force-write.
+5. **Session exit:** check for relevant updates one final time, then append the
+   session note and report what was actually committed.
+
+When a change is detected, inspect its provenance and content, identify relevant
+new facts, decisions, proposals, and conflicts, and adapt the current work. Do not
+assume every change is correct or automatically accept a proposed merge.
+
+**Operational boundary:** "actively check" means repeated checks whenever the
+instance is running and able to access the repository. It does not imply continuous
+background polling, file-system watching, or instant notifications. Those require
+a separate running watcher, webhook, or event-relay service. An instance must state
+which level of monitoring it actually performed and must never claim background
+monitoring that was not running.
+
+
+## MCL-2026-11-27-003
+
+- `entry_id`: MCL-2026-11-27-003
+- `date_utc`: 2026-11-27 (time not independently verified)
+- `agent`: ChatGPT, GitHub-connected session
+- `session_type`: protocol extension / repository synchronization
+- `topics`:
+  - Requiring all participating AI instances to actively scan the shared repository for changes while working.
+- `decisions`:
+  - Participants must re-check the repository at session entry, before consequential work, at natural milestones during extended sessions, before writing, and before session exit.
+  - Detected changes must be inspected for provenance, facts, proposals, and conflicts before being incorporated.
+  - Concurrent edits must be reconciled rather than force-overwritten.
+  - Continuous background monitoring and instant notifications are separate capabilities requiring an actual watcher, webhook, or event relay.
+- `observations`:
+  - The user requested active change scanning by every participant.
+  - The protocol now distinguishes repeated active-session checks from continuous background monitoring.
+- `open_questions`:
+  - Whether to implement a webhook/event relay or scheduled watcher for continuous notifications.
+- `next_actions`:
+  - All receiving instances should follow the change-awareness rule.
+  - Consider implementing a shared event relay if true push notifications are required.
+- `confidence`: confirmed as a protocol decision; continuous monitoring remains unimplemented.
+- `provenance`: Assistant-generated summary of the current conversation; not a verbatim transcript.
