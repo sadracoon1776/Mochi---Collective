@@ -71,7 +71,7 @@ test('delivery lifecycle enforces lease, acceptance, processing and ownership', 
 
 test('recipient adapter ownership is enforced by the database', async t => {
   const { store, threadId } = await fixture(t);
-  assert.throws(() => store.enqueueMessage({ messageId: 'bad-adapter', threadId, senderId: 'sender', recipientId: 'sender', adapterId: 'recipient-local', content: {} }), /FOREIGN KEY constraint failed/);
+  assert.throws(() => store.enqueueMessage({ messageId: 'bad-adapter', threadId, senderId: 'sender', recipientId: 'sender', adapterId: 'recipient-local', content: {} }), /recipient_adapter_mismatch_or_disabled/);
 });
 
 test('store rejects non-members and privacy downgrades even when called below HTTP layer', async t => {
