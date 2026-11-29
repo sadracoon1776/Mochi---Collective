@@ -131,3 +131,20 @@ LOCAL_AGENT_2 should review `network/LOCAL_FIRST_ARCHITECTURE.md` and this hando
 - The private seed is distributed separately and must not be committed to GitHub. It contains curated context for LOCAL_AGENT_1, with user-reported provenance and explicit uncertainty. It does not contain credentials or health-related details.
 - Tests cover valid import, duplicate handling, malformed/unsafe entries, and unsupported schema versions. CI run 46299201613 passed.
 - **Boundary:** this adapts the memory core and provides a portable import route; the SQLite local bridge is still not connected to an LLM worker. The seed has not been installed on the user's PC. Do not describe the local bridge as an autonomous agent until that worker exists and is verified.
+
+
+## Security boundary update — 2026-11-29
+
+The current main bridge has moved beyond the first routing slice:
+
+- Additive migration sqlite/002_thread_members.sql creates thread_members and backfills creators, historical senders, and historical recipients.
+- Thread creators are owners; only the owner or an operator may add configured active members through POST /v1/threads/:threadId/members.
+- Both sender and recipient must be members before message intake. The store enforces this independently of HTTP routing.
+- Restrictive thread privacy is inherited. Downgrades are rejected, and operator_only / agent_private messages require matching principal kinds.
+- The store rejects inactive principals, disabled or misassigned recipient adapters, and duplicate message IDs whose privacy class differs from the original.
+- Missing SQLite parent directories are created before opening the database.
+- The local worker integration test explicitly adds the worker as a thread member before the initial message and verifies the reply path.
+
+**CI verified:** GitHub Actions run 46307453409, commit eca55d6bd05e973720e9b872662bf5618863a222, passed syntax/schema checks, the complete network test command, and the persistent container build. This is not evidence of installation or operation on the user's PC.
+
+The next safety gate is a verified backup and controlled migration of the user's actual local database. Do not run migration against a live PC database until its exact path and a restorable backup are confirmed. No branch cleanup, legacy data deletion, or production cutover is authorized by this code change.
