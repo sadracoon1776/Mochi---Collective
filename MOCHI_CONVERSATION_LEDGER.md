@@ -1155,3 +1155,27 @@ The source also reports that `.gitignore` was listed but missing and that `schem
   - Treat this as USER_REPORTED context; do not infer legal qualifications or aircraft endorsements.
 - `confidence`: high that this accurately records the user's clarification; aircraft and training particulars remain user-reported.
 - `provenance`: Assistant-authored synthesis of the user's statements in this conversation.
+
+## MCL-2026-11-28-024
+
+- `entry_id`: MCL-2026-11-28-024
+- `date_utc`: 2026-11-28 (exact time not independently recorded)
+- `agent`: ChatGPT, GitHub-connected session; logical LOCAL_AGENT role not asserted.
+- `session_type`: additional correction and detail for reported flight experience
+- `topics`:
+  - User answered the open question about whether they actually controlled the aircraft during the age-15 glider-tow flight and added a landing recollection.
+- `observations`:
+  - User reports that they did land the single-engine propeller aircraft involved in the previously described glider tow.
+  - User describes the landing as a small bounce followed by a smooth, "limousine" landing.
+  - User recalls minimal turbulence while they were handling the aircraft.
+  - User says their first commercial-aircraft flight as a passenger occurred in 2025 and that its landing was rough by comparison.
+- `correction_and_scope`:
+  - The earlier open question about whether the user ever took control is now answered in the affirmative at the level of the user's account: they report handling and landing the aircraft.
+  - Exact aircraft make/model, control duration, instructor supervision, precise division of control during approach and touchdown, and formal licence/rating status remain unspecified.
+  - The commercial-flight comparison is subjective and does not establish objective comparative landing quality.
+- `artifacts`:
+  - `MOCHI_COLLECTIVE_MERGE_READY_2026-11-28.yaml` — added `disc-flight-training-and-landing-clarification-2026-11-28` as a new USER_REPORTED discovery, linked to the preceding flight-training clarification.
+- `next_actions`:
+  - Preserve this account as user-reported experience; do not infer current legal qualifications or aircraft endorsements.
+- `confidence`: high that this accurately records the user's statement; aircraft and flight particulars are not independently verified.
+- `provenance`: Assistant-authored synthesis of the user's statements in this conversation; not a verbatim transcript.
