@@ -208,6 +208,19 @@ class RelayStore {
       }
       if (event.idempotency_key) this.indexIdempotency(event);
     }
+    for (const proposal of Object.values(this.proposals)) {
+      if (proposal && !Array.isArray(proposal.required_recipients)) {
+        const proposalPayload = proposal.proposal_payload;
+        const proposalEvent = proposalPayload && this.events.find(event =>
+          event.event_type === "change.proposed" &&
+          event.payload?.proposal_id === proposalPayload.proposal_id &&
+          event.payload?.diff_sha === proposalPayload.diff_sha
+        );
+        proposal.required_recipients = proposalEvent
+          ? [...(this.requiredRecipients[proposalEvent.event_id] || [])]
+          : [...this.agentIds];
+      }
+    }
 
     for (const [eventId, compacted] of Object.entries(this.compactedEvents)) {
       if (!compacted || typeof compacted !== "object" ||
@@ -259,6 +272,7 @@ class RelayStore {
       payload_hash: this.idempotencyHash(
         event.event_type, event.payload, event.visibility || "shared", event.recipient_ids || []
       ),
+      required_recipients: [...(this.requiredRecipients[event.event_id] || [])],
       event: {
         event_id: event.event_id,
         sequence: event.sequence,
@@ -478,6 +492,9 @@ export async function createMochiServer(options = {}) {
       }
       const proposal = await store.serial(() => store.proposals[proposalId + ":" + diffSha] || null);
       if (!proposal?.proposal_payload) return json(res, 404, { error: "proposal_payload_not_found" });
+      if (!Array.isArray(proposal.required_recipients) || !proposal.required_recipients.includes(agentId)) {
+        return json(res, 403, { error: "agent_not_in_proposal_recipient_snapshot" });
+      }
       return json(res, 200, {
         proposal: proposal.proposal_payload,
         proposer: proposal.proposer,
@@ -551,11 +568,17 @@ export async function createMochiServer(options = {}) {
               if (input.event_type === "change.proposed") {
                 const proposal = input.payload;
                 const proposalKey = proposal.proposal_id + ":" + proposal.diff_sha;
+                const requiredRecipients = existing.required_recipients ||
+                  store.requiredRecipients[existing.event.event_id] || [];
+                if (!requiredRecipients.length) {
+                  return { status: 409, body: { error: "proposal_recipient_snapshot_missing" } };
+                }
                 store.proposals[proposalKey] ||= {
                   proposer: agentId,
                   risk_tier: proposal.risk_tier,
                   execution_target: proposal.execution_target || null,
                   proposal_payload: proposal,
+                  required_recipients: [...requiredRecipients],
                   approvals: [],
                   rejections: []
                 };
@@ -582,6 +605,7 @@ export async function createMochiServer(options = {}) {
               risk_tier: p.risk_tier,
               execution_target: p.execution_target || null,
               proposal_payload: p,
+              required_recipients: [...(store.requiredRecipients[event.event_id] || [])],
               approvals: [],
               rejections: []
             };
@@ -597,6 +621,9 @@ export async function createMochiServer(options = {}) {
             const key = p.proposal_id + ":" + p.diff_sha;
             const proposal = store.proposals[key];
             if (!proposal) return { status: 404, body: { error: "proposal_revision_not_found" } };
+            if (Array.isArray(proposal.required_recipients) && !proposal.required_recipients.includes(agentId)) {
+              return { status: 403, body: { error: "agent_not_in_proposal_recipient_snapshot" } };
+            }
             if (proposal.finalized) return { status: 409, body: { error: "proposal_revision_already_finalized" } };
             if (proposal.proposer === agentId) return { status: 403, body: { error: "proposer_cannot_review_own_change" } };
             if (proposal.approvals.includes(agentId) || proposal.rejections.includes(agentId)) {
