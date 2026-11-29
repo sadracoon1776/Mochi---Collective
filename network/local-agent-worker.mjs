@@ -94,6 +94,7 @@ export function createLocalAgentWorker(options = {}) {
     if (!claimed.delivery || !claimed.message) return false;
     const { delivery } = claimed;
     const { message } = claimed;
+    let accepted = false;
     try {
       const reply = await generateReply(message);
       const replyId = deterministicUuid(`mochi-local-reply:${message.message_id}:${agentId}`);
@@ -110,10 +111,12 @@ export function createLocalAgentWorker(options = {}) {
         })
       });
       await localApi(`/v1/deliveries/${delivery.delivery_id}/accepted`, { method: "POST", body: "{}" });
+      accepted = true;
       await localApi(`/v1/deliveries/${delivery.delivery_id}/processed`, { method: "POST", body: "{}" });
       return true;
     } catch (error) {
       try {
+        if (accepted) throw new Error("delivery_was_accepted; retry is not valid after acceptance");
         await localApi(`/v1/deliveries/${delivery.delivery_id}/retry`, {
           method: "POST",
           body: JSON.stringify({
