@@ -804,3 +804,27 @@ test("idempotency index still deduplicates after the original event is compacted
   assert.equal(retryBody.duplicate, true);
   assert.equal(retryBody.event.event_id, originalEvent.event_id);
 });
+
+
+test("read-only history includes acknowledged visible events without advancing cursors", async (t) => {
+  const { base, headers, relay } = await fixture(t);
+  const shared = await relay.store.serial(() => relay.store.append(
+    "message.posted", { text: "shared retained history" }, "AGENT_A"
+  ));
+  await relay.store.acknowledge("AGENT_A", shared.event_id);
+  await relay.store.acknowledge("AGENT_B", shared.event_id);
+  const direct = await relay.store.serial(() => relay.store.append(
+    "message.posted", { text: "private to B" }, "AGENT_A",
+    { visibility: "direct", recipientIds: ["AGENT_B"] }
+  ));
+  await relay.store.acknowledge("AGENT_B", direct.event_id);
+
+  const historyA = await (await fetch(base + "/v1/history?limit=30", { headers: headers("AGENT_A") })).json();
+  const historyB = await (await fetch(base + "/v1/history?limit=30", { headers: headers("AGENT_B") })).json();
+  assert.deepEqual(historyA.events.map(event => event.event_id), [shared.event_id]);
+  assert.deepEqual(historyB.events.map(event => event.event_id), [direct.event_id, shared.event_id]);
+
+  const feedA = await (await fetch(base + "/v1/events?limit=30", { headers: headers("AGENT_A") })).json();
+  assert.deepEqual(feedA.events, []);
+  assert.equal(relay.store.cursor("AGENT_A"), shared.sequence);
+});
