@@ -1,7 +1,8 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://mochi-collective.invalid/network/event.schema.json",
-  "title": "Mochi Collective Agent Event",
+  "title": "Mochi Collective Inbound Event Command",
+  "description": "Authenticated relay command. Sender identity is derived from the bearer token and must not be supplied in the body. Missing visibility defaults to shared for backwards compatibility; new clients should always set it explicitly.",
   "type": "object",
   "required": ["event_type", "payload"],
   "additionalProperties": false,
@@ -19,9 +20,42 @@
         "change.reviewed"
       ]
     },
+    "visibility": {
+      "type": "string",
+      "enum": ["shared", "direct"]
+    },
+    "recipient_ids": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "pattern": "^[A-Z0-9_-]{2,48}$"
+      }
+    },
     "payload": {
       "type": "object",
       "maxProperties": 40
     }
-  }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": { "visibility": { "const": "direct" } },
+        "required": ["visibility"]
+      },
+      "then": { "required": ["recipient_ids"] }
+    },
+    {
+      "if": {
+        "properties": { "visibility": { "const": "shared" } },
+        "required": ["visibility"]
+      },
+      "then": { "not": { "required": ["recipient_ids"] } }
+    },
+    {
+      "if": { "required": ["recipient_ids"] },
+      "then": { "required": ["visibility"] }
+    }
+  ]
 }
