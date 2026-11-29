@@ -401,3 +401,64 @@ test("proposal and review retries are idempotent and recover proposal state", as
     event.event_type === "change.reviewed" && event.idempotency_key === "review:event-77"
   ).length, 1);
 });
+
+
+test("relay idempotency survives restart, validates key bounds, and binds recipient metadata", async (t) => {
+  const dir = await fs.mkdtemp(path.join(os.tmpdir(), "mochi-idempotency-restart-"));
+  const stateFile = path.join(dir, "relay.json");
+  const tokenA = "a".repeat(40);
+  const tokenB = "b".repeat(40);
+  const tokensJson = JSON.stringify({ AGENT_A: tokenA, AGENT_B: tokenB });
+  const firstRelay = await createMochiServer({ tokensJson, host: "127.0.0.1", port: 0, stateFile });
+  const firstAddress = await firstRelay.listen();
+  const firstBase = `http://127.0.0.1:${firstAddress.port}`;
+  const headers = token => ({ Authorization: `Bearer ${token}`, "Content-Type": "application/json" });
+  const firstPost = await fetch(firstBase + "/v1/events", {
+    method: "POST",
+    headers: headers(tokenA),
+    body: JSON.stringify({
+      event_type: "message.posted", idempotency_key: "persisted-key",
+      visibility: "direct", recipient_ids: ["AGENT_B"], payload: { text: "persist this once" }
+    })
+  });
+  assert.equal(firstPost.status, 201);
+  const firstEvent = (await firstPost.json()).event;
+  await firstRelay.close();
+
+  const secondRelay = await createMochiServer({ tokensJson, host: "127.0.0.1", port: 0, stateFile });
+  t.after(async () => {
+    await secondRelay.close();
+    await fs.rm(dir, { recursive: true, force: true });
+  });
+  const secondAddress = await secondRelay.listen();
+  const secondBase = `http://127.0.0.1:${secondAddress.port}`;
+  const retry = await fetch(secondBase + "/v1/events", {
+    method: "POST",
+    headers: headers(tokenA),
+    body: JSON.stringify({
+      event_type: "message.posted", idempotency_key: "persisted-key",
+      visibility: "direct", recipient_ids: ["AGENT_B"], payload: { text: "persist this once" }
+    })
+  });
+  assert.equal(retry.status, 200);
+  assert.equal((await retry.json()).event.event_id, firstEvent.event_id);
+
+  const conflictingRecipients = await fetch(secondBase + "/v1/events", {
+    method: "POST",
+    headers: headers(tokenA),
+    body: JSON.stringify({
+      event_type: "message.posted", idempotency_key: "persisted-key",
+      visibility: "direct", recipient_ids: ["AGENT_A"], payload: { text: "persist this once" }
+    })
+  });
+  assert.equal(conflictingRecipients.status, 409);
+
+  for (const key of [" ", "x".repeat(201)]) {
+    const invalid = await fetch(secondBase + "/v1/events", {
+      method: "POST",
+      headers: headers(tokenA),
+      body: JSON.stringify({ event_type: "message.posted", idempotency_key: key, payload: { text: "bad key" } })
+    });
+    assert.equal(invalid.status, 400);
+  }
+});
