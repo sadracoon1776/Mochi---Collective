@@ -167,6 +167,16 @@ export class DurableEventProcessor {
     if (this.queue.length) await this.drain();
   }
 
+  async waitForRetry(waitMs) {
+    let remaining = Number.isFinite(waitMs) ? Math.max(0, waitMs) : 0;
+    while (remaining > 0 && !this.stopped) {
+      const interval = Math.min(remaining, 1000);
+      await this.sleep(interval);
+      remaining -= interval;
+    }
+    return !this.stopped;
+  }
+
   async drain() {
     if (this.processing) return this.drainPromise;
     if (this.stopped) return;
@@ -179,13 +189,10 @@ export class DurableEventProcessor {
         if (!row || !["pending", "retry_wait"].includes(row.status)) continue;
 
         if (row.next_attempt_at) {
-          const waitMs = Math.max(0, Date.parse(row.next_attempt_at) - Date.now());
-          if (waitMs > 0) {
-            await this.sleep(waitMs);
-            if (this.stopped) {
-              this.queue.unshift(eventId);
-              break;
-            }
+          const waitMs = Date.parse(row.next_attempt_at) - Date.now();
+          if (waitMs > 0 && !(await this.waitForRetry(waitMs))) {
+            this.queue.unshift(eventId);
+            break;
           }
         }
 
@@ -229,7 +236,7 @@ export class DurableEventProcessor {
             row.next_attempt_at = null;
           } else {
             row.status = "retry_wait";
-            const delay = this.baseDelayMs * (2 ** Math.max(0, row.attempt_count - 1));
+            const delay = Math.min(300000, this.baseDelayMs * (2 ** Math.max(0, row.attempt_count - 1)));
             row.next_attempt_at = new Date(Date.now() + delay).toISOString();
           }
         }
@@ -237,8 +244,11 @@ export class DurableEventProcessor {
         await this.persist();
 
         if (row.status === "retry_wait") {
-          const waitMs = Math.max(0, Date.parse(row.next_attempt_at) - Date.now());
-          if (waitMs) await this.sleep(waitMs);
+          const waitMs = Date.parse(row.next_attempt_at) - Date.now();
+          if (waitMs > 0 && !(await this.waitForRetry(waitMs))) {
+            this.queue.unshift(eventId);
+            break;
+          }
           if (this.stopped) {
             this.queue.unshift(eventId);
             break;
