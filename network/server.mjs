@@ -469,6 +469,22 @@ export async function createMochiServer(options = {}) {
       if (result.page?.error) return json(res, 400, { error: result.page.error });
       return json(res, 200, result.page);
     }
+    if (req.method === "GET" && url.pathname === "/v1/proposal") {
+      const proposalId = url.searchParams.get("proposal_id");
+      const diffSha = url.searchParams.get("diff_sha");
+      if (typeof proposalId !== "string" || proposalId.length < 1 || proposalId.length > 128 ||
+          typeof diffSha !== "string" || diffSha.length < 7 || diffSha.length > 128) {
+        return json(res, 400, { error: "invalid_proposal_lookup" });
+      }
+      const proposal = await store.serial(() => store.proposals[proposalId + ":" + diffSha] || null);
+      if (!proposal?.proposal_payload) return json(res, 404, { error: "proposal_payload_not_found" });
+      return json(res, 200, {
+        proposal: proposal.proposal_payload,
+        proposer: proposal.proposer,
+        risk_tier: proposal.risk_tier,
+        execution_target: proposal.execution_target || null
+      });
+    }
     if (req.method === "GET" && url.pathname === "/v1/history") {
       const rawLimit = Number(url.searchParams.get("limit") || 30);
       const limit = Math.max(1, Math.min(MAX_PAGE_SIZE, Number.isFinite(rawLimit) ? rawLimit : 30));
@@ -539,6 +555,7 @@ export async function createMochiServer(options = {}) {
                   proposer: agentId,
                   risk_tier: proposal.risk_tier,
                   execution_target: proposal.execution_target || null,
+                  proposal_payload: proposal,
                   approvals: [],
                   rejections: []
                 };
@@ -560,7 +577,14 @@ export async function createMochiServer(options = {}) {
             const key = p.proposal_id + ":" + p.diff_sha;
             if (store.proposals[key]) return { status: 409, body: { error: "proposal_revision_already_exists" } };
             const event = await store.append("change.proposed", p, agentId, eventOptions);
-            store.proposals[key] = { proposer: agentId, risk_tier: p.risk_tier, execution_target: p.execution_target || null, approvals: [], rejections: [] };
+            store.proposals[key] = {
+              proposer: agentId,
+              risk_tier: p.risk_tier,
+              execution_target: p.execution_target || null,
+              proposal_payload: p,
+              approvals: [],
+              rejections: []
+            };
             await store.persist();
             return { status: 201, body: { event }, events: [event] };
           }
