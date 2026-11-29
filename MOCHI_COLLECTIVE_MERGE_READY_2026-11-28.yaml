@@ -936,6 +936,36 @@ complete_knowledge_archive:
         statuses or accept links until the operator approves them.
 
 new_discoveries:
+- discovery_id: disc-aircraft-identification-and-procedure-clarification-2026-11-28
+  classification: USER_REPORTED
+  source: Operator clarification in conversation dated 2026-11-28
+  supersedes_or_clarifies:
+    - disc-flight-training-and-clarification-2026-11-28
+    - disc-flight-training-and-landing-clarification-2026-11-28
+  finding: >
+    The operator tentatively identifies the single-engine propeller aircraft
+    from the age-15 glider-tow experience as a Piper PA-18 (Super Cub), while
+    explicitly expressing uncertainty about the identification. They clarify
+    that they did not perform the takeoff and only handled the aircraft after
+    it was airborne. They recall realizing once airborne that the controls
+    were inverse to what they had expected; the precise meaning and control
+    configuration intended by "inverse" have not been clarified. The operator
+    separately reports knowing the operating sequences for a B-18. This is a
+    statement of procedural knowledge and is not evidence that they flew a
+    B-18.
+  experience_boundaries:
+    takeoff: Operator says they did not perform the takeoff.
+    airborne_control: Operator reports handling the aircraft after it was airborne.
+    landing: Prior discovery records the operator's report that they landed it.
+    aircraft_identification: Tentative PA-18 identification; not independently confirmed.
+    b18: Reported knowledge of operating sequences only; no B-18 flight claim.
+  interpretation_guardrails:
+    - Keep PA-18 as tentative user identification, not verified aircraft identity.
+    - Do not imply the operator performed the takeoff.
+    - Do not reinterpret "inverse controls" without clarification.
+    - Do not convert knowledge of B-18 sequences into a claim of B-18 flight experience, qualification, or certification.
+    - Preserve the distinction between user-reported hands-on experience, procedural knowledge, simulator experience, and formal qualifications.
+  confidence: high_that_this_records_the_operator_statement; aircraft_identification_and_control_description_remain_user_reported_and_ambiguous
 - discovery_id: disc-flight-training-and-landing-clarification-2026-11-28
   classification: USER_REPORTED
   source: Operator clarification in conversation dated 2026-11-28
