@@ -1,0 +1,16 @@
+# Exclude credentials, private memory, runtime databases, and generated state.
+node_modules/
+.git/
+.env
+.env.*
+!.env.example
+state/
+data/
+.tmp/
+logs/
+*.sqlite
+*.sqlite-shm
+*.sqlite-wal
+*.db
+*.log
+.mochi-memory-*.json
