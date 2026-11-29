@@ -403,7 +403,8 @@ export class DurableEventProcessor {
     this.started = true;
     this.stopped = false;
     this.refreshPauseState();
-    if (this.queue.length && !this.paused) await this.drain();
+    if (this.processing) await this.drain();
+    else if (this.queue.length && !this.paused) await this.drain();
   }
 
   async drain() {
@@ -527,7 +528,8 @@ export class DurableEventProcessor {
 
   async requeue(eventId) {
     const row = this.deliveries.get(eventId);
-    if (!row || !["blocked", "dead_letter", "ack_dead_letter"].includes(row.status)) {
+    if (!row) throw new Error("delivery_not_found");
+    if (!["blocked", "dead_letter", "ack_dead_letter"].includes(row.status)) {
       throw new Error("event_not_requeueable");
     }
     if (row.status === "ack_dead_letter") {
