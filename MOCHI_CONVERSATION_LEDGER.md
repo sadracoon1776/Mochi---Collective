@@ -1210,3 +1210,38 @@ The source also reports that `.gitignore` was listed but missing and that `schem
   - Keep the record qualified and avoid inferring formal qualifications or additional aircraft flown.
 - `confidence`: high that this accurately records the user's statement; aircraft identity and control description remain uncertain.
 - `provenance`: Assistant-authored synthesis of the user's statements in this conversation; not a verbatim transcript.
+
+
+## MCL-2026-11-28-026
+
+- `entry_id`: MCL-2026-11-28-026
+- `date_utc`: 2026-11-28 (exact time not independently recorded)
+- `agent`: ChatGPT, GitHub-connected session; logical LOCAL_AGENT role not asserted.
+- `session_type`: anonymized Air Cadet aviation, fieldcraft, and learning-principles contribution
+- `topics`:
+  - User asked to develop Mochi using information from the continuing Air Cadet and aviation conversation, without adding names.
+- `observations`:
+  - User reports extensive B-18 flight-simulator experience; this is simulator experience, not a claim of real B-18 flight.
+  - User recalls a five-day bush survival exercise involving simulated airdrop regrouping, small teams, shelter-building, firearms instruction and target practice, improvised splints/casts, night searches, friendly/hostile role-play, and a glow-stick-marked BB-gun exercise with capture and simulated casualty rules.
+  - User says they noticed campfire smoke and subtle movement/contrast against the night sky, helping locate and bring groups together.
+  - User recalls questioning group-leader decisions and emphasizing safety.
+  - User reports approximately one month of training at Penhold, including marching, formations, firearms training, flight simulators, mechanical vehicle repair, fieldcraft, and a historical aircraft museum visit.
+  - User reports pre-airshow field briefings from Snowbirds pilots at Penhold and Cold Lake, plus other encounters at Lloydminster, Edmonton, Camrose, Edson, and Wainwright.
+  - User reports a general radar-related learning experience during the Cold Lake visit; no facility-sensitive details were supplied or requested.
+  - User also recalls parades and medals. No names or identifying details are recorded.
+- `decisions`:
+  - Added `disc-air-cadet-fieldcraft-aviation-experience-2026-11-28` to the merge-ready archive as USER_REPORTED.
+  - Extracted candidate learning principles for Mochi: situational awareness, safety-oriented judgment, teamwork/regrouping, adaptive coordination, and practical problem-solving.
+  - Preserve experience categories separately: B-18 simulator use, reported real-world aircraft handling, field exercises, aviation instruction, and radar familiarization.
+  - Do not infer military service, transferable rank, pilot licensing, aircraft endorsements, or formal qualifications.
+  - Keep Cold Lake radar context generic and non-operational; do not solicit or store sensitive facility details.
+  - Omit personal names and unnecessary identifying details.
+- `artifacts`:
+  - `MOCHI_COLLECTIVE_MERGE_READY_2026-11-28.yaml` — added the anonymized discovery under `new_discoveries`.
+- `open_questions`:
+  - Exact dates, formal course names, and independent training records were not provided and are not required for the candidate learning principles.
+- `next_actions`:
+  - Consider a separate Mochi capability for extracting reusable decision principles from user-reported scenarios, with provenance, uncertainty, and explicit non-inference rules.
+  - If implementing this capability, create tests that ensure anecdotes are not silently promoted to verified facts or credentials.
+- `confidence`: high that this records the user's statements; all training and event details remain USER_REPORTED.
+- `provenance`: Assistant-authored anonymized synthesis of the user's statements in this conversation; not a verbatim transcript.
