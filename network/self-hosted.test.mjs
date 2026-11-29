@@ -966,3 +966,53 @@ test("compacted proposal idempotency retry restores payload and recipient snapsh
   assert.deepEqual(restored.proposal, payload);
   assert.deepEqual(relay.store.proposals["P-COMPACTED-RETRY:abcdef1234567"].required_recipients, ["AGENT_A", "AGENT_B"]);
 });
+
+
+test("legacy proposal payload and recipient snapshot migrate from retained event history", async (t) => {
+  const dir = await fs.mkdtemp(path.join(os.tmpdir(), "mochi-legacy-proposal-"));
+  const stateFile = path.join(dir, "relay.json");
+  t.after(() => fs.rm(dir, { recursive: true, force: true }));
+  const proposalPayload = {
+    proposal_id: "P-LEGACY-MIGRATE",
+    diff_sha: "abcdef1234567",
+    risk_tier: "routine",
+    execution_target: "github",
+    files: [{ path: "network/README.md", content: "migrated proposal payload" }]
+  };
+  await fs.writeFile(stateFile, JSON.stringify({
+    events: [{
+      event_id: "legacy-proposal-event",
+      actor_id: "AGENT_A",
+      event_type: "change.proposed",
+      payload: proposalPayload,
+      created_at: "2026-01-01T00:00:00.000Z"
+    }],
+    proposals: {
+      "P-LEGACY-MIGRATE:abcdef1234567": {
+        proposer: "AGENT_A",
+        risk_tier: "routine",
+        execution_target: "github",
+        approvals: [],
+        rejections: []
+      }
+    }
+  }));
+  const relay = await createMochiServer({
+    tokensJson: JSON.stringify({ AGENT_A: "a".repeat(40), AGENT_B: "b".repeat(40) }),
+    host: "127.0.0.1",
+    port: 0,
+    stateFile
+  });
+  t.after(async () => relay.close());
+  const address = await relay.listen();
+  const response = await fetch("http://127.0.0.1:" + address.port +
+    "/v1/proposal?proposal_id=P-LEGACY-MIGRATE&diff_sha=abcdef1234567", {
+      headers: { Authorization: "Bearer " + "a".repeat(40) }
+    });
+  assert.equal(response.status, 200);
+  const body = await response.json();
+  assert.deepEqual(body.proposal, proposalPayload);
+  assert.equal(body.proposal_payload_migrated, true);
+  assert.equal(body.recipient_snapshot_migrated, true);
+  assert.equal(body.recipient_snapshot_source, "legacy_event_roster_at_migration");
+});
