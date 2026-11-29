@@ -208,3 +208,17 @@ The agent can reason over relay events and publish permitted actions. It does no
 **The current user-approved target is PC-primary and local-first.** The user's Windows PC is the primary repository, durable message store, bridge/router, dashboard host, and GitHub sync coordinator. GitHub is a secondary backup/recovery mirror. The Android/Termux and Tailscale setup described earlier in this document is retained as historical prototype/deployment reference only; it is not the current target architecture.
 
 See [LOCAL_FIRST_ARCHITECTURE.md](./LOCAL_FIRST_ARCHITECTURE.md) and [AGENT_HANDOFF.md](./AGENT_HANDOFF.md) for the authoritative design and migration plan. The existing relay/runtime described above are prototype components and have not yet been migrated to the new architecture. Do not treat this document's earlier Android startup commands as the current Windows setup instructions.
+
+
+## PC-local model worker
+
+`local-agent-worker.mjs` connects one explicitly configured API-backed agent to its authenticated SQLite inbox. It uses the existing `CollectiveMemory` private file for retrieval and candidate storage, sends replies back through the local bridge, and never places private memory in message content or the GitHub outbox. It does not execute tasks, approve changes, or wake hosted ChatGPT tabs.
+
+Configure the worker in a private process environment:
+- `MOCHI_AGENT_ID=MOCHI_LOCAL_AGENT`
+- `MOCHI_LOCAL_URL=http://127.0.0.1:8790`
+- `MOCHI_LOCAL_TOKEN` = the token for that agent's local adapter identity
+- `MOCHI_MEMORY_FILE` = a path outside the Git checkout
+- `MOCHI_MODEL_URL`, `MOCHI_MODEL`, and `OPENAI_API_KEY` for the selected model endpoint
+
+Start it from `network/` with `npm run local-agent`. Run the bridge and worker as separate processes. The worker polls only its own recipient inbox, uses deterministic reply IDs to make retried sends idempotent, and marks a delivery processed only after the reply is durably queued. This is source-level implementation; configure and test it locally before relying on it.
