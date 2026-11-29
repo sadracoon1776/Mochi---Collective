@@ -85,6 +85,11 @@ export function openMochiStore({ dbPath = './state/mochi.sqlite', migrationPath 
   function createThread({ id = randomUUID(), title = null, createdBy, privacyClass = 'shared', createdAt = now() }) {
     requiredString(createdBy, 'createdBy');
     return transaction(() => {
+      const creator = db.prepare('SELECT principal_kind,status FROM principals WHERE principal_id=?').get(createdBy);
+      if (!creator || creator.status !== 'active') throw new Error('creator_not_active');
+      if (!['shared', 'operator_only', 'agent_private'].includes(privacyClass)) throw new Error('invalid_privacy_class');
+      if (privacyClass === 'operator_only' && creator.principal_kind !== 'operator') throw new Error('operator_only_thread_requires_operator');
+      if (privacyClass === 'agent_private' && creator.principal_kind !== 'agent') throw new Error('agent_private_thread_requires_agent');
       db.prepare(`INSERT INTO threads(thread_id,title,created_by,privacy_class,created_at,updated_at)
         VALUES(?,?,?,?,?,?)`).run(id, title, createdBy, privacyClass, createdAt, createdAt);
       db.prepare(`INSERT INTO thread_members(thread_id,principal_id,member_role,joined_at,added_by)
