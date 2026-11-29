@@ -953,7 +953,11 @@ test("compacted proposal idempotency retry restores payload and recipient snapsh
     await relay.store.acknowledge("AGENT_B", later.event_id);
   }
   assert.equal(relay.store.events.some(item => item.event_id === event.event_id), false);
-  delete relay.store.proposals["P-COMPACTED-RETRY:abcdef1234567"];
+  const legacyProposalRecord = relay.store.proposals["P-COMPACTED-RETRY:abcdef1234567"];
+  delete legacyProposalRecord.proposal_payload;
+  delete legacyProposalRecord.required_recipients;
+  delete legacyProposalRecord.recipient_snapshot_migrated;
+  delete legacyProposalRecord.recipient_snapshot_source;
 
   const retried = await request();
   assert.equal(retried.status, 200);
