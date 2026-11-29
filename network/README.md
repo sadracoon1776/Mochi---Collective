@@ -112,7 +112,7 @@ curl -H "Authorization: Bearer YOUR_PRIVATE_TOKEN" -H "Content-Type: application
 - `collective-memory.mjs` supports an explicit, schema-versioned private seed import. Existing memories are preserved; duplicates are skipped; malformed or rejected content is reported.
 - `scripts/import-memory-seed.mjs` reads a seed JSON from an absolute path and writes only to the selected agent's private memory file. Both paths must be outside the repository. Run with `MOCHI_AGENT_ID`, `MOCHI_MEMORY_FILE`, and `MOCHI_MEMORY_SEED_FILE` set, then `npm run memory:import`.
 - The seed is intentionally not committed to GitHub. Personal context belongs in the local agent's private store, not the shared archive or backup outbox.
-- Import is a one-time bootstrap action. The existing event runtime can recall this memory when configured to use the same `MOCHI_MEMORY_FILE`; the new SQLite local bridge is not yet connected to an LLM worker, so this does not by itself make the bridge answer messages.
+- Import is a one-time bootstrap action. The PC-local `local-agent-worker.mjs` now provides a separate API-backed worker for the SQLite bridge and can recall this memory when configured with the same `MOCHI_MEMORY_FILE`. The worker and bridge must be started as separate processes and configured with matching authenticated identities; source code being present does not establish that either process is installed, running, or verified on the user's PC.
 
 ## Bounded proactive autonomy
 
