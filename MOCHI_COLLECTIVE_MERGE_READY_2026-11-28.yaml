@@ -936,6 +936,56 @@ complete_knowledge_archive:
         statuses or accept links until the operator approves them.
 
 new_discoveries:
+- discovery_id: disc-air-cadet-fieldcraft-aviation-experience-2026-11-28
+  classification: USER_REPORTED
+  source: Operator recollections shared in conversation dated 2026-11-28
+  related_discoveries:
+    - disc-aviation-history-recollection-2026-11-28
+    - disc-flight-training-clarification-2026-11-28
+    - disc-flight-training-and-landing-clarification-2026-11-28
+    - disc-aircraft-identification-and-procedure-clarification-2026-11-28
+  finding: >
+    The operator describes a substantial Air Cadet experience involving field
+    training, aviation exposure, drill, practical skills, and repeated contact
+    with the Canadian Forces Snowbirds. These recollections are personal
+    reports, not independently verified service or training records.
+  reported_experiences:
+    b18_simulator:
+      detail: Operator reports extensive flight-simulator experience on the B-18.
+      boundary: Simulator experience only; do not infer real B-18 flight, qualification, or certification.
+    air_cadet_field_exercise:
+      duration: Five days in the bush, described as survival training.
+      scenario: Simulated airdrop and dispersed small groups tasked with regrouping and locating other groups.
+      reported_skills: [lean-to_shelter_building, firearms_instruction, target_practice, improvised_splints_and_casts, fieldcraft, team_coordination]
+      group_dynamics: Exercise included friendly/hostile role-play, team consolidation, night searches, and a later glow-stick-marked BB-gun game with capture and simulated casualty/splint rules.
+      observation_example: Operator reports noticing campfire smoke and subtle movement/contrast against the night sky, helping locate and bring groups together.
+      safety_judgment: Operator recalls questioning group-leader decisions and repeatedly emphasizing safety; reports the group ultimately made sound choices.
+      boundary: Preserve as a described cadet exercise; do not turn game rules into claims of real combat experience or operational military training.
+    penhold_training:
+      duration: Approximately one month, as recalled by the operator.
+      reported_activities: [military_drill_and_marching, formations, firearms_training, flight_simulators, mechanical_vehicle_repair, fieldcraft, historical_aircraft_museum_visit]
+      closing_event: Operator recalls a social gathering in an aircraft hangar on the final day.
+    snowbirds:
+      encounters: Operator reports receiving pre-airshow field briefings from Snowbirds pilots at Penhold and Cold Lake, and meeting/encountering the team on other occasions.
+      other_reported_locations: [Lloydminster, Edmonton, Camrose, Edson, Wainwright]
+      boundary: Locations and encounters are operator recollections; do not infer dates, identities, or official affiliation beyond the reported Cadet context.
+    cold_lake_radar:
+      detail: Operator reports a general introductory radar-related learning experience during the Cold Lake visit.
+      security_boundary: No facility-sensitive, system-specific, procedural, capability, or operational details are included or requested.
+  learning_principles_candidate:
+    - Situational awareness can include noticing indirect environmental cues rather than relying only on direct contact.
+    - Effective teamwork includes regrouping, communication, role clarity, and adaptation as groups change.
+    - Safety concerns should be voiced and assessed even when a group leader is present.
+    - Practical first-aid knowledge and improvised problem-solving were part of the described exercise.
+    - Aviation exposure can span flight simulation, aircraft handling, maintenance, airspace/radar concepts, and direct interaction with pilots; keep each experience category distinct.
+  interpretation_guardrails:
+    - These are user-reported recollections, not independently verified records.
+    - Do not infer military enlistment, rank transfer, service status, pilot licensing, aircraft endorsements, or formal qualifications.
+    - The operator's statement about being a Private Second Class if rejoining is a personal understanding, not a verified Canadian Armed Forces rank determination.
+    - Keep B-18 simulator experience separate from reported real-world aircraft handling.
+    - Keep radar learning at a generic non-operational level; do not solicit sensitive Cold Lake details.
+    - Do not record names or identifying details.
+  confidence: high_that_this_summarizes_the_operator_recollections; historical_and_training_details_not_independently_verified
 - discovery_id: disc-aircraft-identification-and-procedure-clarification-2026-11-28
   classification: USER_REPORTED
   source: Operator clarification in conversation dated 2026-11-28
