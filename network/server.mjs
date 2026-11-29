@@ -603,18 +603,26 @@ export async function createMochiServer(options = {}) {
                 if (!requiredRecipients.length) {
                   return { status: 409, body: { error: "proposal_recipient_snapshot_missing" } };
                 }
-                store.proposals[proposalKey] ||= {
-                  proposer: agentId,
-                  risk_tier: proposal.risk_tier,
-                  execution_target: proposal.execution_target || null,
-                  proposal_payload: proposal,
-                  required_recipients: [...requiredRecipients],
-                  recipient_snapshot_migrated: !Array.isArray(existing.required_recipients),
-                  recipient_snapshot_source: Array.isArray(existing.required_recipients)
-                    ? "creation_snapshot"
-                    : "legacy_event_roster_at_migration",
-                  approvals: [],
-                  rejections: []
+                const currentProposal = store.proposals[proposalKey] || {};
+                if (currentProposal.proposal_payload &&
+                    stableJson(currentProposal.proposal_payload) !== stableJson(proposal)) {
+                  return { status: 409, body: { error: "proposal_payload_conflict" } };
+                }
+                store.proposals[proposalKey] = {
+                  ...currentProposal,
+                  proposer: currentProposal.proposer || agentId,
+                  risk_tier: currentProposal.risk_tier || proposal.risk_tier,
+                  execution_target: currentProposal.execution_target ?? proposal.execution_target ?? null,
+                  proposal_payload: currentProposal.proposal_payload || proposal,
+                  required_recipients: currentProposal.required_recipients || [...requiredRecipients],
+                  recipient_snapshot_migrated: currentProposal.recipient_snapshot_migrated ??
+                    !Array.isArray(existing.required_recipients),
+                  recipient_snapshot_source: currentProposal.recipient_snapshot_source ||
+                    (Array.isArray(existing.required_recipients)
+                      ? "creation_snapshot"
+                      : "legacy_event_roster_at_migration"),
+                  approvals: Array.isArray(currentProposal.approvals) ? currentProposal.approvals : [],
+                  rejections: Array.isArray(currentProposal.rejections) ? currentProposal.rejections : []
                 };
               }
               await store.persist();
