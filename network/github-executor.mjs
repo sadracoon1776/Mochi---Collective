@@ -226,21 +226,35 @@ async function publishTask(payload, idempotencyKey) {
 
 async function executeApproved(event) {
   const approval = event.payload;
-  const history = await relay("/v1/history?limit=500");
-  const events = Array.isArray(history.events) ? history.events : [];
-  const proposalEvent = events.find(item =>
-    item.event_type === "change.proposed" &&
-    item.payload?.proposal_id === approval.proposal_id &&
-    item.payload?.diff_sha === approval.diff_sha
-  );
-  if (!proposalEvent) {
-    const error = new Error("Approved proposal payload not found in retained event history");
+  let proposal = null;
+  let proposer = null;
+  try {
+    const lookup = await relay("/v1/proposal?proposal_id=" +
+      encodeURIComponent(approval.proposal_id) + "&diff_sha=" + encodeURIComponent(approval.diff_sha));
+    proposal = lookup.proposal;
+    proposer = lookup.proposer;
+  } catch (error) {
+    if (Number(error.status) !== 404) throw error;
+    // Compatibility fallback for proposal records created before payload retention was added.
+    const history = await relay("/v1/history?limit=500");
+    const events = Array.isArray(history.events) ? history.events : [];
+    const proposalEvent = events.find(item =>
+      item.event_type === "change.proposed" &&
+      item.payload?.proposal_id === approval.proposal_id &&
+      item.payload?.diff_sha === approval.diff_sha
+    );
+    if (proposalEvent) {
+      proposal = proposalEvent.payload;
+      proposer = proposalEvent.actor_id;
+    }
+  }
+  if (!proposal) {
+    const error = new Error("Approved proposal payload is not available in retained proposal or event history");
     error.blocked = true;
     throw error;
   }
-  const proposal = proposalEvent.payload;
   if (proposal.execution_target !== "github") return { skipped: true };
-  if (proposalEvent.actor_id !== approval.proposer) {
+  if (proposer !== approval.proposer) {
     const error = new Error("Approval proposer does not match the authenticated proposal author");
     error.blocked = true;
     throw error;
