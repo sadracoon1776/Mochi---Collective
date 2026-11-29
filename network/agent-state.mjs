@@ -44,7 +44,12 @@ if (command === "list") {
       total_attempts: row.total_attempts || row.attempt_count || 0,
       updated_at: row.updated_at || null
     }));
-  console.log(JSON.stringify({ state_file: statePath, failures }, null, 2));
+  console.log(JSON.stringify({
+    state_file: statePath,
+    legacy_handled_ids_unverified: state.legacy_handled_ids_unverified === true,
+    legacy_handled_ids_count: Number.isInteger(state.legacy_handled_ids_count) ? state.legacy_handled_ids_count : 0,
+    failures
+  }, null, 2));
 } else if (command === "requeue" && eventId) {
   const row = state.deliveries[eventId];
   if (!row) throw new Error("delivery_not_found");
