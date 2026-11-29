@@ -226,6 +226,10 @@ class RelayStore {
         proposal.required_recipients = proposalEvent
           ? [...(this.requiredRecipients[proposalEvent.event_id] || [])]
           : [...this.agentIds];
+        proposal.recipient_snapshot_migrated = true;
+        proposal.recipient_snapshot_source = proposalEvent
+          ? "legacy_event_roster_at_migration"
+          : "current_roster_fallback_for_compacted_legacy_proposal";
       }
       if (!proposal.required_recipients.length ||
           new Set(proposal.required_recipients).size !== proposal.required_recipients.length ||
@@ -515,7 +519,9 @@ export async function createMochiServer(options = {}) {
         proposal: proposal.proposal_payload,
         proposer: proposal.proposer,
         risk_tier: proposal.risk_tier,
-        execution_target: proposal.execution_target || null
+        execution_target: proposal.execution_target || null,
+        recipient_snapshot_migrated: proposal.recipient_snapshot_migrated === true,
+        recipient_snapshot_source: proposal.recipient_snapshot_source || "creation_snapshot"
       });
     }
     if (req.method === "GET" && url.pathname === "/v1/history") {
@@ -595,6 +601,10 @@ export async function createMochiServer(options = {}) {
                   execution_target: proposal.execution_target || null,
                   proposal_payload: proposal,
                   required_recipients: [...requiredRecipients],
+                  recipient_snapshot_migrated: !Array.isArray(existing.required_recipients),
+                  recipient_snapshot_source: Array.isArray(existing.required_recipients)
+                    ? "creation_snapshot"
+                    : "legacy_event_roster_at_migration",
                   approvals: [],
                   rejections: []
                 };
@@ -622,6 +632,8 @@ export async function createMochiServer(options = {}) {
               execution_target: p.execution_target || null,
               proposal_payload: p,
               required_recipients: [...(store.requiredRecipients[event.event_id] || [])],
+              recipient_snapshot_migrated: false,
+              recipient_snapshot_source: "creation_snapshot",
               approvals: [],
               rejections: []
             };
