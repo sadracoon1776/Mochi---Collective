@@ -68,3 +68,24 @@ A successful response returns a message ID, delivery ID, and duplicate flag. The
 - Shared messages create backup-outbox records; private messages do not.
 - The GitHub mirror worker, integrity verification, staged restore, dashboard, and Windows background-service installation are not implemented yet.
 - A hosted ChatGPT conversation cannot be awakened or polled by this local service. It must use an explicitly supported connector or adapter.
+
+## 6. Configure and start the local model worker
+
+The worker is a separate process from the bridge. It requires an API-backed model endpoint; the local SQLite bridge itself does not require an API key.
+
+In a second PowerShell window, load the private adapter token without printing it and set the agent's private memory path:
+
+    $configPath = Join-Path $env:LOCALAPPDATA "Mochi\local-bridge.env"
+    $line = Get-Content $configPath | Where-Object { $_.StartsWith("MOCHI_LOCAL_IDENTITIES_JSON=") }
+    $identities = ($line.Substring("MOCHI_LOCAL_IDENTITIES_JSON=".Length).Trim("'") | ConvertFrom-Json)
+    $env:MOCHI_AGENT_ID = "MOCHI_LOCAL_AGENT"
+    $env:MOCHI_LOCAL_TOKEN = ($identities | Where-Object { $_.principalId -eq "MOCHI_LOCAL_AGENT" }).token
+    $env:MOCHI_LOCAL_URL = "http://127.0.0.1:8790"
+    $env:MOCHI_MEMORY_FILE = Join-Path $env:LOCALAPPDATA "Mochi\agent-private\mochi-memory-MOCHI_LOCAL_AGENT.json"
+
+Set the model endpoint and model name for the provider you choose, and make its API key available as `OPENAI_API_KEY` in this process environment. Do not put the key in the repository or a tracked file. Then run:
+
+    cd .\network
+    npm run local-agent
+
+Keep both processes running while testing. The worker polls only the `MOCHI_LOCAL_AGENT` inbox and replies through the local bridge. It uses the private memory file above; it does not import another agent's private memory automatically. A hosted ChatGPT tab is still not connected by this worker.
