@@ -85,6 +85,8 @@ to other agents or treat retrieved memory as proof.
 
 ## PC-local SQLite message bridge (first implementation slice)
 
+Read [HEALTH_AND_STATUS.md](./HEALTH_AND_STATUS.md) before interpreting `/health`: it is a liveness response, not proof of agent connectivity or end-to-end message delivery.
+
 `local-bridge.mjs` is a separate local-only service backed by `sqlite-store.mjs`. It does not replace the legacy relay and does not require GitHub to accept or route messages.
 
 - Default listener: `127.0.0.1:8790`.
