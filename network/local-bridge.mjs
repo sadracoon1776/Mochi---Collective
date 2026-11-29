@@ -7,6 +7,7 @@
 import http from "node:http";
 import crypto from "node:crypto";
 import path from "node:path";
+import { pathToFileURL } from "node:url";
 import { openMochiStore } from "./sqlite-store.mjs";
 
 const MAX_BODY = 64 * 1024;
@@ -199,7 +200,7 @@ export async function createLocalBridge(options = {}) {
   };
 }
 
-if (process.argv[1] && import.meta.url === new URL("file://" + path.resolve(process.argv[1])).href) {
+if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href) {
   const bridge = await createLocalBridge();
   const address = await bridge.listen();
   console.log("Mochi local bridge listening on " + address.address + ":" + address.port);
