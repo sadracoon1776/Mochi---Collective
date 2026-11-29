@@ -56,8 +56,8 @@ if (command === "list") {
 } else if (command === "requeue" && eventId) {
   const row = state.deliveries[eventId];
   if (!row) throw new Error("delivery_not_found");
-  if (row.migration_warning?.code === "legacy_event_missing_from_relay_history") {
-    throw new Error("legacy_event_missing_requires_manual_reconciliation");
+  if (["legacy_event_missing_from_relay_history", "local_state_conflicts_with_relay_cursor"].includes(row.migration_warning?.code)) {
+    throw new Error("migration_warning_requires_manual_reconciliation");
   }
 
   if (!["blocked", "dead_letter", "ack_dead_letter"].includes(row.status)) {
