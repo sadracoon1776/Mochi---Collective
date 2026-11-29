@@ -113,7 +113,7 @@ export async function createLocalBridge(options = {}) {
         return json(res, 201, { threadId, privacyClass });
       }
 
-      const memberMatch = url.pathname.match(/^\\/v1\\/threads\\/([^/]+)\\/members$/);
+      const memberMatch = url.pathname.match(/^\/v1\/threads\/([^/]+)\/members$/);
       if (req.method === "POST" && memberMatch) {
         const threadId = decodeURIComponent(memberMatch[1]);
         const input = await readJson(req);
