@@ -925,3 +925,44 @@ test("proposal lookup and review stay bound to the original recipient roster", a
   });
   assert.equal(lookupA.status, 200);
 });
+
+
+test("compacted proposal idempotency retry restores payload and recipient snapshot", async (t) => {
+  const { base, headers, relay } = await fixture(t);
+  const payload = {
+    proposal_id: "P-COMPACTED-RETRY",
+    diff_sha: "abcdef1234567",
+    risk_tier: "routine",
+    execution_target: "github",
+    target_branch: "main",
+    files: [{ path: "network/README.md", content: "restore after compacted retry" }]
+  };
+  const request = () => fetch(base + "/v1/events", {
+    method: "POST",
+    headers: { ...headers("AGENT_A"), "Content-Type": "application/json" },
+    body: JSON.stringify({ event_type: "change.proposed", idempotency_key: "proposal-recovery-key", payload })
+  });
+  const created = await request();
+  assert.equal(created.status, 201);
+  const event = (await created.json()).event;
+  await relay.store.acknowledge("AGENT_A", event.event_id);
+  await relay.store.acknowledge("AGENT_B", event.event_id);
+  for (let index = 0; index < 500; index += 1) {
+    const later = await relay.store.serial(() => relay.store.append("message.posted", { index }, "AGENT_A"));
+    await relay.store.acknowledge("AGENT_A", later.event_id);
+    await relay.store.acknowledge("AGENT_B", later.event_id);
+  }
+  assert.equal(relay.store.events.some(item => item.event_id === event.event_id), false);
+  delete relay.store.proposals["P-COMPACTED-RETRY:abcdef1234567"];
+
+  const retried = await request();
+  assert.equal(retried.status, 200);
+  assert.equal((await retried.json()).duplicate, true);
+  const lookup = await fetch(base + "/v1/proposal?proposal_id=P-COMPACTED-RETRY&diff_sha=abcdef1234567", {
+    headers: headers("AGENT_B")
+  });
+  assert.equal(lookup.status, 200);
+  const restored = await lookup.json();
+  assert.deepEqual(restored.proposal, payload);
+  assert.deepEqual(relay.store.proposals["P-COMPACTED-RETRY:abcdef1234567"].required_recipients, ["AGENT_A", "AGENT_B"]);
+});
