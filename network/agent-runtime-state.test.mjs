@@ -185,7 +185,7 @@ test("legacy handled_event_ids state migrates without replaying completed work",
   assert.equal(processor.has("old-event-1"), true);
   assert.equal(processor.queue.length, 0);
   const saved = JSON.parse(await fs.readFile(statePath, "utf8"));
-  assert.equal(saved.schema_version, 2);
+  assert.equal(saved.schema_version, 3);
   assert.ok(saved.completed_event_ids.includes("old-event-2"));
 });
 
