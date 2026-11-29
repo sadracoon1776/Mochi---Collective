@@ -9,20 +9,31 @@ import { createMochiServer } from "./server.mjs";
 
 async function fixture(t) {
   const dir = await fs.mkdtemp(path.join(os.tmpdir(), "mochi-relay-"));
-  const relay = await createMochiServer({
+  const stateFile = path.join(dir, "relay.json");
+  let relay = await createMochiServer({
     tokensJson: JSON.stringify({ AGENT_A: "a".repeat(40), AGENT_B: "b".repeat(40) }),
-    host: "127.0.0.1", port: 0, stateFile: path.join(dir, "relay.json")
+    host: "127.0.0.1", port: 0, stateFile
   });
   const address = await relay.listen();
-  const base = `http://127.0.0.1:${address.port}`;
+  let base = `http://127.0.0.1:${address.port}`;
   t.after(async () => {
-    await relay.close();
+    try { await relay.close(); } catch {}
     await fs.rm(dir, { recursive: true, force: true });
   });
   const headers = (agent = "AGENT_A") => ({
     Authorization: `Bearer ${agent === "AGENT_A" ? "a".repeat(40) : "b".repeat(40)}`
   });
-  return { relay, base, headers };
+  return {
+    get relay() { return relay; },
+    get base() { return base; },
+    headers,
+    stateFile,
+    async replaceRelay(next) {
+      relay = next;
+      const nextAddress = await relay.listen();
+      base = `http://127.0.0.1:${nextAddress.port}`;
+    }
+  };
 }
 
 test("self-hosted health endpoint is public and reports host mode", async (t) => {
@@ -461,4 +472,260 @@ test("relay idempotency survives restart, validates key bounds, and binds recipi
     });
     assert.equal(invalid.status, 400);
   }
+});
+
+
+test("relay retains and paginates more than 500 unacknowledged events", async (t) => {
+  const { base, headers, relay } = await fixture(t);
+  for (let index = 0; index < 510; index += 1) {
+    const response = await fetch(base + "/v1/events", {
+      method: "POST",
+      headers: { ...headers("AGENT_A"), "Content-Type": "application/json" },
+      body: JSON.stringify({ event_type: "message.posted", payload: { index } })
+    });
+    assert.equal(response.status, 201, `event ${index}`);
+  }
+
+  const first = await (await fetch(base + "/v1/events?limit=500", { headers: headers("AGENT_A") })).json();
+  assert.equal(first.events.length, 500);
+  assert.equal(first.events[0].sequence, 1);
+  assert.equal(first.events[499].sequence, 500);
+  assert.equal(first.has_more, true);
+  assert.equal(first.next_cursor, 500);
+  assert.equal(first.retained, 510);
+
+  const skipped = await fetch(base + "/v1/events?after=501&limit=500", { headers: headers("AGENT_A") });
+  assert.equal(skipped.status, 400);
+  const second = await (await fetch(base + "/v1/events?after=500&limit=500", { headers: headers("AGENT_A") })).json();
+  assert.equal(second.events.length, 10);
+  assert.equal(second.events[0].sequence, 501);
+  assert.equal(second.events[9].sequence, 510);
+  assert.equal(second.has_more, false);
+  assert.equal(relay.store.events.length, 510);
+});
+
+test("per-agent acknowledgement cursor persists and rejects out-of-order acknowledgements", async (t) => {
+  const state = await fixture(t);
+  const { base, headers, stateFile, replaceRelay } = state;
+  const ids = [];
+  for (let index = 0; index < 3; index += 1) {
+    const response = await fetch(base + "/v1/events", {
+      method: "POST",
+      headers: { ...headers("AGENT_A"), "Content-Type": "application/json" },
+      body: JSON.stringify({ event_type: "message.posted", payload: { index } })
+    });
+    ids.push((await response.json()).event.event_id);
+  }
+
+  const page = await (await fetch(base + "/v1/events?limit=2", { headers: headers("AGENT_A") })).json();
+  assert.deepEqual(page.events.map(event => event.sequence), [1, 2]);
+  const ack = async (agent, eventId) => fetch(base + "/v1/ack", {
+    method: "POST",
+    headers: { ...headers(agent), "Content-Type": "application/json" },
+    body: JSON.stringify({ event_id: eventId })
+  });
+
+  assert.equal((await ack("AGENT_A", ids[1])).status, 409);
+  const firstAck = await ack("AGENT_A", ids[0]);
+  assert.equal(firstAck.status, 200);
+  assert.equal((await firstAck.json()).cursor, 1);
+  assert.equal((await ack("AGENT_A", ids[1])).status, 200);
+  const duplicateAck = await ack("AGENT_A", ids[0]);
+  assert.equal((await duplicateAck.json()).duplicate, true);
+
+  const remaining = await (await fetch(base + "/v1/events?limit=10", { headers: headers("AGENT_A") })).json();
+  assert.deepEqual(remaining.events.map(event => event.sequence), [3]);
+
+  await state.relay.close();
+  const restarted = await createMochiServer({
+    tokensJson: JSON.stringify({ AGENT_A: "a".repeat(40), AGENT_B: "b".repeat(40) }),
+    host: "127.0.0.1",
+    port: 0,
+    stateFile
+  });
+  await replaceRelay(restarted);
+
+  const afterRestartA = await (await fetch(state.base + "/v1/events", { headers: headers("AGENT_A") })).json();
+  assert.deepEqual(afterRestartA.events.map(event => event.sequence), [3]);
+  assert.equal(afterRestartA.cursor, 2);
+  const afterRestartB = await (await fetch(state.base + "/v1/events", { headers: headers("AGENT_B") })).json();
+  assert.deepEqual(afterRestartB.events.map(event => event.sequence), [1, 2, 3]);
+  assert.equal(afterRestartB.cursor, 0);
+});
+
+test("only addressed recipients may acknowledge direct events", async (t) => {
+  const { base, headers } = await fixture(t);
+  const direct = await fetch(base + "/v1/events", {
+    method: "POST",
+    headers: { ...headers("AGENT_A"), "Content-Type": "application/json" },
+    body: JSON.stringify({
+      event_type: "message.posted",
+      visibility: "direct",
+      recipient_ids: ["AGENT_B"],
+      payload: { text: "B only" }
+    })
+  });
+  const eventId = (await direct.json()).event.event_id;
+  const denied = await fetch(base + "/v1/ack", {
+    method: "POST",
+    headers: { ...headers("AGENT_A"), "Content-Type": "application/json" },
+    body: JSON.stringify({ event_id: eventId })
+  });
+  assert.equal(denied.status, 403);
+  const accepted = await fetch(base + "/v1/ack", {
+    method: "POST",
+    headers: { ...headers("AGENT_B"), "Content-Type": "application/json" },
+    body: JSON.stringify({ event_id: eventId })
+  });
+  assert.equal(accepted.status, 200);
+});
+
+
+test("relay compacts only fully acknowledged events and keeps idempotent ack tombstones", async (t) => {
+  const { relay } = await fixture(t);
+  const ids = [];
+  for (let index = 0; index < 502; index += 1) {
+    const event = await relay.store.serial(() => relay.store.append(
+      "message.posted",
+      { index },
+      "AGENT_B",
+      { visibility: "direct", recipientIds: ["AGENT_A"] }
+    ));
+    ids.push(event.event_id);
+  }
+  assert.equal(relay.store.events.length, 502);
+  for (const eventId of ids) await relay.store.acknowledge("AGENT_A", eventId);
+  assert.equal(relay.store.events.length, 500);
+  assert.ok(relay.store.compactedEvents[ids[0]]);
+  assert.ok(relay.store.compactedEvents[ids[1]]);
+  const duplicate = await relay.store.acknowledge("AGENT_A", ids[0]);
+  assert.equal(duplicate.duplicate, true);
+  assert.equal(duplicate.cursor, 502);
+});
+
+
+test("failed acknowledgement persistence rolls back the in-memory cursor", async (t) => {
+  const { base, headers, relay, stateFile } = await fixture(t);
+  const posted = await fetch(base + "/v1/events", {
+    method: "POST",
+    headers: { ...headers("AGENT_A"), "Content-Type": "application/json" },
+    body: JSON.stringify({ event_type: "message.posted", payload: { text: "ack durability" } })
+  });
+  const eventId = (await posted.json()).event.event_id;
+  const persist = relay.store.persist.bind(relay.store);
+  let fail = true;
+  relay.store.persist = async () => {
+    if (fail) {
+      fail = false;
+      throw new Error("simulated disk failure");
+    }
+    return persist();
+  };
+
+  const failed = await fetch(base + "/v1/ack", {
+    method: "POST",
+    headers: { ...headers("AGENT_A"), "Content-Type": "application/json" },
+    body: JSON.stringify({ event_id: eventId })
+  });
+  assert.equal(failed.status, 500);
+  assert.equal(relay.store.cursor("AGENT_A"), 0);
+  assert.equal(relay.store.events.some(event => event.event_id === eventId), true);
+  const beforeRetry = JSON.parse(await fs.readFile(stateFile, "utf8"));
+  assert.equal(beforeRetry.consumer_cursors.AGENT_A, 0);
+
+  const retried = await fetch(base + "/v1/ack", {
+    method: "POST",
+    headers: { ...headers("AGENT_A"), "Content-Type": "application/json" },
+    body: JSON.stringify({ event_id: eventId })
+  });
+  assert.equal(retried.status, 200);
+  assert.equal(relay.store.cursor("AGENT_A"), 1);
+  const afterRetry = JSON.parse(await fs.readFile(stateFile, "utf8"));
+  assert.equal(afterRetry.consumer_cursors.AGENT_A, 1);
+});
+
+test("failed event persistence rolls back sequence, event, and idempotency index", async (t) => {
+  const { base, headers, relay, stateFile } = await fixture(t);
+  const persist = relay.store.persist.bind(relay.store);
+  let fail = true;
+  relay.store.persist = async () => {
+    if (fail) {
+      fail = false;
+      throw new Error("simulated disk failure");
+    }
+    return persist();
+  };
+  const post = () => fetch(base + "/v1/events", {
+    method: "POST",
+    headers: { ...headers("AGENT_A"), "Content-Type": "application/json" },
+    body: JSON.stringify({
+      event_type: "message.posted",
+      idempotency_key: "durability-test:event-1",
+      payload: { text: "persist before success" }
+    })
+  });
+
+  assert.equal((await post()).status, 500);
+  assert.equal(relay.store.events.length, 0);
+  assert.equal(relay.store.nextSequence, 1);
+  assert.equal(relay.store.findIdempotent("AGENT_A", "durability-test:event-1"), null);
+
+  const retry = await post();
+  assert.equal(retry.status, 201);
+  const event = (await retry.json()).event;
+  assert.equal(event.sequence, 1);
+  const saved = JSON.parse(await fs.readFile(stateFile, "utf8"));
+  assert.equal(saved.events.length, 1);
+  assert.equal(saved.events[0].event_id, event.event_id);
+  assert.equal(saved.next_sequence, 2);
+});
+
+test("shared event recipient set is fixed when the event is created", async (t) => {
+  const dir = await fs.mkdtemp(path.join(os.tmpdir(), "mochi-agent-roster-"));
+  const stateFile = path.join(dir, "relay.json");
+  let relay = await createMochiServer({
+    tokensJson: JSON.stringify({ AGENT_A: "a".repeat(40), AGENT_B: "b".repeat(40) }),
+    host: "127.0.0.1",
+    port: 0,
+    stateFile
+  });
+  let address = await relay.listen();
+  let base = `http://127.0.0.1:${address.port}`;
+  t.after(async () => {
+    await relay.close();
+    await fs.rm(dir, { recursive: true, force: true });
+  });
+
+  const old = await fetch(base + "/v1/events", {
+    method: "POST",
+    headers: { Authorization: `Bearer ${"a".repeat(40)}`, "Content-Type": "application/json" },
+    body: JSON.stringify({ event_type: "message.posted", payload: { text: "before agent C" } })
+  });
+  const oldId = (await old.json()).event.event_id;
+  await relay.close();
+
+  relay = await createMochiServer({
+    tokensJson: JSON.stringify({
+      AGENT_A: "a".repeat(40),
+      AGENT_B: "b".repeat(40),
+      AGENT_C: "c".repeat(40)
+    }),
+    host: "127.0.0.1",
+    port: 0,
+    stateFile
+  });
+  address = await relay.listen();
+  base = `http://127.0.0.1:${address.port}`;
+  const headersC = { Authorization: `Bearer ${"c".repeat(40)}` };
+  const beforeJoin = await (await fetch(base + "/v1/events", { headers: headersC })).json();
+  assert.equal(beforeJoin.events.some(event => event.event_id === oldId), false);
+
+  const fresh = await fetch(base + "/v1/events", {
+    method: "POST",
+    headers: { Authorization: `Bearer ${"a".repeat(40)}`, "Content-Type": "application/json" },
+    body: JSON.stringify({ event_type: "message.posted", payload: { text: "after agent C" } })
+  });
+  const freshId = (await fresh.json()).event.event_id;
+  const afterJoin = await (await fetch(base + "/v1/events", { headers: headersC })).json();
+  assert.equal(afterJoin.events.some(event => event.event_id === freshId), true);
 });
