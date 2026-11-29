@@ -13,6 +13,7 @@ async function fixture(t) {
   store.addPrincipal({ id: 'recipient', label: 'Recipient' });
   store.addAdapter({ id: 'recipient-local', principalId: 'recipient' });
   const threadId = store.createThread({ createdBy: 'sender', title: 'Test thread' });
+  store.addThreadMember({ threadId, principalId: 'recipient', addedBy: 'sender' });
   t.after(() => { store.close(); return rm(dir, { recursive: true, force: true }); });
   return { store, threadId };
 }
@@ -68,4 +69,38 @@ test('delivery lifecycle enforces lease, acceptance, processing and ownership', 
 test('recipient adapter ownership is enforced by the database', async t => {
   const { store, threadId } = await fixture(t);
   assert.throws(() => store.enqueueMessage({ messageId: 'bad-adapter', threadId, senderId: 'sender', recipientId: 'sender', adapterId: 'recipient-local', content: {} }), /FOREIGN KEY constraint failed/);
+});
+
+test('store rejects non-members and privacy downgrades even when called below HTTP layer', async t => {
+  const { store, threadId } = await fixture(t);
+  assert.throws(() => store.enqueueMessage({
+    messageId: 'not-member', threadId, senderId: 'sender', recipientId: 'missing-principal',
+    adapterId: 'recipient-local', content: { text: 'blocked' }
+  }), /recipient_not_thread_member/);
+  const privateThread = store.createThread({
+    createdBy: 'sender', title: 'Private', privacyClass: 'agent_private'
+  });
+  store.addThreadMember({ threadId: privateThread, principalId: 'recipient', addedBy: 'sender' });
+  assert.throws(() => store.enqueueMessage({
+    messageId: 'privacy-downgrade', threadId: privateThread, senderId: 'sender',
+    recipientId: 'recipient', adapterId: 'recipient-local', privacyClass: 'shared', content: {}
+  }), /message_privacy_cannot_be_less_restrictive_than_thread/);
+  const sent = store.enqueueMessage({
+    messageId: 'privacy-inherit', threadId: privateThread, senderId: 'sender',
+    recipientId: 'recipient', adapterId: 'recipient-local', privacyClass: 'agent_private', content: {}
+  });
+  assert.equal(sent.duplicate, false);
+  assert.equal(store.db.prepare('SELECT count(*) AS n FROM sync_outbox').get().n, 0);
+});
+
+test('default database parent directories are created and migrations apply once', async t => {
+  const dir = await mkdtemp(path.join(os.tmpdir(), 'mochi-nested-'));
+  const dbPath = path.join(dir, 'not-created-yet', 'deep', 'mochi.sqlite');
+  const store = openMochiStore({ dbPath });
+  await store.initialize();
+  assert.equal(store.db.prepare('SELECT count(*) AS n FROM schema_migrations').get().n, 2);
+  assert.equal(store.db.prepare("SELECT count(*) AS n FROM sqlite_master WHERE type='table' AND name='thread_members'").get().n, 1);
+  assert.equal((await store.initialize()).alreadyApplied, true);
+  store.close();
+  await rm(dir, { recursive: true, force: true });
 });
