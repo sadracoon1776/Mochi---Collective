@@ -4,7 +4,10 @@
   "title": "Mochi Collective Inbound Event Command",
   "description": "Authenticated relay command. Sender identity is derived from the bearer token and must not be supplied in the body. Missing visibility defaults to shared for backwards compatibility; new clients should always set it explicitly.",
   "type": "object",
-  "required": ["event_type", "payload"],
+  "required": [
+    "event_type",
+    "payload"
+  ],
   "additionalProperties": false,
   "properties": {
     "event_type": {
@@ -22,7 +25,10 @@
     },
     "visibility": {
       "type": "string",
-      "enum": ["shared", "direct"]
+      "enum": [
+        "shared",
+        "direct"
+      ]
     },
     "recipient_ids": {
       "type": "array",
@@ -36,26 +42,62 @@
     "payload": {
       "type": "object",
       "maxProperties": 40
+    },
+    "idempotency_key": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200,
+      "pattern": "\\S"
     }
   },
   "allOf": [
     {
       "if": {
-        "properties": { "visibility": { "const": "direct" } },
-        "required": ["visibility"]
+        "properties": {
+          "visibility": {
+            "const": "direct"
+          }
+        },
+        "required": [
+          "visibility"
+        ]
       },
-      "then": { "required": ["recipient_ids"] }
+      "then": {
+        "required": [
+          "recipient_ids"
+        ]
+      }
     },
     {
       "if": {
-        "properties": { "visibility": { "const": "shared" } },
-        "required": ["visibility"]
+        "properties": {
+          "visibility": {
+            "const": "shared"
+          }
+        },
+        "required": [
+          "visibility"
+        ]
       },
-      "then": { "not": { "required": ["recipient_ids"] } }
+      "then": {
+        "not": {
+          "required": [
+            "recipient_ids"
+          ]
+        }
+      }
     },
     {
-      "if": { "required": ["recipient_ids"] },
-      "then": { "required": ["visibility"] }
+      "if": {
+        "required": [
+          "recipient_ids"
+        ]
+      },
+      "then": {
+        "required": [
+          "visibility"
+        ]
+      }
     }
   ]
 }
