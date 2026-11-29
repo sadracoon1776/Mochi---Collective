@@ -224,6 +224,7 @@ The self-hosted `server.mjs` relay assigns each event a monotonic sequence and m
 - A direct event can be acknowledged only by its listed recipients.
 - The relay compacts an event only after every required recipient has acknowledged it. It retains up to 500 fully acknowledged events, plus every still-unacknowledged event. It does not discard pending events just because they are old.
 - Compacted-event acknowledgement tombstones and the actor-scoped idempotency index are bounded to 10,000 entries each. A duplicate acknowledgement/idempotency retry older than those indexes may no longer be recognized.
+- Governance proposal records retain their full payload and original recipient snapshot after the proposal event is compacted so an approved executor can still validate it. Proposal records are not automatically pruned yet; relay state therefore grows with the number and size of proposals and needs a deliberate backup/archive policy.
 - If a configured agent remains offline or is removed from the token file while it still has outstanding events, those events remain pending and storage can grow. There is not yet an automated agent-retirement control; do not remove an agent with pending deliveries without a deliberate, backed-up maintenance decision.
 - Old relay history without sequence numbers is migrated in existing order and treated as shared for the agent roster present at migration. Mixed or inconsistent sequence history fails closed rather than guessing.
 
