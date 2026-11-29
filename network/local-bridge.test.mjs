@@ -28,7 +28,7 @@ async function fixture(t) {
     });
     return { status: response.status, body: await response.json() };
   };
-  return { call };
+  return { call, bridge };
 }
 
 test("local bridge stores and routes messages only to the authenticated recipient inbox", async t => {
@@ -90,7 +90,7 @@ test("private messages are excluded from the GitHub backup outbox", async t => {
     method: "POST",
     body: JSON.stringify({ threadId: thread.body.threadId, recipientId: "AGENT_B", privacyClass: "agent_private", content: { note: "private" } })
   });
-  // The fixture intentionally exposes no store handle; local database privacy is asserted by the API's successful routing.
   const inbox = await call(tokenB, "/v1/inbox");
   assert.equal(inbox.body.messages.length, 1);
+  assert.equal(bridge.store.db.prepare("SELECT count(*) AS n FROM sync_outbox").get().n, 0);
 });
