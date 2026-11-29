@@ -253,3 +253,66 @@ test("pre-policy persisted events without visibility remain readable as shared",
     assert.equal(body.events.some(event => event.event_id === legacyEvent.event_id), true, agent);
   }
 });
+
+
+test("direct-event metadata fails closed for duplicate recipients and governance events", async (t) => {
+  const { base, headers } = await fixture(t);
+  async function post(input) {
+    return fetch(base + "/v1/events", {
+      method: "POST",
+      headers: { ...headers("AGENT_A"), "Content-Type": "application/json" },
+      body: JSON.stringify(input)
+    });
+  }
+
+  assert.equal((await post({
+    event_type: "message.posted", visibility: "direct",
+    recipient_ids: ["AGENT_B", "AGENT_B"], payload: { text: "duplicate recipient" }
+  })).status, 400);
+  assert.equal((await post({
+    event_type: "message.posted", visibility: "direct",
+    recipient_ids: [], payload: { text: "empty recipient list" }
+  })).status, 400);
+  assert.equal((await post({
+    event_type: "change.proposed", visibility: "direct",
+    recipient_ids: ["AGENT_B"], payload: {
+      proposal_id: "P-DIRECT", diff_sha: "abcdef123456", risk_tier: "routine"
+    }
+  })).status, 400);
+});
+
+test("malformed persisted direct events are hidden from every agent", async (t) => {
+  const dir = await fs.mkdtemp(path.join(os.tmpdir(), "mochi-malformed-direct-"));
+  const stateFile = path.join(dir, "relay.json");
+  await fs.writeFile(stateFile, JSON.stringify({
+    events: [{
+      event_id: "malformed-direct-001",
+      created_at: "2026-11-29T00:00:00.000Z",
+      actor_id: "AGENT_A",
+      event_type: "message.posted",
+      visibility: "direct",
+      payload: { text: "must not leak" }
+    }],
+    proposals: {}
+  }));
+  const relay = await createMochiServer({
+    tokensJson: JSON.stringify({ AGENT_A: "a".repeat(40), AGENT_B: "b".repeat(40) }),
+    host: "127.0.0.1",
+    port: 0,
+    stateFile
+  });
+  t.after(async () => {
+    await relay.close();
+    await fs.rm(dir, { recursive: true, force: true });
+  });
+  const address = await relay.listen();
+  const base = `http://127.0.0.1:${address.port}`;
+  for (const token of ["a".repeat(40), "b".repeat(40)]) {
+    const response = await fetch(base + "/v1/events", {
+      headers: { Authorization: `Bearer ${token}` }
+    });
+    assert.equal(response.status, 200);
+    const body = await response.json();
+    assert.equal(body.events.some(event => event.event_id === "malformed-direct-001"), false);
+  }
+});
