@@ -131,10 +131,25 @@ export function openMochiStore({ dbPath = './state/mochi.sqlite', migrationPath 
     const contentJson = stableJson(input.content);
     const contentHash = sha256(contentJson);
     const createdAt = input.createdAt ?? now();
-    const privacyClass = input.privacyClass ?? 'shared';
+    const requestedPrivacyClass = input.privacyClass;
     return transaction(() => {
       const thread = db.prepare('SELECT privacy_class FROM threads WHERE thread_id=?').get(threadId);
       if (!thread) throw new Error('thread_not_found');
+      const privacyClass = requestedPrivacyClass ?? thread.privacy_class;
+      if (!['shared', 'operator_only', 'agent_private'].includes(privacyClass)) throw new Error('invalid_privacy_class');
+      const sender = db.prepare('SELECT principal_kind,status FROM principals WHERE principal_id=?').get(senderId);
+      const recipient = db.prepare('SELECT principal_kind,status FROM principals WHERE principal_id=?').get(recipientId);
+      const adapter = db.prepare('SELECT principal_id,status FROM adapters WHERE adapter_id=?').get(adapterId);
+      if (!sender || sender.status !== 'active' || !recipient || recipient.status !== 'active' ||
+          !adapter || adapter.status === 'disabled' || adapter.principal_id !== recipientId) {
+        throw new Error('sender_or_recipient_inactive_or_adapter_mismatch');
+      }
+      if (privacyClass === 'operator_only' && (sender.principal_kind !== 'operator' || recipient.principal_kind !== 'operator')) {
+        throw new Error('operator_only_thread_requires_operator');
+      }
+      if (privacyClass === 'agent_private' && (sender.principal_kind !== 'agent' || recipient.principal_kind !== 'agent')) {
+        throw new Error('agent_private_thread_requires_agent');
+      }
       if (!db.prepare('SELECT 1 FROM thread_members WHERE thread_id=? AND principal_id=?').get(threadId, senderId)) {
         throw new Error('sender_not_thread_member');
       }
@@ -144,10 +159,10 @@ export function openMochiStore({ dbPath = './state/mochi.sqlite', migrationPath 
       if (thread.privacy_class !== 'shared' && privacyClass !== thread.privacy_class) {
         throw new Error('message_privacy_cannot_be_less_restrictive_than_thread');
       }
-      const existing = db.prepare('SELECT content_sha256,thread_id,sender_principal_id,recipient_principal_id FROM messages WHERE message_id=?').get(messageId);
+      const existing = db.prepare('SELECT content_sha256,thread_id,sender_principal_id,recipient_principal_id,privacy_class FROM messages WHERE message_id=?').get(messageId);
       if (existing) {
         if (existing.content_sha256 !== contentHash || existing.thread_id !== threadId ||
-            existing.sender_principal_id !== senderId || existing.recipient_principal_id !== recipientId) {
+            existing.sender_principal_id !== senderId || existing.recipient_principal_id !== recipientId || existing.privacy_class !== privacyClass) {
           throw new Error('message_id_conflict: existing message differs from retry');
         }
         const delivery = db.prepare('SELECT delivery_id,state FROM deliveries WHERE message_id=? AND recipient_principal_id=? AND adapter_id=?')
