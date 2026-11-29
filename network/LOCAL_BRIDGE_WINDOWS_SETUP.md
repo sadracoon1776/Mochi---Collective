@@ -1,0 +1,59 @@
+# Windows PC setup — local Mochi bridge
+
+This guide configures the first PC-local message bridge. It does not migrate the legacy relay, run an AI model, or connect automatically to a hosted ChatGPT tab.
+
+## Requirements
+- Windows 10/11.
+- Node.js 22 or newer.
+- A local clone of this repository.
+
+## 1. Generate private local credentials
+Open PowerShell in the repository and run:
+
+    Set-ExecutionPolicy -Scope Process Bypass
+    .\network\scripts\init-local-bridge.ps1
+
+The script creates:
+- Private configuration: %LOCALAPPDATA%\Mochi\local-bridge.env
+- Database directory: %LOCALAPPDATA%\Mochi\data
+- Two unique local adapter identities: PC_OPERATOR and MOCHI_LOCAL_AGENT
+
+The generated tokens are not printed and are not written into the repository. Do not upload the private config file or share its contents.
+
+## 2. Start the bridge
+In PowerShell:
+
+    cd .\network
+    node --env-file="$env:LOCALAPPDATA\Mochi\local-bridge.env" .\local-bridge.mjs
+
+Keep this terminal open while testing. The bridge binds only to 127.0.0.1:8790.
+
+## 3. Check that it is running
+Open a second PowerShell window:
+
+    Invoke-RestMethod http://127.0.0.1:8790/health
+
+Expected result includes status = ok and persistence = sqlite.
+
+## 4. Send a local test message
+This example uses the operator adapter to create a thread and send a message to Mochi's local adapter. It reads the token from the private environment file without displaying it:
+
+    $configPath = Join-Path $env:LOCALAPPDATA "Mochi\local-bridge.env"
+    $line = Get-Content $configPath | Where-Object { $_.StartsWith("MOCHI_LOCAL_IDENTITIES_JSON=") }
+    $identities = ($line.Substring("MOCHI_LOCAL_IDENTITIES_JSON=".Length).Trim("'") | ConvertFrom-Json)
+    $token = ($identities | Where-Object { $_.principalId -eq "PC_OPERATOR" }).token
+    $headers = @{ Authorization = "Bearer $token" }
+    $thread = Invoke-RestMethod -Method Post -Uri "http://127.0.0.1:8790/v1/threads" -Headers $headers -ContentType "application/json" -Body '{"title":"First local test"}'
+    $body = @{ threadId = $thread.threadId; recipientId = "MOCHI_LOCAL_AGENT"; content = @{ text = "Hello, Mochi. This message was stored locally." } } | ConvertTo-Json -Depth 5
+    Invoke-RestMethod -Method Post -Uri "http://127.0.0.1:8790/v1/messages" -Headers $headers -ContentType "application/json" -Body $body
+
+A successful response returns a message ID, delivery ID, and duplicate flag. The recipient can claim the message through POST /v1/inbox/claim using its own adapter token. The local bridge does not automatically start an AI response; that adapter integration is a later step.
+
+## Current boundaries
+- SQLite is the local source of truth for messages and delivery state.
+- GitHub is not required for local message intake or routing.
+- The local listener is loopback-only by default.
+- Each configured adapter can read only its own recipient inbox.
+- Shared messages create backup-outbox records; private messages do not.
+- The GitHub mirror worker, integrity verification, staged restore, dashboard, and Windows background-service installation are not implemented yet.
+- A hosted ChatGPT conversation cannot be awakened or polled by this local service. It must use an explicitly supported connector or adapter.
