@@ -82,6 +82,10 @@ export class DurableEventProcessor {
       row.total_attempts = Number.isInteger(row.total_attempts) && row.total_attempts >= 0 ? row.total_attempts : row.attempt_count;
       row.requeue_count = Number.isInteger(row.requeue_count) && row.requeue_count >= 0 ? row.requeue_count : 0;
       row.error_history = Array.isArray(row.error_history) ? row.error_history.slice(-20) : [];
+      if (row.status === "retry_wait" &&
+          (typeof row.next_attempt_at !== "string" || !Number.isFinite(Date.parse(row.next_attempt_at)))) {
+        throw new Error("invalid_retry_timestamp: " + eventId);
+      }
       if (row.status === "completed") {
         this.completed.add(eventId);
         continue;
