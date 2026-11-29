@@ -81,7 +81,7 @@ function visibleTo(event, agentId, requiredRecipients = null) {
   // Pre-policy history is normalized to shared during store initialization.
   if (event?.visibility === undefined || event.visibility === "shared") {
     const required = requiredRecipients?.[event.event_id];
-    return Array.isArray(required) ? required.includes(agentId) : true;
+    return Array.isArray(required) && required.includes(agentId);
   }
   if (event.visibility !== "direct" || !Array.isArray(event.recipient_ids)) return false;
   return event.recipient_ids.includes(agentId);
@@ -100,39 +100,131 @@ class RelayStore {
     this.fetchCursors = {};
     this.nextSequence = 1;
     this.lock = Promise.resolve();
+    this.persistCounter = 0;
   }
 
   async init() {
+    let saved = {};
     try {
-      const saved = JSON.parse(await fs.readFile(this.filePath, "utf8"));
-      this.events = Array.isArray(saved.events) ? saved.events : [];
-      this.proposals = saved.proposals && typeof saved.proposals === "object" ? saved.proposals : {};
-      this.consumerCursors = saved.consumer_cursors && typeof saved.consumer_cursors === "object" ? saved.consumer_cursors : {};
-      this.requiredRecipients = saved.required_recipients && typeof saved.required_recipients === "object" ? saved.required_recipients : {};
-      this.compactedEvents = saved.compacted_event_index && typeof saved.compacted_event_index === "object" ? saved.compacted_event_index : {};
-      this.idempotencyIndex = saved.idempotency_index && typeof saved.idempotency_index === "object" ? saved.idempotency_index : {};
-      this.nextSequence = Number.isSafeInteger(saved.next_sequence) && saved.next_sequence > 0 ? saved.next_sequence : 1;
+      saved = JSON.parse(await fs.readFile(this.filePath, "utf8"));
     } catch (error) {
       if (error.code !== "ENOENT") throw error;
     }
-
-    for (const agentId of this.agentIds) {
-      if (!Number.isSafeInteger(this.consumerCursors[agentId]) || this.consumerCursors[agentId] < 0) {
-        this.consumerCursors[agentId] = 0;
+    if (!saved || typeof saved !== "object" || Array.isArray(saved)) {
+      throw new Error("invalid_relay_state");
+    }
+    const savedEvents = saved.events ?? [];
+    if (!Array.isArray(savedEvents)) throw new Error("invalid_relay_events");
+    this.events = savedEvents;
+    this.proposals = saved.proposals ?? {};
+    this.consumerCursors = saved.consumer_cursors ?? {};
+    this.requiredRecipients = saved.required_recipients ?? {};
+    this.compactedEvents = saved.compacted_event_index ?? {};
+    this.idempotencyIndex = saved.idempotency_index ?? {};
+    for (const [name, value] of Object.entries({
+      proposals: this.proposals,
+      consumer_cursors: this.consumerCursors,
+      required_recipients: this.requiredRecipients,
+      compacted_event_index: this.compactedEvents,
+      idempotency_index: this.idempotencyIndex
+    })) {
+      if (!value || typeof value !== "object" || Array.isArray(value)) {
+        throw new Error("invalid_relay_" + name);
       }
+    }
+
+    const savedNext = saved.next_sequence;
+    if (savedNext !== undefined && (!Number.isSafeInteger(savedNext) || savedNext < 1)) {
+      throw new Error("invalid_relay_next_sequence");
+    }
+    this.nextSequence = savedNext ?? 1;
+
+    const hasSequence = this.events.some(event => event && Object.hasOwn(event, "sequence"));
+    if (hasSequence && this.events.some(event => !event || !Number.isSafeInteger(event.sequence) || event.sequence < 1)) {
+      throw new Error("incomplete_relay_sequence_migration");
+    }
+    if (!hasSequence && this.events.length && savedNext !== undefined && savedNext !== 1) {
+      throw new Error("inconsistent_legacy_relay_sequence");
+    }
+
+    const seenIds = new Set();
+    let previousSequence = 0;
+    for (let index = 0; index < this.events.length; index++) {
+      const event = this.events[index];
+      if (!event || typeof event !== "object" || Array.isArray(event) ||
+          typeof event.event_id !== "string" || !event.event_id ||
+          typeof event.actor_id !== "string" || typeof event.event_type !== "string" ||
+          !event.payload || typeof event.payload !== "object" || Array.isArray(event.payload) ||
+          seenIds.has(event.event_id)) {
+        throw new Error("invalid_relay_event_record");
+      }
+      seenIds.add(event.event_id);
+      if (!hasSequence) event.sequence = index + 1;
+      if (!Number.isSafeInteger(event.sequence) || event.sequence <= previousSequence) {
+        throw new Error("invalid_relay_event_sequence");
+      }
+      previousSequence = event.sequence;
+      if (event.visibility === undefined) event.visibility = "shared";
+      if (!["shared", "direct"].includes(event.visibility)) throw new Error("invalid_relay_event_visibility");
+      if (event.visibility === "direct") {
+        if (!Array.isArray(event.recipient_ids) || !event.recipient_ids.length ||
+            new Set(event.recipient_ids).size !== event.recipient_ids.length ||
+            event.recipient_ids.some(id => typeof id !== "string" || !id)) {
+          throw new Error("invalid_relay_direct_recipients");
+        }
+      } else if (event.recipient_ids !== undefined) {
+        throw new Error("shared_relay_event_has_recipients");
+      }
+      if (event.idempotency_key !== undefined &&
+          (typeof event.idempotency_key !== "string" || !event.idempotency_key.trim() || event.idempotency_key.length > 200)) {
+        throw new Error("invalid_relay_idempotency_key");
+      }
+      this.nextSequence = Math.max(this.nextSequence, event.sequence + 1);
+    }
+
+    for (const [agentId, cursor] of Object.entries(this.consumerCursors)) {
+      if (typeof agentId !== "string" || !Number.isSafeInteger(cursor) || cursor < 0 || cursor >= this.nextSequence) {
+        throw new Error("invalid_relay_consumer_cursor");
+      }
+    }
+    for (const agentId of this.agentIds) {
+      if (this.consumerCursors[agentId] === undefined) this.consumerCursors[agentId] = 0;
     }
 
     for (const event of this.events) {
-      if (event.visibility === undefined) event.visibility = "shared";
-      if (!Number.isSafeInteger(event.sequence) || event.sequence < 1) event.sequence = this.nextSequence;
-      this.nextSequence = Math.max(this.nextSequence, event.sequence + 1);
-      if (!this.requiredRecipients[event.event_id]) {
-        this.requiredRecipients[event.event_id] = event.visibility === "direct"
-          ? [...(event.recipient_ids || [])]
-          : [...this.agentIds];
+      let required = this.requiredRecipients[event.event_id];
+      if (required === undefined) {
+        required = event.visibility === "direct" ? [...event.recipient_ids] : [...this.agentIds];
+        this.requiredRecipients[event.event_id] = required;
+      }
+      if (!Array.isArray(required) || !required.length ||
+          new Set(required).size !== required.length ||
+          required.some(id => typeof id !== "string" || !id)) {
+        throw new Error("invalid_relay_required_recipients");
+      }
+      if (event.visibility === "direct" &&
+          stableJson([...required].sort()) !== stableJson([...event.recipient_ids].sort())) {
+        throw new Error("direct_event_recipient_index_mismatch");
       }
       if (event.idempotency_key) this.indexIdempotency(event);
     }
+
+    for (const [eventId, compacted] of Object.entries(this.compactedEvents)) {
+      if (!compacted || typeof compacted !== "object" ||
+          !Number.isSafeInteger(compacted.sequence) || compacted.sequence < 1 ||
+          !Array.isArray(compacted.recipients) || !compacted.recipients.length ||
+          new Set(compacted.recipients).size !== compacted.recipients.length) {
+        throw new Error("invalid_compacted_event_index: " + eventId);
+      }
+    }
+    for (const [key, entry] of Object.entries(this.idempotencyIndex)) {
+      if (!entry || typeof entry !== "object" || !/^[a-f0-9]{64}$/.test(entry.payload_hash || "") ||
+          !entry.event || typeof entry.event.event_id !== "string" ||
+          !Number.isSafeInteger(entry.event.sequence) || entry.event.sequence < 1) {
+        throw new Error("invalid_relay_idempotency_index: " + key);
+      }
+    }
+
     await this.compact();
     await this.persist();
   }
@@ -188,7 +280,7 @@ class RelayStore {
 
   async persist() {
     await fs.mkdir(path.dirname(this.filePath), { recursive: true });
-    const temp = this.filePath + ".tmp";
+    const temp = `${this.filePath}.${process.pid}.${++this.persistCounter}.tmp`;
     await fs.writeFile(temp, JSON.stringify({
       events: this.events,
       proposals: this.proposals,
@@ -198,6 +290,7 @@ class RelayStore {
       compacted_event_index: this.compactedEvents,
       idempotency_index: this.idempotencyIndex
     }), { mode: 0o600 });
+    await fs.chmod(temp, 0o600);
     await fs.rename(temp, this.filePath);
   }
 
@@ -426,6 +519,18 @@ export async function createMochiServer(options = {}) {
               if (existing.payload_hash !== expectedHash) {
                 return { status: 409, body: { error: "idempotency_key_conflict" } };
               }
+              if (input.event_type === "change.proposed") {
+                const proposal = input.payload;
+                const proposalKey = proposal.proposal_id + ":" + proposal.diff_sha;
+                store.proposals[proposalKey] ||= {
+                  proposer: agentId,
+                  risk_tier: proposal.risk_tier,
+                  execution_target: proposal.execution_target || null,
+                  approvals: [],
+                  rejections: []
+                };
+              }
+              await store.persist();
               return { status: 200, body: { event: existing.event, duplicate: true }, events: [] };
             }
           }
