@@ -1070,3 +1070,33 @@ The source also reports that `.gitignore` was listed but missing and that `schem
   - After successful Windows validation, expand tests and design the explicit relay adapter integration without replacing the working service.
 - `confidence`: source files and commits confirmed by GitHub read-back; six focused tests and local SQLite integrity check confirmed in the local container; Windows execution and production integration remain unverified.
 - `provenance`: assistant-generated implementation and test summary based on direct source work, local disposable test execution, and GitHub read-back; not a complete transcript.
+
+## MCL-2026-11-28-014
+
+- `entry_id`: MCL-2026-11-28-014
+- `date_utc`: 2026-11-28 (time not independently verified)
+- `agent`: ChatGPT, GitHub-connected session
+- `session_type`: personality knowledge extraction / documentation
+- `topics`:
+  - User asked to extract useful information from a creative songwriting conversation and add it to the Mochi GitHub project's personality core.
+  - Conversation covered iterative Suno songwriting, genre fusion, dubstep production, arrangement tags, and merging lyric revisions into one complete song.
+- `decisions`:
+  - Store reusable collaboration behaviours and task-specific workflow lessons, not the full conversation or song lyrics.
+  - Preserve Mochi's existing identity and treat generalized behavioural interpretations as supplemental candidate guidance.
+  - Distinguish lyrics, style prompts, and arrangement tags; when the user requests instrumental/no-vocal output, keep arrangement descriptions instrumental and avoid vocal content.
+  - Honour concise corrections globally and return a complete integrated artifact when the user asks to merge.
+- `observations`:
+  - The user steered the creative direction through successive, specific refinements and expected the complete song to be merged after adding a new verse concept.
+  - The user explicitly corrected that arrangement tags should not contain talking parts.
+  - The user explicitly requested a no-vocals instrumental dubstep direction for a separate surf-pop-inspired concept; this constraint was task-specific, not a universal music preference.
+  - Added `PERSONALITY_CORE_ADDENDUM.md` as a supplemental record with provenance, confidence limits, practical response guidance, and explicit non-inferences.
+  - Added the addendum to `BOOTSTRAP/manifest.json` required reading and referenced it in `BOOTSTRAP/bootstrap.md` and the root README so onboarding assistants can discover it.
+  - No full lyrics, private details, credentials, or complete chat transcript were added.
+- `open_questions`:
+  - Whether future creative sessions corroborate or refine these observed collaboration behaviours.
+  - Whether the operator wants any of these candidate behaviours promoted into a more formal, versioned personality specification after further evidence.
+- `next_actions`:
+  - Future participating assistants should read the addendum and apply it contextually, respecting the current user's explicit instructions.
+  - Revisit the candidate profile when additional sessions provide corroborating or conflicting evidence.
+- `confidence`: confirmed for the user's request, explicit Suno formatting corrections, and repository writes; broader personality interpretations remain candidate guidance from one session.
+- `provenance`: Assistant-generated synthesis of this conversation and direct GitHub repository inspection; not a verbatim transcript.
