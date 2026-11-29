@@ -42,7 +42,7 @@ export class DurableEventProcessor {
     this.processing = false;
     this.stopped = false;
     this.persistLock = Promise.resolve();
-    this.metadata = { last_autonomy_check_at: null, proactive_action_timestamps: [] };
+    this.metadata = { last_autonomy_check_at: null, proactive_action_timestamps: [], legacy_handled_ids_unverified: false, legacy_handled_ids_count: 0 };
   }
 
   async load() {
@@ -56,6 +56,7 @@ export class DurableEventProcessor {
       throw new Error("invalid_agent_state");
     }
 
+    const usingLegacyHandledIds = data.completed_event_ids === undefined && data.handled_event_ids !== undefined;
     const completedIds = data.completed_event_ids ?? data.handled_event_ids ?? [];
     if (!Array.isArray(completedIds)) throw new Error("invalid_completed_event_ids");
     for (const id of completedIds) {
@@ -67,7 +68,11 @@ export class DurableEventProcessor {
     if (!Array.isArray(proactive)) throw new Error("invalid_proactive_action_timestamps");
     this.metadata = {
       last_autonomy_check_at: typeof data.last_autonomy_check_at === "string" ? data.last_autonomy_check_at : null,
-      proactive_action_timestamps: proactive.filter(value => typeof value === "string").slice(-20)
+      proactive_action_timestamps: proactive.filter(value => typeof value === "string").slice(-20),
+      legacy_handled_ids_unverified: usingLegacyHandledIds || data.legacy_handled_ids_unverified === true,
+      legacy_handled_ids_count: usingLegacyHandledIds
+        ? completedIds.filter(id => typeof id === "string" && id).length
+        : (Number.isInteger(data.legacy_handled_ids_count) ? data.legacy_handled_ids_count : 0)
     };
 
     const rows = data.deliveries ?? {};
