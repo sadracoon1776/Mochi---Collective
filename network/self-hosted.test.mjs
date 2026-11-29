@@ -376,6 +376,7 @@ test("proposal and review retries are idempotent and recover proposal state", as
   assert.equal(retryBody.duplicate, true);
   assert.equal(retryBody.event.event_id, firstEvent.event_id);
   assert.equal(relay.store.proposals["P-IDEMPOTENT:abcdef123456"].proposer, "AGENT_A");
+  assert.deepEqual(relay.store.proposals["P-IDEMPOTENT:abcdef123456"].proposal_payload, proposal.payload);
 
   const review = {
     event_type: "change.reviewed",
@@ -827,4 +828,50 @@ test("read-only history includes acknowledged visible events without advancing c
   const feedA = await (await fetch(base + "/v1/events?limit=30", { headers: headers("AGENT_A") })).json();
   assert.deepEqual(feedA.events, []);
   assert.equal(relay.store.cursor("AGENT_A"), shared.sequence);
+});
+
+
+test("approved proposal payload remains available after the proposal event is compacted", async (t) => {
+  const { base, headers, relay } = await fixture(t);
+  const proposalPayload = {
+    proposal_id: "P-RETAINED",
+    diff_sha: "abcdef1234567",
+    risk_tier: "routine",
+    execution_target: "github",
+    target_branch: "main",
+    commit_message: "Apply approved retained proposal",
+    files: [{ path: "network/README.md", base_sha: null, content: "retained proposal payload" }]
+  };
+  const created = await fetch(base + "/v1/events", {
+    method: "POST",
+    headers: { ...headers("AGENT_A"), "Content-Type": "application/json" },
+    body: JSON.stringify({
+      event_type: "change.proposed",
+      idempotency_key: "retained-proposal-key",
+      payload: proposalPayload
+    })
+  });
+  assert.equal(created.status, 201);
+  const event = (await created.json()).event;
+  await relay.store.acknowledge("AGENT_A", event.event_id);
+  await relay.store.acknowledge("AGENT_B", event.event_id);
+
+  const laterIds = [];
+  for (let index = 0; index < 500; index += 1) {
+    const later = await relay.store.serial(() => relay.store.append("message.posted", { index }, "AGENT_A"));
+    laterIds.push(later.event_id);
+  }
+  for (const id of laterIds) {
+    await relay.store.acknowledge("AGENT_A", id);
+    await relay.store.acknowledge("AGENT_B", id);
+  }
+  assert.equal(relay.store.events.some(item => item.event_id === event.event_id), false);
+
+  const lookup = await fetch(base + "/v1/proposal?proposal_id=P-RETAINED&diff_sha=abcdef1234567", {
+    headers: headers("AGENT_B")
+  });
+  assert.equal(lookup.status, 200);
+  const body = await lookup.json();
+  assert.deepEqual(body.proposal, proposalPayload);
+  assert.equal(body.proposer, "AGENT_A");
 });
