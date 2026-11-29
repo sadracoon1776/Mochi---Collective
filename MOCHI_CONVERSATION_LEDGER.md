@@ -1424,3 +1424,43 @@ The source also reports that `.gitignore` was listed but missing and that `schem
   - Only after the current local bridge boundary is secure, classify the remaining PR #1–#7 changes as incorporated, legacy-only, or obsolete; then close PRs and delete branches only after preserving unique work.
 - `confidence`: confirmed for repository source, commits, and cited GitHub Actions outcomes; local PC state and deployment remain unverified.
 - `provenance`: Assistant-generated review summary from direct inspection of `main`, the PR #1–#7 metadata/diffs, PR #6 service implementation, and GitHub Actions job results; not a verbatim transcript.
+
+
+## MCL-2026-11-29-007
+
+- `entry_id`: MCL-2026-11-29-007
+- `date_utc`: 2026-11-29 (exact time not recorded)
+- `agent`: ChatGPT, GitHub-connected session / logical LOCAL_AGENT_1
+- `session_type`: network folder security consolidation / stacked branch disposition
+- `topics`:
+  - Continued the one-folder-at-a-time cleanup in network/.
+  - Adapted useful SQLite security and Docker validation changes into current main rather than merging old stacked branches wholesale.
+- `decisions`:
+  - Keep main as the only active consolidation target.
+  - Preserve legacy relay branch work until each unique feature is classified; branch comparison shows the stacked P1 branches have diverged from main and are 95 commits behind, so wholesale merges are unsafe.
+  - Close PRs only when their useful content has been adapted and documented. PR closure is not equivalent to merge or branch deletion.
+  - Do not run schema migration on the user's PC until its exact database path and a verified restorable backup are confirmed.
+- `observations`:
+  - Added checksum-tracked migration `network/sqlite/002_thread_members.sql`, which creates explicit thread membership and backfills thread creators, historical senders, and recipients without rewriting existing message records.
+  - Updated `sqlite-store.mjs` to apply migration 002 idempotently, create missing database parent directories, create thread owners, enforce membership at store level, inherit restrictive thread privacy, validate principal status/role and recipient adapter ownership, and detect idempotency retries with changed privacy.
+  - Updated `local-bridge.mjs` with owner/operator member invitation via `POST /v1/threads/:threadId/members`, membership checks for both sender and recipient, privacy inheritance, and disabled principal/adapter startup rejection.
+  - Updated tests, including a legacy database migration backfill test and the local worker round-trip with explicit thread membership.
+  - GitHub Actions run `46307453409` for commit `eca55d6bd05e973720e9b872662bf5618863a222` passed syntax/schema checks, the full network test command, and the persistent container build.
+  - Added `network/.dockerignore` to exclude credentials, private memory, SQLite databases, logs, and runtime state from Docker build context. Commit `fb1811514b43a9004826e1ba4ed3186a4aaa31b7`; CI run `46307643372` passed.
+  - Adapted the P0 Docker validation approach into a current-source multi-stage Dockerfile. It runs syntax/schema checks, the full test suite, SQLite integrity/foreign-key checks, and verifies the final runtime image. Commit `123d50068f732fd37093591d509add79af92fc1e`; CI run `46307646036` passed all steps.
+  - Marked `network/ANDROID_HOST_SETUP.md` as legacy/retired deployment guidance; Windows PC-first/local-first is the current target. Commit `30bcfdeb8e78dc563fd4ec8e047e990c41da54db`; CI run `46307820935` passed.
+  - Updated `network/README.md`, `LOCAL_FIRST_ARCHITECTURE.md`, and `AGENT_HANDOFF.md` with membership/privacy behavior, migration backfill, CI evidence, and the remaining PC backup/migration safety gate.
+  - Closed PR #1 (P0 Docker repair) as superseded because its useful .dockerignore/Dockerfile work and Agent 2 response are already preserved/adapted on main. Closed PR #7 (health/liveness docs) as superseded by the broader current `HEALTH_AND_STATUS.md`. Neither PR was merged.
+  - PRs #2–#6 remain open because they contain unique legacy relay/runtime work: direct event privacy, durable agent work/dead-letter recovery, durable relay cursors/acknowledgement-aware retention, governance atomicity, and a standalone authenticated SQLite service. The membership/privacy portions of PR #6 have been adapted to the current local bridge, but its separate port-8788 service wrapper was not merged.
+  - The repository connector available in this session supports branch listing and ref updates but does not expose a branch-delete operation. Therefore no branch ref has been deleted; all 14 branches remain visible, including the now-closed PR #1 and PR #7 heads.
+- `open_questions`:
+  - Which PR #2–#5 legacy relay/runtime capabilities should be ported into the retained legacy subsystem versus preserved as branch-only history.
+  - Whether the standalone service-specific pieces from PR #6 have any remaining value after adapting its membership/privacy protections into the port-8790 local bridge.
+  - Whether mobile companion and universal loader feature branches remain useful under the PC-first architecture.
+- `next_actions`:
+  - Continue reviewing the remaining network branch stack one feature at a time; do not merge whole divergent branches.
+  - Decide and document the disposition of PR #2 direct-event privacy, PR #3 durable runtime queue, PR #4 durable relay cursors, and PR #5 governance atomicity.
+  - Then review the feature/proposal branches and remaining network subfolders/files.
+  - Once all unique content is either adapted or intentionally archived, close redundant PRs and delete obsolete branch refs through an authorized GitHub branch-delete control; no branch deletion was possible in this session.
+- `confidence`: confirmed for current main source, migration/test source, CI runs, PR states, branch names, and compare metadata; user's PC database, live bridge, and deployment remain unverified.
+- `provenance`: Assistant-generated consolidation checkpoint based on direct GitHub source inspection, PR diffs, branch comparisons, and Actions results; not a verbatim transcript.
