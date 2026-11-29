@@ -208,8 +208,15 @@ class RelayStore {
       }
       if (event.idempotency_key) this.indexIdempotency(event);
     }
-    for (const proposal of Object.values(this.proposals)) {
-      if (proposal && !Array.isArray(proposal.required_recipients)) {
+    for (const [proposalKey, proposal] of Object.entries(this.proposals)) {
+      if (!proposal || typeof proposal !== "object" || Array.isArray(proposal) ||
+          typeof proposal.proposer !== "string" ||
+          !Array.isArray(proposal.approvals) || !Array.isArray(proposal.rejections) ||
+          (proposal.proposal_payload !== undefined &&
+            (!proposal.proposal_payload || typeof proposal.proposal_payload !== "object" || Array.isArray(proposal.proposal_payload)))) {
+        throw new Error("invalid_relay_proposal_record: " + proposalKey);
+      }
+      if (!Array.isArray(proposal.required_recipients)) {
         const proposalPayload = proposal.proposal_payload;
         const proposalEvent = proposalPayload && this.events.find(event =>
           event.event_type === "change.proposed" &&
@@ -219,6 +226,11 @@ class RelayStore {
         proposal.required_recipients = proposalEvent
           ? [...(this.requiredRecipients[proposalEvent.event_id] || [])]
           : [...this.agentIds];
+      }
+      if (!proposal.required_recipients.length ||
+          new Set(proposal.required_recipients).size !== proposal.required_recipients.length ||
+          proposal.required_recipients.some(id => typeof id !== "string" || !id)) {
+        throw new Error("invalid_relay_proposal_recipients: " + proposalKey);
       }
     }
 
@@ -233,7 +245,11 @@ class RelayStore {
     for (const [key, entry] of Object.entries(this.idempotencyIndex)) {
       if (!entry || typeof entry !== "object" || !/^[a-f0-9]{64}$/.test(entry.payload_hash || "") ||
           !entry.event || typeof entry.event.event_id !== "string" ||
-          !Number.isSafeInteger(entry.event.sequence) || entry.event.sequence < 1) {
+          !Number.isSafeInteger(entry.event.sequence) || entry.event.sequence < 1 ||
+          (entry.required_recipients !== undefined &&
+            (!Array.isArray(entry.required_recipients) || !entry.required_recipients.length ||
+              new Set(entry.required_recipients).size !== entry.required_recipients.length ||
+              entry.required_recipients.some(id => typeof id !== "string" || !id)))) {
         throw new Error("invalid_relay_idempotency_index: " + key);
       }
     }
