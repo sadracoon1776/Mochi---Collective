@@ -875,3 +875,53 @@ test("approved proposal payload remains available after the proposal event is co
   assert.deepEqual(body.proposal, proposalPayload);
   assert.equal(body.proposer, "AGENT_A");
 });
+
+
+test("proposal lookup and review stay bound to the original recipient roster", async (t) => {
+  const state = await fixture(t);
+  const proposalPayload = {
+    proposal_id: "P-ROSTER",
+    diff_sha: "abcdef1234567",
+    risk_tier: "routine",
+    execution_target: "github",
+    target_branch: "main",
+    files: [{ path: "network/README.md", content: "roster-bound" }]
+  };
+  const created = await fetch(state.base + "/v1/events", {
+    method: "POST",
+    headers: { ...state.headers("AGENT_A"), "Content-Type": "application/json" },
+    body: JSON.stringify({ event_type: "change.proposed", payload: proposalPayload })
+  });
+  assert.equal(created.status, 201);
+
+  await state.relay.close();
+  const expanded = await createMochiServer({
+    tokensJson: JSON.stringify({
+      AGENT_A: "a".repeat(40),
+      AGENT_B: "b".repeat(40),
+      AGENT_C: "c".repeat(40)
+    }),
+    host: "127.0.0.1",
+    port: 0,
+    stateFile: state.stateFile
+  });
+  await state.replaceRelay(expanded);
+
+  const lookupC = await fetch(state.base + "/v1/proposal?proposal_id=P-ROSTER&diff_sha=abcdef1234567", {
+    headers: { Authorization: "Bearer " + "c".repeat(40) }
+  });
+  assert.equal(lookupC.status, 403);
+  const reviewC = await fetch(state.base + "/v1/events", {
+    method: "POST",
+    headers: { Authorization: "Bearer " + "c".repeat(40), "Content-Type": "application/json" },
+    body: JSON.stringify({
+      event_type: "change.reviewed",
+      payload: { proposal_id: "P-ROSTER", diff_sha: "abcdef1234567", decision: "approve", rationale: "new agent must not review old roster event" }
+    })
+  });
+  assert.equal(reviewC.status, 403);
+  const lookupA = await fetch(state.base + "/v1/proposal?proposal_id=P-ROSTER&diff_sha=abcdef1234567", {
+    headers: state.headers("AGENT_A")
+  });
+  assert.equal(lookupA.status, 200);
+});
