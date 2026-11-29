@@ -1,3 +1,4 @@
+# LEGACY CONTAINER EXAMPLE ONLY. The current PC-first path is the local SQLite bridge; this compose file assumes a separately reachable legacy relay and private per-agent env files.
 services:
   gemini-agent:
     build: .
