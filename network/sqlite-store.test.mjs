@@ -4,6 +4,9 @@ import { mkdtemp, rm } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { openMochiStore } from './sqlite-store.mjs';
+import { DatabaseSync } from 'node:sqlite';
+import { readFile } from 'node:fs/promises';
+import { createHash } from 'node:crypto';
 
 async function fixture(t) {
   const dir = await mkdtemp(path.join(os.tmpdir(), 'mochi-sqlite-'));
@@ -101,6 +104,45 @@ test('default database parent directories are created and migrations apply once'
   assert.equal(store.db.prepare('SELECT count(*) AS n FROM schema_migrations').get().n, 2);
   assert.equal(store.db.prepare("SELECT count(*) AS n FROM sqlite_master WHERE type='table' AND name='thread_members'").get().n, 1);
   assert.equal((await store.initialize()).alreadyApplied, true);
+  store.close();
+  await rm(dir, { recursive: true, force: true });
+});
+
+test('thread membership migration backfills owners, senders, and recipients from existing records', async t => {
+  const dir = await mkdtemp(path.join(os.tmpdir(), 'mochi-legacy-'));
+  const dbPath = path.join(dir, 'legacy.sqlite');
+  const migrationPath = new URL('./sqlite/001_initial.sql', import.meta.url);
+  const sql = await readFile(migrationPath, 'utf8');
+  const checksum = createHash('sha256').update(sql).digest('hex');
+  const legacy = new DatabaseSync(dbPath);
+  legacy.exec('PRAGMA foreign_keys=ON');
+  legacy.exec(sql);
+  legacy.prepare('INSERT INTO schema_migrations(migration_id,checksum_sha256,applied_at) VALUES(?,?,?)')
+    .run('001_initial', checksum, '2026-01-01T00:00:00.000Z');
+  legacy.prepare('INSERT INTO principals(principal_id,display_label,principal_kind,created_at) VALUES(?,?,?,?)')
+    .run('legacy-a', 'Legacy A', 'agent', '2026-01-01T00:00:00.000Z');
+  legacy.prepare('INSERT INTO principals(principal_id,display_label,principal_kind,created_at) VALUES(?,?,?,?)')
+    .run('legacy-b', 'Legacy B', 'agent', '2026-01-01T00:00:00.000Z');
+  legacy.prepare('INSERT INTO adapters(adapter_id,principal_id,adapter_kind,created_at) VALUES(?,?,?,?)')
+    .run('legacy-adapter-b', 'legacy-b', 'local', '2026-01-01T00:00:00.000Z');
+  legacy.prepare('INSERT INTO threads(thread_id,title,created_by,privacy_class,created_at,updated_at) VALUES(?,?,?,?,?,?)')
+    .run('legacy-thread', 'Legacy thread', 'legacy-a', 'shared', '2026-01-01T00:00:00.000Z', '2026-01-01T00:00:00.000Z');
+  const content = '{"legacy":true}';
+  const contentHash = createHash('sha256').update(content).digest('hex');
+  legacy.prepare(`INSERT INTO messages(message_id,thread_id,sender_principal_id,recipient_principal_id,
+    message_type,schema_version,content_json,content_sha256,privacy_class,created_at,received_at)
+    VALUES(?,?,?,?,?,?,?,?,?,?,?)`).run(
+      'legacy-message', 'legacy-thread', 'legacy-a', 'legacy-b', 'message', 1,
+      content, contentHash, 'shared', '2026-01-01T00:00:00.000Z', '2026-01-01T00:00:00.000Z'
+    );
+  legacy.close();
+
+  const store = openMochiStore({ dbPath });
+  await store.initialize();
+  assert.equal(store.isThreadMember({ threadId: 'legacy-thread', principalId: 'legacy-a' }), true);
+  assert.equal(store.isThreadMember({ threadId: 'legacy-thread', principalId: 'legacy-b' }), true);
+  assert.equal(store.db.prepare('SELECT member_role FROM thread_members WHERE thread_id=? AND principal_id=?')
+    .get('legacy-thread', 'legacy-a').member_role, 'owner');
   store.close();
   await rm(dir, { recursive: true, force: true });
 });
