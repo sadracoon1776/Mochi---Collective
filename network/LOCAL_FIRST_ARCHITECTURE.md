@@ -136,11 +136,11 @@ The first additive PC-local slice now exists without replacing the legacy relay:
 - `local-bridge.mjs` exposes authenticated loopback-only thread/message/inbox/claim/acknowledgement endpoints.
 - `local-bridge.test.mjs` tests recipient isolation, authentication, delivery transitions, and private-message backup exclusion.
 - `LOCAL_BRIDGE_WINDOWS_SETUP.md` and `scripts/init-local-bridge.ps1` document/generate private Windows configuration.
-- The existing API-backed agent runtime has a separate bounded autonomy scheduler; it is not yet connected to this new local bridge.
+- The existing API-backed agent runtime has a separate bounded autonomy scheduler; it is not connected to this new local bridge. A separate opt-in local model worker now exists in `local-agent-worker.mjs` and uses the authenticated inbox plus the per-agent `CollectiveMemory` file. Its source and integration test are committed; CI and PC execution are not yet verified.
 
 GitHub Actions validated syntax, the Node test suite, and the container build on commit `8294dee5b426c50ce4a804906cfecd785ea32ae2`. This validates the repository code, not a live installation on the user's PC.
 
-Still not implemented: GitHub outbox worker and verified receipts, staged restore, dashboard, Windows service supervision, legacy data import, and a local-bridge-connected model agent. The additive bridge is a development slice, not a cutover.
+Still not implemented: GitHub outbox worker and verified receipts, staged restore, dashboard, Windows service supervision, and legacy data import. A local-bridge-connected model worker is now implemented in source with an integration test, but its CI result and deployment on the user's PC are not yet verified. The additive bridge is a development slice, not a cutover.
 
 ## Current prototype gaps
 
