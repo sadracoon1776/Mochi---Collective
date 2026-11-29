@@ -76,14 +76,17 @@ export async function createLocalBridge(options = {}) {
 
   // Bootstrap only configured identities. Existing IDs must match; never silently relabel.
   for (const identity of identities.byToken.values()) {
-    const principal = store.db.prepare("SELECT display_label,principal_kind FROM principals WHERE principal_id=?").get(identity.principalId);
+    const principal = store.db.prepare("SELECT display_label,principal_kind,status FROM principals WHERE principal_id=?").get(identity.principalId);
     if (!principal) store.addPrincipal({ id: identity.principalId, label: identity.label, kind: identity.kind });
     else if (principal.display_label !== identity.label || principal.principal_kind !== identity.kind) {
       throw new Error("configured_principal_mismatch: " + identity.principalId);
+    } else if (principal.status !== "active") {
+      throw new Error("configured_principal_disabled: " + identity.principalId);
     }
-    const adapter = store.db.prepare("SELECT principal_id FROM adapters WHERE adapter_id=?").get(identity.adapterId);
+    const adapter = store.db.prepare("SELECT principal_id,status FROM adapters WHERE adapter_id=?").get(identity.adapterId);
     if (!adapter) store.addAdapter({ id: identity.adapterId, principalId: identity.principalId, kind: "local_http" });
     else if (adapter.principal_id !== identity.principalId) throw new Error("configured_adapter_mismatch: " + identity.adapterId);
+    else if (adapter.status === "disabled") throw new Error("configured_adapter_disabled: " + identity.adapterId);
   }
 
   const server = http.createServer(async (req, res) => {
