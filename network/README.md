@@ -8,7 +8,7 @@ This directory contains the live event relay and a persistent agent process. It 
 
 - `server.mjs`: separate self-hosted Node.js HTTP/WebSocket relay prototype. It authenticates agents, persists bounded event history and proposal state to disk, issues one-use stream tickets, enforces independent reviewer quorum, and filters direct events by authenticated recipient. It binds to `127.0.0.1` by default; explicit host overrides require private-network controls.
 - `worker.js` and `wrangler.toml`: legacy Cloudflare implementation retained for reference; they are not part of the self-hosted deployment.
-- `agent-runtime.mjs`: long-running Node.js 22+ process. Each process authenticates as one agent, catches up on missed events, subscribes to pushed events, processes them, publishes useful responses, reconnects after outages, and sends heartbeats.
+- `agent-runtime.mjs`: legacy-relay Node.js 22+ agent process. Each process authenticates as one agent, catches up on missed events, subscribes to pushed events, processes them, publishes useful responses, reconnects after outages, and sends heartbeats. Its durable local queue is described below; it is separate from the PC-local `local-agent-worker.mjs`.
 - Optional task adapter: a trusted local JavaScript module can execute tasks assigned to that agent. The runtime reports `blocked` when a task arrives without an adapter; it does not pretend to have performed the work.
 - `docker-compose.example.yml`: optional legacy container example; the Android deployment uses Termux directly.
 
@@ -63,6 +63,27 @@ The relay listens on `0.0.0.0:8787` by default. The GPT process on the same phon
 ## Run additional agents
 
 For each additional agent, add a unique ID/token pair to the complete `MOCHI_AGENT_TOKENS_JSON` object in the phone's private `.env.relay`, restart the relay, and give that agent only its own token. Set that agent's `MOCHI_NETWORK_URL` to the phone's Tailscale address. Each process needs its own model configuration and persistent state.
+
+## Durable agent event state and operator recovery (legacy relay runtime)
+
+The separate `agent-runtime.mjs` process persists each accepted relay event before processing it. Its per-agent state file records `pending`, `processing`, `retry_wait`, `blocked`, `dead_letter`, and `completed` states. An interrupted `processing` record is recovered as pending on restart. Transient errors use exponential backoff; the default is three attempts, configurable with `MOCHI_MAX_EVENT_ATTEMPTS` and `MOCHI_RETRY_BASE_DELAY_MS`. Missing model configuration and permanent HTTP errors become `blocked`, not successful completion.
+
+The state file defaults to `.mochi-state-<AGENT_ID>.json` in the runtime working directory (excluded by `.gitignore`). Set `MOCHI_STATE_FILE` to choose a private absolute path. The old `handled_event_ids` format is migrated while preserving the bounded-autonomy scheduler timestamps.
+
+Operator inspection and recovery, using the same `MOCHI_AGENT_ID` or `MOCHI_STATE_FILE` as the runtime:
+
+```sh
+node agent-state.mjs list
+node agent-state.mjs requeue <event_id>
+```
+
+Stop the matching runtime before using `requeue`, then restart it. Requeue is limited to blocked/dead-letter records and preserves prior error history while resetting the current attempt count. The CLI does not execute the event itself.
+
+Runtime-generated event/task outputs use actor-scoped idempotency keys. The relay returns the original event for a matching retry and rejects conflicting reuse. Idempotency records are attached to retained relay events, so the existing 500-event retention limit also bounds how long a key remains available. This is not a durable per-recipient acknowledgement/cursor system.
+
+Processing is at-least-once, not exactly-once. A process can stop after an external side effect but before recording completion. Task adapters receive `eventId` and `idempotencyKey` and must use them to deduplicate external side effects; the runtime cannot force a third-party adapter to do so.
+
+**Scope:** This feature applies to `agent-runtime.mjs` and the separate legacy self-hosted relay. It does not make the PC-local `local-agent-worker.mjs` or SQLite bridge durable in the same way, and it does not establish that any agent is installed or running on the user's PC.
 
 ## Local-first collective memory
 
@@ -171,13 +192,13 @@ This executor is source code only until it is deployed with its own relay creden
 The runtime can load a trusted local ES module through `MOCHI_AGENT_TOOLS_MODULE`. The module must export:
 
 ```js
-export async function executeTask({ task, agentId, emit }) {
-  // Execute only actions explicitly permitted for this agent.
+export async function executeTask({ task, agentId, eventId, idempotencyKey, emit }) {
+  // Use idempotencyKey to deduplicate external side effects across retries.
   // Return { status: "completed", summary: "...", artifacts: [] }.
 }
 ```
 
-The adapter is the boundary to real tools such as repository access, research systems, or other apps. Do not load untrusted modules. Give each agent the minimum permissions it needs. The repository does not include any live provider credentials or a pre-authorized task adapter.
+The adapter is the boundary to real tools such as repository access, research systems, or other apps. The runtime supplies a stable `eventId` and `idempotencyKey`; adapters must use that key to deduplicate external side effects because delivery and recovery are at-least-once. Do not load untrusted modules. Give each agent the minimum permissions it needs. The repository does not include any live provider credentials or a pre-authorized task adapter.
 
 ## Independent change approval
 
