@@ -94,6 +94,35 @@ export class CollectiveMemory {
     return true;
   }
 
+  /** Import a portable, explicitly supplied private memory seed. Existing entries are never overwritten. */
+  async importPersonalSeed(seed, { source = "portable assistant memory seed" } = {}) {
+    await this.load();
+    if (!seed || seed.schema_version !== 1 || !Array.isArray(seed.memories)) {
+      throw new TypeError("memory seed must use schema_version 1 and contain a memories array");
+    }
+    const results = { imported: 0, duplicates: 0, rejected: 0 };
+    for (const candidate of seed.memories) {
+      if (!candidate || typeof candidate.title !== "string" || typeof candidate.content !== "string") {
+        results.rejected++;
+        continue;
+      }
+      const saved = await this.savePersonal(candidate, {
+        source: candidate.provenance || source
+      });
+      if (saved) results.imported++;
+      else {
+        const title = safeText(candidate.title, 160);
+        const content = safeText(candidate.content, 1200);
+        if (title && content && this.data.personal.some(item => item.id === fingerprint(title + " " + content))) {
+          results.duplicates++;
+        } else {
+          results.rejected++;
+        }
+      }
+    }
+    return results;
+  }
+
   async addCommunityCandidate(candidate, sourceAgent, evidence = {}) {
     await this.load();
     const title = safeText(candidate?.title, 160);
