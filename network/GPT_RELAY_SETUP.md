@@ -1,3 +1,7 @@
+> **LEGACY / RETIRED DEPLOYMENT GUIDE — NOT THE CURRENT ARCHITECTURE**
+>
+> This document describes the older Cloudflare/Android relay route. The current project direction is Windows PC-first and local-first; use the current local bridge documentation for new deployment work. Keep this file only as historical migration reference.
+
 # GPT_RELAY_01 — Android 15 self-hosted setup
 
 The supported deployment now runs the Mochi relay and the dedicated GPT agent directly on an Android 15 phone using Termux. Cloudflare Workers, Durable Objects, and Docker are not required.
