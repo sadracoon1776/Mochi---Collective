@@ -318,6 +318,48 @@ export class DurableEventProcessor {
     return true;
   }
 
+  async reconcileCursor(cursor) {
+    if (!this.cursorMode) return { reconciled: 0, conflicts: 0 };
+    if (!Number.isSafeInteger(cursor) || cursor < 0) throw new Error("invalid_server_cursor");
+    let reconciled = 0;
+    let conflicts = 0;
+    for (const [eventId, row] of this.deliveries.entries()) {
+      const sequence = sequenceOf(row);
+      if (!sequence || sequence > cursor) continue;
+      if (["pending", "retry_wait", "ack_pending"].includes(row.status)) {
+        row.status = "completed";
+        row.acknowledged_at = isoNow();
+        row.completed_at = row.completed_at || row.acknowledged_at;
+        row.updated_at = row.acknowledged_at;
+        row.next_attempt_at = null;
+        row.last_ack_error = null;
+        row.reconciled_from_relay_cursor = true;
+        row.event = {
+          event_id: eventId,
+          event_type: row.event?.event_type || "unknown",
+          sequence
+        };
+        this.completed.add(eventId);
+        this.queue = this.queue.filter(queuedId => queuedId !== eventId);
+        reconciled += 1;
+      } else if (["blocked", "dead_letter", "ack_dead_letter"].includes(row.status)) {
+        row.migration_warning = {
+          at: isoNow(),
+          code: "local_state_conflicts_with_relay_cursor",
+          message: "The relay cursor has passed this event while local state records a failure. It was not automatically reprocessed."
+        };
+        row.updated_at = isoNow();
+        conflicts += 1;
+      }
+    }
+    if (reconciled || conflicts) {
+      this.pruneCompleted();
+      this.refreshPauseState();
+      await this.persist();
+    }
+    return { reconciled, conflicts };
+  }
+
   async finishSequenceRefresh() {
     const missing = [...this.deliveries.entries()].filter(([, row]) => row.needs_sequence_refresh);
     for (const [eventId, row] of missing) {
