@@ -14,3 +14,5 @@ logs/
 *.db
 *.log
 .mochi-memory-*.json
+.mochi-state-*.json
+*.tmp
