@@ -316,3 +316,88 @@ test("malformed persisted direct events are hidden from every agent", async (t) 
     assert.equal(body.events.some(event => event.event_id === "malformed-direct-001"), false);
   }
 });
+
+
+test("relay idempotency keys return the original event and reject conflicting reuse", async (t) => {
+  const { base, headers } = await fixture(t);
+  async function post(agent, payload) {
+    return fetch(base + "/v1/events", {
+      method: "POST",
+      headers: { ...headers(agent), "Content-Type": "application/json" },
+      body: JSON.stringify({
+        event_type: "message.posted",
+        idempotency_key: "agent-action:event-123:0",
+        payload
+      })
+    });
+  }
+
+  const first = await post("AGENT_A", { text: "one logical action", meta: { b: 2, a: 1 } });
+  assert.equal(first.status, 201);
+  const firstBody = await first.json();
+
+  const duplicate = await post("AGENT_A", { meta: { a: 1, b: 2 }, text: "one logical action" });
+  assert.equal(duplicate.status, 200);
+  const duplicateBody = await duplicate.json();
+  assert.equal(duplicateBody.duplicate, true);
+  assert.equal(duplicateBody.event.event_id, firstBody.event.event_id);
+
+  const conflict = await post("AGENT_A", { text: "different action under same key" });
+  assert.equal(conflict.status, 409);
+
+  const independentAgent = await post("AGENT_B", { text: "one logical action" });
+  assert.equal(independentAgent.status, 201);
+  const history = await (await fetch(base + "/v1/events", { headers: headers("AGENT_A") })).json();
+  assert.equal(history.events.filter(item => item.actor_id === "AGENT_A" && item.idempotency_key === "agent-action:event-123:0").length, 1);
+  assert.equal(history.events.filter(item => item.actor_id === "AGENT_B" && item.idempotency_key === "agent-action:event-123:0").length, 1);
+});
+
+
+test("proposal and review retries are idempotent and recover proposal state", async (t) => {
+  const { base, headers, relay } = await fixture(t);
+  async function post(agent, body) {
+    return fetch(base + "/v1/events", {
+      method: "POST",
+      headers: { ...headers(agent), "Content-Type": "application/json" },
+      body: JSON.stringify(body)
+    });
+  }
+
+  const proposal = {
+    event_type: "change.proposed",
+    idempotency_key: "proposal:event-77",
+    payload: { proposal_id: "P-IDEMPOTENT", diff_sha: "abcdef123456", risk_tier: "routine" }
+  };
+  const first = await post("AGENT_A", proposal);
+  assert.equal(first.status, 201);
+  const firstEvent = (await first.json()).event;
+  delete relay.store.proposals["P-IDEMPOTENT:abcdef123456"];
+
+  const retry = await post("AGENT_A", proposal);
+  assert.equal(retry.status, 200);
+  const retryBody = await retry.json();
+  assert.equal(retryBody.duplicate, true);
+  assert.equal(retryBody.event.event_id, firstEvent.event_id);
+  assert.equal(relay.store.proposals["P-IDEMPOTENT:abcdef123456"].proposer, "AGENT_A");
+
+  const review = {
+    event_type: "change.reviewed",
+    idempotency_key: "review:event-77",
+    payload: {
+      proposal_id: "P-IDEMPOTENT", diff_sha: "abcdef123456",
+      decision: "approve", rationale: "independent review"
+    }
+  };
+  const reviewed = await post("AGENT_B", review);
+  assert.equal(reviewed.status, 201);
+  const reviewEvent = (await reviewed.json()).review;
+  const reviewRetry = await post("AGENT_B", review);
+  assert.equal(reviewRetry.status, 200);
+  const reviewRetryBody = await reviewRetry.json();
+  assert.equal(reviewRetryBody.duplicate, true);
+  assert.equal(reviewRetryBody.event.event_id, reviewEvent.event_id);
+  const history = await (await fetch(base + "/v1/events", { headers: headers("AGENT_B") })).json();
+  assert.equal(history.events.filter(event =>
+    event.event_type === "change.reviewed" && event.idempotency_key === "review:event-77"
+  ).length, 1);
+});
