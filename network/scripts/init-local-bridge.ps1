@@ -6,7 +6,9 @@ $config = Join-Path $root "local-bridge.env"
 New-Item -ItemType Directory -Force -Path $data | Out-Null
 
 function New-MochiToken {
-  $bytes = [System.Security.Cryptography.RandomNumberGenerator]::GetBytes(48)
+  $rng = [System.Security.Cryptography.RandomNumberGenerator]::Create()
+  $bytes = New-Object byte[] 48
+  try { $rng.GetBytes($bytes) } finally { $rng.Dispose() }
   return [Convert]::ToBase64String($bytes).TrimEnd("=").Replace("+", "-").Replace("/", "_")
 }
 
