@@ -31,10 +31,17 @@ async function fixture(t) {
   return { call, bridge };
 }
 
+async function invite(call, token, threadId, principalId = "AGENT_B") {
+  return call(token, "/v1/threads/" + encodeURIComponent(threadId) + "/members", {
+    method: "POST", body: JSON.stringify({ principalId })
+  });
+}
+
 test("local bridge stores and routes messages only to the authenticated recipient inbox", async t => {
   const { call } = await fixture(t);
   const thread = await call(tokenA, "/v1/threads", { method: "POST", body: JSON.stringify({ title: "Test" }) });
   assert.equal(thread.status, 201);
+  assert.equal((await invite(call, tokenA, thread.body.threadId)).status, 200);
   const sent = await call(tokenA, "/v1/messages", {
     method: "POST",
     body: JSON.stringify({ threadId: thread.body.threadId, recipientId: "AGENT_B", content: { text: "hello" } })
@@ -51,6 +58,7 @@ test("local bridge stores and routes messages only to the authenticated recipien
 test("delivery must be claimed and accepted by its assigned recipient adapter", async t => {
   const { call } = await fixture(t);
   const thread = await call(tokenA, "/v1/threads", { method: "POST", body: JSON.stringify({}) });
+  await invite(call, tokenA, thread.body.threadId);
   const sent = await call(tokenA, "/v1/messages", {
     method: "POST",
     body: JSON.stringify({ threadId: thread.body.threadId, recipientId: "AGENT_B", content: "payload" })
@@ -86,6 +94,7 @@ test("private messages are excluded from the GitHub backup outbox", async t => {
     method: "POST",
     body: JSON.stringify({ privacyClass: "agent_private" })
   });
+  await invite(call, tokenA, thread.body.threadId);
   await call(tokenA, "/v1/messages", {
     method: "POST",
     body: JSON.stringify({ threadId: thread.body.threadId, recipientId: "AGENT_B", privacyClass: "agent_private", content: { note: "private" } })
@@ -93,4 +102,40 @@ test("private messages are excluded from the GitHub backup outbox", async t => {
   const inbox = await call(tokenB, "/v1/inbox");
   assert.equal(inbox.body.messages.length, 1);
   assert.equal(bridge.store.db.prepare("SELECT count(*) AS n FROM sync_outbox").get().n, 0);
+});
+
+
+test("thread membership is required and restrictive thread privacy cannot be downgraded", async t => {
+  const { call, bridge } = await fixture(t);
+  const thread = await call(tokenA, "/v1/threads", {
+    method: "POST", body: JSON.stringify({ privacyClass: "agent_private" })
+  });
+  const deniedBeforeInvite = await call(tokenA, "/v1/messages", {
+    method: "POST",
+    body: JSON.stringify({ threadId: thread.body.threadId, recipientId: "AGENT_B", content: "not yet a member" })
+  });
+  assert.equal(deniedBeforeInvite.status, 403);
+  assert.equal(deniedBeforeInvite.body.error, "recipient_not_thread_member");
+  assert.equal((await invite(call, tokenA, thread.body.threadId)).status, 200);
+  const downgrade = await call(tokenA, "/v1/messages", {
+    method: "POST",
+    body: JSON.stringify({ threadId: thread.body.threadId, recipientId: "AGENT_B", privacyClass: "shared", content: "downgrade" })
+  });
+  assert.equal(downgrade.status, 403);
+  const valid = await call(tokenA, "/v1/messages", {
+    method: "POST",
+    body: JSON.stringify({ threadId: thread.body.threadId, recipientId: "AGENT_B", content: "inherits privacy" })
+  });
+  assert.equal(valid.status, 201);
+  assert.equal(bridge.store.db.prepare("SELECT privacy_class FROM messages WHERE message_id=?").get(valid.body.messageId).privacy_class, "agent_private");
+  assert.equal(bridge.store.db.prepare("SELECT count(*) AS n FROM sync_outbox").get().n, 0);
+});
+
+test("only the thread owner or an operator can add members", async t => {
+  const { call } = await fixture(t);
+  const thread = await call(tokenA, "/v1/threads", { method: "POST", body: "{}" });
+  const denied = await call(tokenB, "/v1/threads/" + thread.body.threadId + "/members", {
+    method: "POST", body: JSON.stringify({ principalId: "AGENT_A" })
+  });
+  assert.equal(denied.status, 403);
 });
