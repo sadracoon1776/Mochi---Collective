@@ -292,9 +292,10 @@ test("direct-event metadata fails closed for duplicate recipients and governance
   })).status, 400);
 });
 
-test("malformed persisted direct events are hidden from every agent", async (t) => {
+test("malformed persisted direct events fail closed during relay startup", async (t) => {
   const dir = await fs.mkdtemp(path.join(os.tmpdir(), "mochi-malformed-direct-"));
   const stateFile = path.join(dir, "relay.json");
+  t.after(() => fs.rm(dir, { recursive: true, force: true }));
   await fs.writeFile(stateFile, JSON.stringify({
     events: [{
       event_id: "malformed-direct-001",
@@ -306,28 +307,13 @@ test("malformed persisted direct events are hidden from every agent", async (t) 
     }],
     proposals: {}
   }));
-  const relay = await createMochiServer({
+  await assert.rejects(createMochiServer({
     tokensJson: JSON.stringify({ AGENT_A: "a".repeat(40), AGENT_B: "b".repeat(40) }),
     host: "127.0.0.1",
     port: 0,
     stateFile
-  });
-  t.after(async () => {
-    await relay.close();
-    await fs.rm(dir, { recursive: true, force: true });
-  });
-  const address = await relay.listen();
-  const base = `http://127.0.0.1:${address.port}`;
-  for (const token of ["a".repeat(40), "b".repeat(40)]) {
-    const response = await fetch(base + "/v1/events", {
-      headers: { Authorization: `Bearer ${token}` }
-    });
-    assert.equal(response.status, 200);
-    const body = await response.json();
-    assert.equal(body.events.some(event => event.event_id === "malformed-direct-001"), false);
-  }
+  }), /invalid_relay_direct_recipients/);
 });
-
 
 test("relay idempotency keys return the original event and reject conflicting reuse", async (t) => {
   const { base, headers } = await fixture(t);
