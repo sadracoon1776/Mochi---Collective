@@ -271,3 +271,29 @@ test("unknown handler results fail closed into a dead letter instead of successf
   assert.equal(processor.listFailures()[0].status, "dead_letter");
   assert.match(processor.listFailures()[0].last_error.message, /handler_must_return_completed_or_blocked/);
 });
+
+
+test("corrupt retry timestamps fail closed instead of retrying immediately", async (t) => {
+  const dir = await fs.mkdtemp(path.join(os.tmpdir(), "mochi-invalid-retry-state-"));
+  const statePath = path.join(dir, "agent.json");
+  t.after(() => fs.rm(dir, { recursive: true, force: true }));
+  await fs.writeFile(statePath, JSON.stringify({
+    schema_version: 2,
+    completed_event_ids: [],
+    deliveries: {
+      "bad-retry": {
+        event: event("bad-retry"),
+        status: "retry_wait",
+        attempt_count: 1,
+        total_attempts: 1,
+        next_attempt_at: "not-a-timestamp"
+      }
+    }
+  }));
+  const processor = new DurableEventProcessor({
+    statePath,
+    handleEvent: async () => ({ status: "completed" }),
+    sleep: async () => {}
+  });
+  await assert.rejects(processor.load(), /invalid_retry_timestamp/);
+});
