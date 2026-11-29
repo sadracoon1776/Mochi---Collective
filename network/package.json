@@ -12,10 +12,11 @@
     "relay": "node server.mjs",
     "executor": "node github-executor.mjs",
     "sqlite:check": "node ./scripts/sqlite-check.mjs",
-    "check": "node --check agent-runtime.mjs && node --check autonomy-policy.mjs && node --check local-bridge.mjs && node --check server.mjs && node --check collective-memory.mjs && node --check scripts/import-memory-seed.mjs && node --check github-executor.mjs && node --check sqlite-store.mjs && node --check scripts/sqlite-check.mjs && node --input-type=module --check < worker.js && node -e \"JSON.parse(require('fs').readFileSync('event.schema.json','utf8'))\"",
-    "test": "node --test smoke.test.mjs self-hosted.test.mjs collective-memory.test.mjs memory-seed-import.test.mjs sqlite-store.test.mjs autonomy-policy.test.mjs local-bridge.test.mjs",
+    "check": "node --check agent-runtime.mjs && node --check autonomy-policy.mjs && node --check local-bridge.mjs && node --check local-agent-worker.mjs && node --check server.mjs && node --check collective-memory.mjs && node --check scripts/import-memory-seed.mjs && node --check github-executor.mjs && node --check sqlite-store.mjs && node --check scripts/sqlite-check.mjs && node --input-type=module --check < worker.js && node -e \"JSON.parse(require('fs').readFileSync('event.schema.json','utf8'))\"",
+    "test": "node --test smoke.test.mjs self-hosted.test.mjs collective-memory.test.mjs memory-seed-import.test.mjs sqlite-store.test.mjs autonomy-policy.test.mjs local-bridge.test.mjs local-agent-worker.test.mjs",
     "local-bridge": "node local-bridge.mjs",
-    "memory:import": "node ./scripts/import-memory-seed.mjs"
+    "memory:import": "node ./scripts/import-memory-seed.mjs",
+    "local-agent": "node local-agent-worker.mjs"
   },
   "dependencies": {
     "ws": "^8.18.3"
