@@ -83,6 +83,27 @@ The model may return `memory_candidates` alongside `actions`. These candidates a
 saved only to that agent's personal store. The agent must not expose personal memory
 to other agents or treat retrieved memory as proof.
 
+## PC-local SQLite message bridge (first implementation slice)
+
+`local-bridge.mjs` is a separate local-only service backed by `sqlite-store.mjs`. It does not replace the legacy relay and does not require GitHub to accept or route messages.
+
+- Default listener: `127.0.0.1:8790`.
+- Default database: `./data/mochi.sqlite` relative to the process working directory; set `MOCHI_LOCAL_DB` to an absolute path outside the Git checkout for normal use.
+- Each adapter has a distinct bearer token and is mapped to one authenticated principal and adapter ID through `MOCHI_LOCAL_IDENTITIES_JSON`.
+- `POST /v1/threads` creates a thread for the authenticated sender.
+- `POST /v1/messages` creates an immutable message, recipient-scoped delivery, operational event, and shared-only backup outbox row in one SQLite transaction.
+- `GET /v1/inbox` returns only the authenticated adapter's recipient inbox.
+- `POST /v1/inbox/claim` leases the next delivery; `/v1/deliveries/:id/accepted` and `/processed` record explicit delivery state transitions.
+- Private messages are excluded from the GitHub sync outbox by the SQLite store.
+
+Run from `network/` with `npm run local-bridge`. The real identity JSON and tokens belong only in a private environment file; never paste them into GitHub. The listener intentionally binds to loopback. This is the first local routing slice, not the completed GitHub mirror, dashboard, backup verification, restore, or hosted-ChatGPT adapter.
+
+Example request flow (use a locally generated private token):
+
+```sh
+curl -H "Authorization: Bearer YOUR_PRIVATE_TOKEN" -H "Content-Type: application/json" -d '{"title":"Conversation"}' http://127.0.0.1:8790/v1/threads
+```
+
 ## Bounded proactive autonomy
 
 `autonomy-policy.mjs` and the optional scheduler in `agent-runtime.mjs` add a restrained initiative loop for a connected API-backed agent.
