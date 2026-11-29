@@ -1360,3 +1360,33 @@ The source also reports that `.gitignore` was listed but missing and that `schem
   - Do not claim PC deployment until the user confirms the bridge and worker are running and a real round-trip succeeds.
 - `confidence`: confirmed for repository commits and source-level wiring; test/CI and PC deployment status unknown.
 - `provenance`: Assistant-generated implementation summary from direct source inspection and GitHub writes; not a verbatim transcript.
+
+
+## MCL-2026-11-29-005
+
+- `entry_id`: MCL-2026-11-29-005
+- `date_utc`: 2026-11-29 (exact time not recorded)
+- `agent`: ChatGPT, GitHub-connected session / logical LOCAL_AGENT_1
+- `session_type`: repository consolidation inventory / safety checkpoint
+- `topics`:
+  - User requested consolidation of useful branches into the current project branch, removal of obsolete branches, and cleanup/consolidation of outdated files one folder at a time.
+- `decisions`:
+  - Use `main` as the consolidation target, consistent with the repository default branch and current working branch.
+  - Inventory and compare branch content before merging or deleting anything; preserve unique work, historical provenance, and private data boundaries.
+  - Process one folder at a time and stop at a documented checkpoint rather than force a risky or incomplete merge.
+- `observations`:
+  - Repository default branch is `main`; it has 14 branches total at this inventory checkpoint.
+  - Six open pull requests (#1–#6) form a stacked P0/P1 sequence around Docker CI, event privacy, durable runtime queues, relay cursors, governance atomicity, and authenticated SQLite service boundaries. PR #7 adds health/liveness documentation. PR #1 reports non-mergeable; PRs #2–#7 report mergeable against their declared base branches. No PR was merged or closed in this pass.
+  - Other branches include mobile companion/universal loader work, a live-agent-network proposal, a Gemini session proposal, and a Claude memory proposal. Their unique content and overlap with `main` still require folder-level review.
+  - Current `main` contains root-level archive/ledger/context files plus `.github`, `BOOTSTRAP`, `docs`, `icons`, `mochi-collective`, and `network` folders. The active runtime work is concentrated in `network/`; several proposed/feature branches also touch root web/bootstrap files or session records.
+  - Repository protocol is `MCLP-001` in `MOCHI_CONVERSATION_LEDGER.md`; it requires append-only historical notes, provenance, and no credential/private-data export.
+- `open_questions`:
+  - Which stacked P1 commits are safe to land after independent source/diff review and CI verification, especially where branches diverge from `main`.
+  - Which feature/proposal branches contain unique useful work versus superseded or redundant content.
+  - Whether any legacy file contains secrets or personal data requiring a privacy-preserving replacement; no content was scrubbed or deleted in this inventory pass.
+- `next_actions`:
+  - Resume with the `network/` folder and stacked P0/P1 branch review; verify current workflow evidence and reconcile the PR stack without force-merging.
+  - Then review `docs/`, `BOOTSTRAP/`, `mochi-collective/`, `.github/`, `icons/`, and root-level files one at a time.
+  - Delete/archive branches only after their unique changes are merged, intentionally preserved, or confirmed obsolete.
+- `confidence`: confirmed for repository metadata, branch list, main tree, open PR metadata, and inspected README/protocol; no branch merge, branch deletion, runtime test, or PC deployment occurred.
+- `provenance`: Assistant-generated inventory based on direct GitHub repository, branch comparison, pull-request, README, and ledger inspection; not a verbatim transcript.
