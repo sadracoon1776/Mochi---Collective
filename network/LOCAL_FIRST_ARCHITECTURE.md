@@ -205,3 +205,19 @@ The current main implementation now includes a test-backed membership/privacy bo
 This is still code-level evidence only. No local database on the user's PC has been migrated or inspected, and no PC deployment or live external-agent round-trip is established. Before a real PC database upgrade, make a verified copy of the SQLite database and its WAL/SHM state using a proper SQLite backup procedure; do not copy a live database file casually.
 
 The legacy relay remains available as a separate prototype. GitHub mirror worker, verified backup receipts, staged restore, dashboard, Windows service supervision, and legacy relay-data import remain outstanding. No cutover has occurred.
+
+
+## Legacy relay durable-processing update — 2026-11-29
+
+The separate `agent-runtime.mjs` + `server.mjs` prototype now has durable per-agent event processing on current main. This does not make the PC-local SQLite worker/bridge durable or prove any agent is running on the user's PC.
+
+- `agent-runtime-state.mjs` persists event delivery state before processing, recovers interrupted `processing` rows, retries transient errors with bounded exponential backoff, records `blocked` and `dead_letter` states, preserves error history, and supports explicit requeue.
+- `agent-state.mjs list` exposes blocked/dead-letter details and legacy migration uncertainty; `requeue <event_id>` requires the matching runtime to be stopped.
+- `agent-runtime.mjs` now uses the durable processor while preserving the existing bounded-autonomy scheduler and its persisted timestamps. This is a deliberate adaptation: PR #3's runtime file was an older version that would have removed autonomy if merged wholesale.
+- Relay-generated outputs use actor-scoped idempotency keys. Matching retries return the original event; conflicting key reuse is rejected. Keys are attached to the bounded 500-event history, so idempotency history is also bounded. This does not solve the separate durable relay cursor/acknowledgement gap.
+- Task adapters receive stable `eventId` and `idempotencyKey`; adapters must deduplicate external side effects. Delivery is at-least-once, not exactly-once. Transient thrown adapter errors retry; explicitly blocked/permanent errors are surfaced as blocked.
+- Old `handled_event_ids` files are migrated while preserving the bounded-autonomy metadata. Because the old runtime also marked events dropped after three failures as handled, migrated IDs cannot be proven successful. This uncertainty is now surfaced through `legacy_handled_ids_unverified` and a count; old IDs are not replayed blindly.
+- State writes are serialized, owner-only temporary file permissions are set, and `.gitignore` now excludes default private memory files and local runtime databases.
+- GitHub Actions run `46321488830` for commit `92f9216aad650a5ef9b22d5269b7622976bfe25d` passed syntax/schema checks, the full network test command, and the persistent container build.
+
+Remaining boundaries: 500-event relay retention can still lose work for agents offline too long; PR #4's server-side cursors/acknowledgements remains outstanding. The separate local SQLite worker has not been upgraded by this legacy-relay work. No PC deployment, local state migration, or production cutover occurred.
