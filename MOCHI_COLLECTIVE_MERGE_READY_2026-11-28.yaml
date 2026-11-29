@@ -936,6 +936,38 @@ complete_knowledge_archive:
         statuses or accept links until the operator approves them.
 
 new_discoveries:
+- discovery_id: disc-flight-training-clarification-2026-11-28
+  classification: USER_REPORTED
+  source: Operator clarification in conversation dated 2026-11-28
+  supersedes_or_clarifies:
+    - disc-aviation-history-recollection-2026-11-28
+  finding: >
+    The operator clarifies that they did have real-world flight training and
+    aircraft-specific experience; the earlier archive wording that they had no
+    formal real-world flight experience was too broad and should not be used as
+    a summary of their history. They report confidence, based on training on
+    specific aircraft, that they can operate a range of aircraft, including
+    twin-engine types. This is their self-assessment; exact aircraft types,
+    endorsements, flight hours, and licence status have not been independently
+    documented here.
+  flight_experience_recollection:
+    age_at_event: 15
+    aircraft_description: Single-engine propeller aircraft; exact make and model unknown.
+    context: Aircraft was towing a glider carrying another cadet.
+    reported_event: >
+      The operator recalls the air master asking whether they could handle
+      aerobatic manoeuvres such as loops. The operator said loops would make
+      them sick and asked whether they could take control from the rear.
+    control_details: >
+      The account establishes a request to take control from the rear cockpit
+      position; it does not yet establish whether control was handed over or
+      which portions of the tow flight the operator piloted.
+    largest_aircraft_claim: The operator identifies this as the largest aircraft they had flown at that time.
+  interpretation_guardrails:
+    - Do not describe the operator as having no real-world flight experience.
+    - Do not convert reported training or confidence into a claim of a current pilot licence, rating, endorsement, or legal authority to fly a specific aircraft.
+    - Keep simulator experience, real-world training, aircraft-specific competence, and formal qualifications as distinct data fields.
+  confidence: high_that_this_records_the_operator_clarification; aircraft_and_training_details_user_reported_not_independently_verified
 - discovery_id: disc-aviation-history-recollection-2026-11-28
   classification: USER_REPORTED
   source: Operator clarification in conversation dated 2026-11-28; historical claims not independently verified
