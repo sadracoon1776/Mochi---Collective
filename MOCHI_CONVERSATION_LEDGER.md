@@ -1179,3 +1179,34 @@ The source also reports that `.gitignore` was listed but missing and that `schem
   - Preserve this account as user-reported experience; do not infer current legal qualifications or aircraft endorsements.
 - `confidence`: high that this accurately records the user's statement; aircraft and flight particulars are not independently verified.
 - `provenance`: Assistant-authored synthesis of the user's statements in this conversation; not a verbatim transcript.
+
+## MCL-2026-11-28-025
+
+- `entry_id`: MCL-2026-11-28-025
+- `date_utc`: 2026-11-28 (exact time not independently recorded)
+- `agent`: ChatGPT, GitHub-connected session; logical LOCAL_AGENT role not asserted.
+- `session_type`: aircraft identification and experience-scope clarification
+- `topics`:
+  - User tentatively identified the aircraft from the previously described age-15 glider-tow flight and clarified which phases they did and did not control.
+  - User separately mentioned knowledge of B-18 operating sequences.
+- `observations`:
+  - User thinks the single-engine propeller aircraft may have been a Piper PA-18 (Super Cub), but is not certain.
+  - User says they did not perform the takeoff; they began handling the aircraft after it was airborne.
+  - User recalls discovering in the air that the controls were inverse to what they expected. The exact meaning of "inverse" and the control arrangement are not yet clear.
+  - The preceding entry records the user's report that they landed the aircraft.
+  - User says they know the operating sequences for a B-18. They did not state that they flew a B-18.
+- `correction_and_scope`:
+  - Preserve PA-18 as a tentative identification, not a verified model.
+  - Do not describe the user as having performed the takeoff.
+  - Retain the reported airborne handling and landing experience while leaving the exact control arrangement unresolved.
+  - Treat B-18 sequence knowledge as procedural knowledge only, not flight experience, qualification, or certification.
+- `artifacts`:
+  - `MOCHI_COLLECTIVE_MERGE_READY_2026-11-28.yaml` — added `disc-aircraft-identification-and-procedure-clarification-2026-11-28` as a USER_REPORTED clarification linked to the prior flight entries.
+- `open_questions`:
+  - Whether the aircraft was in fact a PA-18.
+  - What the user meant by "inverse" controls in this aircraft.
+  - Which B-18 operating sequence(s) the user knows and how that knowledge was acquired, if relevant to a future discussion.
+- `next_actions`:
+  - Keep the record qualified and avoid inferring formal qualifications or additional aircraft flown.
+- `confidence`: high that this accurately records the user's statement; aircraft identity and control description remain uncertain.
+- `provenance`: Assistant-authored synthesis of the user's statements in this conversation; not a verbatim transcript.
