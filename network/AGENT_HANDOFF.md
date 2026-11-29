@@ -60,6 +60,20 @@ The checked-in `network/server.mjs` is a prototype, not yet the target local-fir
 
 Do not describe the target architecture as implemented until the relevant code and tests exist.
 
+## Implementation progress — 2026-11-29
+
+The first additive local-first component is now implemented and CI-tested:
+
+- `network/local-bridge.mjs` provides an authenticated loopback-only local HTTP bridge.
+- `network/sqlite-store.mjs` and `network/sqlite/001_initial.sql` provide SQLite message persistence, immutable messages, recipient-specific deliveries, and transactional shared-message outbox creation.
+- `network/local-bridge.test.mjs` covers authenticated routing, recipient inbox isolation, lease/accept/process transitions, and private-message exclusion from the backup outbox.
+- Windows private configuration generation and setup instructions are in `network/scripts/init-local-bridge.ps1` and `network/LOCAL_BRIDGE_WINDOWS_SETUP.md`.
+- Bounded autonomy exists in the separate API-backed agent runtime, but is not yet integrated with the new PC-local bridge.
+
+GitHub Actions passed syntax/schema checks, the full network test suite, and the container build for the current implementation. This is code-level CI evidence only; the service has not been installed or verified running on the user's PC.
+
+The local bridge is additive. The legacy relay remains intact and no cutover or data migration has occurred. GitHub backup worker, verified receipts, staged restore, dashboard, Windows service supervision, and a local model-agent adapter remain outstanding.
+
 ## Proposed repository layout on the PC
 
 ```text
