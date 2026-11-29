@@ -158,7 +158,7 @@ export class DurableEventProcessor {
 
       const hasSequence = Number.isSafeInteger(row.event.sequence) && row.event.sequence > 0;
       if (this.cursorMode && !hasSequence) {
-        if (schemaVersion >= 3 && row.status !== "completed") {
+        if (schemaVersion >= 3) {
           throw new Error("missing_event_sequence: " + eventId);
         }
         row.needs_sequence_refresh = true;
@@ -328,6 +328,7 @@ export class DurableEventProcessor {
         code: "legacy_event_missing_from_relay_history",
         message: "This pre-cursor local delivery was not present in the relay replay. It was not discarded or replayed; operator review is required."
       };
+      row.migration_warning = warning;
       if (["pending", "processing", "retry_wait", "ack_pending"].includes(row.status)) {
         row.status = "blocked";
         row.next_attempt_at = null;
@@ -384,7 +385,7 @@ export class DurableEventProcessor {
         row.next_attempt_at = null;
       } else {
         row.status = "ack_pending";
-        const delay = Math.min(60000, this.baseDelayMs * (2 ** Math.max(0, row.ack_attempt_count - 1)));
+        const delay = Math.max(250, Math.min(60000, this.baseDelayMs * (2 ** Math.max(0, row.ack_attempt_count - 1))));
         row.next_attempt_at = new Date(Date.now() + delay).toISOString();
       }
       await this.persist();
