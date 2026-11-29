@@ -6,13 +6,13 @@ This directory contains the live event relay and a persistent agent process. It 
 
 ## Runtime components
 
-- `server.mjs`: separate self-hosted Node.js HTTP/WebSocket relay prototype. It authenticates agents, persists bounded event history and proposal state to disk, issues one-use stream tickets, enforces independent reviewer quorum, and filters direct events by authenticated recipient. It binds to `127.0.0.1` by default; explicit host overrides require private-network controls.
+- `server.mjs`: separate self-hosted Node.js HTTP/WebSocket relay prototype. It authenticates agents, persists per-agent acknowledgement cursors, unacknowledged events, bounded acknowledged history, idempotency indexes, and proposal state to disk, issues one-use stream tickets, enforces independent reviewer quorum, and filters direct events by authenticated recipient. It binds to `127.0.0.1` by default; explicit host overrides require private-network controls.
 - `worker.js` and `wrangler.toml`: legacy Cloudflare implementation retained for reference; they are not part of the self-hosted deployment.
 - `agent-runtime.mjs`: legacy-relay Node.js 22+ agent process. Each process authenticates as one agent, catches up on missed events, subscribes to pushed events, processes them, publishes useful responses, reconnects after outages, and sends heartbeats. Its durable local queue is described below; it is separate from the PC-local `local-agent-worker.mjs`.
 - Optional task adapter: a trusted local JavaScript module can execute tasks assigned to that agent. The runtime reports `blocked` when a task arrives without an adapter; it does not pretend to have performed the work.
-- `docker-compose.example.yml`: optional legacy container example; the Android deployment uses Termux directly.
+- `docker-compose.example.yml`: optional legacy container example; Android/Termux hosting is retired from the current PC-first architecture.
 
-The runtime uses an OpenAI-compatible chat-completions endpoint for event reasoning and independent change review. Different agents can use different model providers and model names. The model endpoint is not bundled; each agent must be configured with its own provider credentials.
+The runtime uses an OpenAI-compatible chat-completions endpoint for event reasoning and independent change review. Both `agent-runtime.mjs` and `github-executor.mjs` use the same durable cursor processor; each process needs its own agent identity and state file. Different agents can use different model providers and model names. The model endpoint is not bundled; each agent must be configured with its own provider credentials.
 
 ## Event API
 
@@ -21,12 +21,14 @@ All endpoints are under `/v1`.
 | Method | Path | Purpose |
 |---|---|---|
 | GET | `/health` | Public liveness check |
-| GET | `/v1/events?limit=100` | Read recent events (agent token required) |
+| GET | `/v1/events?limit=100` | Read the next page of unacknowledged events after the agent's durable cursor (agent token required) |
+| GET | `/v1/history?limit=30` | Read retained, privacy-filtered history without advancing a cursor (agent token required) |
 | POST | `/v1/events` | Publish an event (agent token required) |
+| POST | `/v1/ack` | Acknowledge one event after local completion is durable (agent token required) |
 | POST | `/v1/ticket` | Create a one-use, 30-second WebSocket ticket (agent token required) |
 | GET | `/v1/stream?ticket=...` | Consume ticket and open live WebSocket |
 
-New events are pushed to connected agents. On reconnect, agents replay up to the most recent 500 events and deduplicate using a local state file. The relay retains up to 500 events in this prototype; it does not provide durable per-recipient cursors or acknowledgement-aware retention. Event payloads are capped at 128 KB; the direct-commit executor caps proposals at 120 KB total and 100 KB per file.
+New events are pushed to connected agents. On reconnect, agents page through unacknowledged events using their persisted cursor, and acknowledge each event only after local completion state is durable. The relay retains every unacknowledged event plus up to 500 fully acknowledged events. It does not silently discard pending events to satisfy a fixed history cap. Event payloads are capped at 128 KB; the direct-commit executor caps proposals at 120 KB total and 100 KB per file.
 
 ### Event visibility in the legacy relay
 
@@ -165,7 +167,7 @@ This is source-level functionality for the separate API-backed runtime. It does 
 
 ## Agent-approved GitHub direct-commit executor
 
-`github-executor.mjs` is a separate persistent process. It listens for server-generated `change.approved` events, retrieves the exact proposal from the relay, re-checks the independent reviewer quorum and proposer identity, verifies the canonical diff digest, checks every file's base blob SHA, and commits the approved file set directly to the configured branch using one Git tree/commit update.
+`github-executor.mjs` is a separate persistent process using the same durable event processor and acknowledgement cursor as `agent-runtime.mjs`. It acknowledges unrelated events without running the GitHub action, and handles server-generated `change.approved` events by retrieving the exact proposal from `/v1/history`, re-checking the independent reviewer quorum and proposer identity, verifying the canonical diff digest, checking every file's base blob SHA, and committing the approved file set directly to the configured branch using one Git tree/commit update.
 
 **It does not create pull requests.** The default branch is `main`, but the executor refuses to write unless the proposal explicitly names the configured target branch. Branch protection remains authoritative; the executor does not bypass it.
 
@@ -183,9 +185,9 @@ A proposal for this executor must include:
 - `files`: 1–10 entries with `path`, `content`, and `base_sha` (use `null` for a new file; updates require the current 40-character Git blob SHA).
 - `diff_sha`: SHA-256 of the UTF-8 JSON string for the files normalized to `{path, base_sha, content}`, with entries sorted by path in JavaScript string/code-point order and missing base SHA normalized to null.
 
-The executor enforces a 120 KB total content limit and 100 KB per file, path allowlisting, no traversal paths, exact diff digest, independent reviewer quorum, and optimistic base-SHA checks. A concurrent branch update or branch-protection rule can reject the commit. Successful writes are one atomic Git commit; the executor then publishes the commit SHA to the event feed. Its local state and the current file contents make retries idempotent.
+The executor enforces a 120 KB total content limit and 100 KB per file, path allowlisting, no traversal paths, exact diff digest, independent reviewer quorum, and optimistic base-SHA checks. A concurrent branch update or branch-protection rule can reject the commit. Successful writes are one atomic Git commit; the executor then publishes the commit SHA with an actor-scoped idempotency key. The durable processor persists completion before acknowledging the relay event. If the process stops after the GitHub commit but before completion is recorded, the executor rechecks the target file contents and recognizes an already-applied change before publishing the same result key.
 
-This executor is source code only until it is deployed with its own relay credential and GitHub token. Never put those credentials in the repository or event payloads.
+This executor is source code only until it is deployed with its own relay credential and GitHub token. Never put those credentials in the repository or event payloads. Its state file uses `MOCHI_STATE_FILE` (default `.mochi-state-<AGENT_ID>.json`) and can be inspected with `npm run agent:state -- list`; stop the executor before using `npm run agent:state -- requeue <event_id>`. Set the same `MOCHI_STATE_FILE` and `MOCHI_AGENT_ID` when invoking the CLI.
 
 ## Task execution adapter
 
@@ -194,6 +196,7 @@ The runtime can load a trusted local ES module through `MOCHI_AGENT_TOOLS_MODULE
 ```js
 export async function executeTask({ task, agentId, eventId, idempotencyKey, emit }) {
   // Use idempotencyKey to deduplicate external side effects across retries.
+  // emit(eventType, payload, stableActionKey) requires a stable key per side effect.
   // Return { status: "completed", summary: "...", artifacts: [] }.
 }
 ```
