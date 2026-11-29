@@ -6,7 +6,7 @@ function clampInteger(value, fallback, min, max) {
 }
 
 function parseClock(value, fallback) {
-  const match = String(value || "").match(/^(?:([01]\\d|2[0-3])):([0-5]\\d)$/);
+  const match = String(value || "").match(/^(?:([01]\d|2[0-3])):([0-5]\d)$/);
   return match ? Number(match[1]) * 60 + Number(match[2]) : fallback;
 }
 
