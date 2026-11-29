@@ -10,7 +10,9 @@ import crypto from "node:crypto";
 import { WebSocketServer, WebSocket } from "ws";
 
 const MAX_BODY_BYTES = 128 * 1024;
-const MAX_EVENTS = 500;
+const MAX_PAGE_SIZE = 500;
+const MAX_ACKED_HISTORY = 500;
+const MAX_INDEX_ENTRIES = 10000;
 const DEFAULT_LIMIT = 100;
 const REVIEW_QUORUM = { routine: 1, standard: 2, high: 3 };
 const EVENT_TYPES = new Set([
@@ -75,43 +77,134 @@ function stableJson(value) {
   return `{${Object.keys(value).sort().map(key => `${JSON.stringify(key)}:${stableJson(value[key])}`).join(",")}}`;
 }
 
-function visibleTo(event, agentId) {
-  // Pre-policy history is shared by explicit backwards-compatibility policy.
-  if (event?.visibility === undefined || event.visibility === "shared") return true;
+function visibleTo(event, agentId, requiredRecipients = null) {
+  // Pre-policy history is normalized to shared during store initialization.
+  if (event?.visibility === undefined || event.visibility === "shared") {
+    const required = requiredRecipients?.[event.event_id];
+    return Array.isArray(required) ? required.includes(agentId) : true;
+  }
   if (event.visibility !== "direct" || !Array.isArray(event.recipient_ids)) return false;
   return event.recipient_ids.includes(agentId);
 }
 
 class RelayStore {
-  constructor(filePath) {
+  constructor(filePath, agentIds = []) {
     this.filePath = filePath;
+    this.agentIds = [...agentIds];
     this.events = [];
     this.proposals = {};
+    this.consumerCursors = {};
+    this.requiredRecipients = {};
+    this.compactedEvents = {};
+    this.idempotencyIndex = {};
+    this.fetchCursors = {};
+    this.nextSequence = 1;
     this.lock = Promise.resolve();
   }
+
   async init() {
     try {
       const saved = JSON.parse(await fs.readFile(this.filePath, "utf8"));
-      this.events = Array.isArray(saved.events) ? saved.events.slice(-MAX_EVENTS) : [];
+      this.events = Array.isArray(saved.events) ? saved.events : [];
       this.proposals = saved.proposals && typeof saved.proposals === "object" ? saved.proposals : {};
+      this.consumerCursors = saved.consumer_cursors && typeof saved.consumer_cursors === "object" ? saved.consumer_cursors : {};
+      this.requiredRecipients = saved.required_recipients && typeof saved.required_recipients === "object" ? saved.required_recipients : {};
+      this.compactedEvents = saved.compacted_event_index && typeof saved.compacted_event_index === "object" ? saved.compacted_event_index : {};
+      this.idempotencyIndex = saved.idempotency_index && typeof saved.idempotency_index === "object" ? saved.idempotency_index : {};
+      this.nextSequence = Number.isSafeInteger(saved.next_sequence) && saved.next_sequence > 0 ? saved.next_sequence : 1;
     } catch (error) {
       if (error.code !== "ENOENT") throw error;
     }
+
+    for (const agentId of this.agentIds) {
+      if (!Number.isSafeInteger(this.consumerCursors[agentId]) || this.consumerCursors[agentId] < 0) {
+        this.consumerCursors[agentId] = 0;
+      }
+    }
+
+    for (const event of this.events) {
+      if (event.visibility === undefined) event.visibility = "shared";
+      if (!Number.isSafeInteger(event.sequence) || event.sequence < 1) event.sequence = this.nextSequence;
+      this.nextSequence = Math.max(this.nextSequence, event.sequence + 1);
+      if (!this.requiredRecipients[event.event_id]) {
+        this.requiredRecipients[event.event_id] = event.visibility === "direct"
+          ? [...(event.recipient_ids || [])]
+          : [...this.agentIds];
+      }
+      if (event.idempotency_key) this.indexIdempotency(event);
+    }
+    await this.compact();
+    await this.persist();
   }
+
   serial(fn) {
     const next = this.lock.then(fn);
     this.lock = next.catch(() => {});
     return next;
   }
+
+  cursor(agentId) {
+    return Number(this.consumerCursors[agentId] || 0);
+  }
+
+  idempotencyHash(eventType, payload, visibility, recipientIds) {
+    return crypto.createHash("sha256").update(stableJson({
+      event_type: eventType,
+      payload,
+      visibility,
+      recipient_ids: [...recipientIds].sort()
+    })).digest("hex");
+  }
+
+  idempotencyKeyFor(actorId, key) {
+    return JSON.stringify([actorId, key]);
+  }
+
+  indexIdempotency(event) {
+    if (!event.idempotency_key) return;
+    const indexKey = this.idempotencyKeyFor(event.actor_id, event.idempotency_key);
+    this.idempotencyIndex[indexKey] = {
+      payload_hash: this.idempotencyHash(
+        event.event_type, event.payload, event.visibility || "shared", event.recipient_ids || []
+      ),
+      event: {
+        event_id: event.event_id,
+        sequence: event.sequence,
+        created_at: event.created_at,
+        actor_id: event.actor_id,
+        event_type: event.event_type,
+        visibility: event.visibility || "shared",
+        ...(event.recipient_ids ? { recipient_ids: event.recipient_ids } : {}),
+        idempotency_key: event.idempotency_key
+      }
+    };
+    const keys = Object.keys(this.idempotencyIndex);
+    while (keys.length > MAX_INDEX_ENTRIES) delete this.idempotencyIndex[keys.shift()];
+  }
+
+  findIdempotent(actorId, key) {
+    return this.idempotencyIndex[this.idempotencyKeyFor(actorId, key)] || null;
+  }
+
   async persist() {
     await fs.mkdir(path.dirname(this.filePath), { recursive: true });
     const temp = this.filePath + ".tmp";
-    await fs.writeFile(temp, JSON.stringify({ events: this.events, proposals: this.proposals }), { mode: 0o600 });
+    await fs.writeFile(temp, JSON.stringify({
+      events: this.events,
+      proposals: this.proposals,
+      next_sequence: this.nextSequence,
+      consumer_cursors: this.consumerCursors,
+      required_recipients: this.requiredRecipients,
+      compacted_event_index: this.compactedEvents,
+      idempotency_index: this.idempotencyIndex
+    }), { mode: 0o600 });
     await fs.rename(temp, this.filePath);
   }
+
   async append(eventType, payload, actorId, { visibility = "shared", recipientIds = [], idempotencyKey = null } = {}) {
     const event = {
       event_id: crypto.randomUUID(),
+      sequence: this.nextSequence++,
       created_at: new Date().toISOString(),
       actor_id: actorId,
       event_type: eventType,
@@ -120,16 +213,124 @@ class RelayStore {
       ...(idempotencyKey ? { idempotency_key: idempotencyKey } : {}),
       payload
     };
+    const previousNextSequence = event.sequence;
+    const previousIdempotencyIndex = { ...this.idempotencyIndex };
     this.events.push(event);
-    if (this.events.length > MAX_EVENTS) this.events.splice(0, this.events.length - MAX_EVENTS);
-    await this.persist();
+    this.requiredRecipients[event.event_id] = visibility === "direct" ? [...recipientIds] : [...this.agentIds];
+    this.indexIdempotency(event);
+    try {
+      await this.persist();
+    } catch (error) {
+      this.events = this.events.filter(item => item.event_id !== event.event_id);
+      this.nextSequence = previousNextSequence;
+      delete this.requiredRecipients[event.event_id];
+      this.idempotencyIndex = previousIdempotencyIndex;
+      throw error;
+    }
     return event;
+  }
+
+  eventsAfter(agentId, after, limit) {
+    const cursor = this.cursor(agentId);
+    if (after > cursor && this.fetchCursors[agentId] !== after) {
+      return { error: "invalid_event_cursor" };
+    }
+    const visible = this.events
+      .filter(event => event.sequence > after && visibleTo(event, agentId, this.requiredRecipients))
+      .sort((a, b) => a.sequence - b.sequence);
+    const events = visible.slice(0, limit);
+    const nextCursor = events.length ? events[events.length - 1].sequence : after;
+    const hasMore = visible.length > events.length;
+    if (hasMore) this.fetchCursors[agentId] = nextCursor;
+    else delete this.fetchCursors[agentId];
+    return {
+      events,
+      cursor,
+      next_cursor: nextCursor,
+      has_more: hasMore,
+      retained: visible.length
+    };
+  }
+
+  async compact() {
+    const pending = [];
+    const acknowledged = [];
+    for (const event of this.events) {
+      const recipients = this.requiredRecipients[event.event_id] || [];
+      const complete = recipients.every(id => this.cursor(id) >= event.sequence);
+      (complete ? acknowledged : pending).push(event);
+    }
+    const keepAcknowledged = acknowledged.slice(-MAX_ACKED_HISTORY);
+    const keepIds = new Set([...pending, ...keepAcknowledged].map(event => event.event_id));
+    for (const event of acknowledged) {
+      if (keepIds.has(event.event_id)) continue;
+      this.compactedEvents[event.event_id] = {
+        sequence: event.sequence,
+        recipients: [...(this.requiredRecipients[event.event_id] || [])]
+      };
+      delete this.requiredRecipients[event.event_id];
+    }
+    const compactedIds = Object.keys(this.compactedEvents);
+    while (compactedIds.length > MAX_INDEX_ENTRIES) delete this.compactedEvents[compactedIds.shift()];
+    this.events = [...pending, ...keepAcknowledged].sort((a, b) => a.sequence - b.sequence);
+  }
+
+  async acknowledge(agentId, eventId) {
+    return this.serial(async () => {
+      const event = this.events.find(item => item.event_id === eventId);
+      if (!event) {
+        const compacted = this.compactedEvents[eventId];
+        if (compacted && compacted.recipients.includes(agentId) && this.cursor(agentId) >= compacted.sequence) {
+          return { acknowledged: true, duplicate: true, cursor: this.cursor(agentId) };
+        }
+        throw Object.assign(new Error("event_not_found_or_not_acknowledgeable"), { status: 404 });
+      }
+      if (!visibleTo(event, agentId, this.requiredRecipients)) {
+        throw Object.assign(new Error("event_not_addressed_to_agent"), { status: 403 });
+      }
+      const current = this.cursor(agentId);
+      if (event.sequence <= current) {
+        return { acknowledged: true, duplicate: true, cursor: current };
+      }
+      const earlier = this.events.find(item =>
+        item.sequence > current && item.sequence < event.sequence && visibleTo(item, agentId, this.requiredRecipients)
+      );
+      if (earlier) {
+        throw Object.assign(new Error("ack_out_of_order"), { status: 409 });
+      }
+      const previousState = {
+        events: this.events,
+        consumerCursors: { ...this.consumerCursors },
+        fetchCursors: { ...this.fetchCursors },
+        requiredRecipients: { ...this.requiredRecipients },
+        compactedEvents: { ...this.compactedEvents }
+      };
+      this.consumerCursors[agentId] = event.sequence;
+      if (this.fetchCursors[agentId] !== undefined && this.fetchCursors[agentId] <= event.sequence) {
+        delete this.fetchCursors[agentId];
+      }
+      try {
+        await this.compact();
+        await this.persist();
+      } catch (error) {
+        this.events = previousState.events;
+        this.consumerCursors = previousState.consumerCursors;
+        this.fetchCursors = previousState.fetchCursors;
+        this.requiredRecipients = previousState.requiredRecipients;
+        this.compactedEvents = previousState.compactedEvents;
+        throw error;
+      }
+      return { acknowledged: true, duplicate: false, cursor: event.sequence };
+    });
   }
 }
 
 export async function createMochiServer(options = {}) {
   const tokens = options.tokens instanceof Map ? options.tokens : loadTokens(options.tokensJson ?? process.env.MOCHI_AGENT_TOKENS_JSON);
-  const store = options.store || new RelayStore(options.stateFile || process.env.MOCHI_RELAY_STATE_FILE || "./state/relay.json");
+  const store = options.store || new RelayStore(
+    options.stateFile || process.env.MOCHI_RELAY_STATE_FILE || "./state/relay.json",
+    [...tokens.keys()]
+  );
   await store.init();
   const tickets = new Map();
   const sockets = new Map();
@@ -150,9 +351,37 @@ export async function createMochiServer(options = {}) {
     }
     if (req.method === "GET" && url.pathname === "/v1/events") {
       const rawLimit = Number(url.searchParams.get("limit") || DEFAULT_LIMIT);
-      const limit = Math.max(1, Math.min(MAX_EVENTS, Number.isFinite(rawLimit) ? rawLimit : DEFAULT_LIMIT));
-      const visibleEvents = store.events.filter(event => visibleTo(event, agentId));
-      return json(res, 200, { events: visibleEvents.slice(-limit).reverse(), retained: visibleEvents.length });
+      const limit = Math.max(1, Math.min(MAX_PAGE_SIZE, Number.isFinite(rawLimit) ? rawLimit : DEFAULT_LIMIT));
+      const result = await store.serial(() => {
+        const cursor = store.cursor(agentId);
+        const rawAfter = url.searchParams.get("after");
+        let after = cursor;
+        if (rawAfter !== null) {
+          const parsed = Number(rawAfter);
+          if (!Number.isSafeInteger(parsed) || parsed < 0 || parsed > store.nextSequence - 1) {
+            return { error: "invalid_event_cursor" };
+          }
+          after = Math.max(cursor, parsed);
+        }
+        return { page: store.eventsAfter(agentId, after, limit) };
+      });
+      if (result.error) return json(res, 400, { error: result.error });
+      if (result.page?.error) return json(res, 400, { error: result.page.error });
+      return json(res, 200, result.page);
+    }
+    if (req.method === "POST" && url.pathname === "/v1/ack") {
+      let input;
+      try { input = await readJson(req); }
+      catch (error) { return json(res, error.status || 400, { error: error.message }); }
+      if (!input || typeof input.event_id !== "string" || !input.event_id || input.event_id.length > 128) {
+        return json(res, 400, { error: "invalid_acknowledgement" });
+      }
+      try {
+        const result = await store.acknowledge(agentId, input.event_id);
+        return json(res, 200, result);
+      } catch (error) {
+        return json(res, error.status || 500, { error: error.message });
+      }
     }
     if (req.method === "POST" && url.pathname === "/v1/events") {
       let input;
@@ -191,34 +420,13 @@ export async function createMochiServer(options = {}) {
       try {
         const result = await store.serial(async () => {
           if (idempotencyKey) {
-            const existing = store.events.find(event =>
-              event.actor_id === agentId && event.idempotency_key === idempotencyKey
-            );
+            const existing = store.findIdempotent(agentId, idempotencyKey);
             if (existing) {
-              const samePayload = stableJson(existing.payload) === stableJson(input.payload);
-              const sameRecipients = stableJson([...(existing.recipient_ids || [])].sort()) ===
-                stableJson([...recipientIds].sort());
-              if (existing.event_type !== input.event_type ||
-                  (existing.visibility ?? "shared") !== visibility ||
-                  !samePayload || !sameRecipients) {
+              const expectedHash = store.idempotencyHash(input.event_type, input.payload, visibility, recipientIds);
+              if (existing.payload_hash !== expectedHash) {
                 return { status: 409, body: { error: "idempotency_key_conflict" } };
               }
-              // A previous write may have persisted the event before a related
-              // governance-state write failed. Re-persist the complete current
-              // snapshot before acknowledging the retry.
-              if (input.event_type === "change.proposed") {
-                const proposal = input.payload;
-                const proposalKey = proposal.proposal_id + ":" + proposal.diff_sha;
-                store.proposals[proposalKey] ||= {
-                  proposer: agentId,
-                  risk_tier: proposal.risk_tier,
-                  execution_target: proposal.execution_target || null,
-                  approvals: [],
-                  rejections: []
-                };
-              }
-              await store.persist();
-              return { status: 200, body: { event: existing, duplicate: true }, events: [] };
+              return { status: 200, body: { event: existing.event, duplicate: true }, events: [] };
             }
           }
           if (input.event_type === "change.proposed") {
@@ -288,7 +496,7 @@ export async function createMochiServer(options = {}) {
         for (const event of result.events || []) {
           const serialized = JSON.stringify(event);
           for (const [socket, subscriberId] of sockets) {
-            if (socket.readyState === WebSocket.OPEN && visibleTo(event, subscriberId)) socket.send(serialized);
+            if (socket.readyState === WebSocket.OPEN && visibleTo(event, subscriberId, store.requiredRecipients)) socket.send(serialized);
           }
         }
         return json(res, result.status, result.body);
