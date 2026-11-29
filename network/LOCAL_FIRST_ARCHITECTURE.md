@@ -136,11 +136,11 @@ The first additive PC-local slice now exists without replacing the legacy relay:
 - `local-bridge.mjs` exposes authenticated loopback-only thread/message/inbox/claim/acknowledgement endpoints.
 - `local-bridge.test.mjs` tests recipient isolation, authentication, delivery transitions, and private-message backup exclusion.
 - `LOCAL_BRIDGE_WINDOWS_SETUP.md` and `scripts/init-local-bridge.ps1` document/generate private Windows configuration.
-- The existing API-backed agent runtime has a separate bounded autonomy scheduler; it is not connected to this new local bridge. A separate opt-in local model worker now exists in `local-agent-worker.mjs` and uses the authenticated inbox plus the per-agent `CollectiveMemory` file. Its source and integration test are committed; CI and PC execution are not yet verified.
+- The existing API-backed agent runtime has a separate bounded autonomy scheduler; it is not connected to this new local bridge. A separate opt-in local model worker now exists in `local-agent-worker.mjs` and uses the authenticated inbox plus the per-agent `CollectiveMemory` file. Its source and integration test are committed and have passed CI; execution on the user's PC remains unverified.
 
 GitHub Actions validated syntax, the Node test suite, and the container build on commit `8294dee5b426c50ce4a804906cfecd785ea32ae2`. This validates the repository code, not a live installation on the user's PC.
 
-Still not implemented: GitHub outbox worker and verified receipts, staged restore, dashboard, Windows service supervision, and legacy data import. A local-bridge-connected model worker is now implemented in source with an integration test, but its CI result and deployment on the user's PC are not yet verified. The additive bridge is a development slice, not a cutover.
+Still not implemented: GitHub outbox worker and verified receipts, staged restore, dashboard, Windows service supervision, and legacy data import. A local-bridge-connected model worker is implemented in source with an integration test; CI has passed, but deployment and live operation on the user's PC remain unverified. The additive bridge is a development slice, not a cutover.
 
 ## Current prototype gaps
 
@@ -214,7 +214,7 @@ The separate `agent-runtime.mjs` + `server.mjs` prototype now has durable per-ag
 - `agent-runtime-state.mjs` persists event delivery state before processing, recovers interrupted `processing` rows, retries transient errors with bounded exponential backoff, records `blocked` and `dead_letter` states, preserves error history, and supports explicit requeue.
 - `agent-state.mjs list` exposes blocked/dead-letter details and legacy migration uncertainty; `requeue <event_id>` requires the matching runtime to be stopped.
 - `agent-runtime.mjs` now uses the durable processor while preserving the existing bounded-autonomy scheduler and its persisted timestamps. This is a deliberate adaptation: PR #3's runtime file was an older version that would have removed autonomy if merged wholesale.
-- Relay-generated outputs use actor-scoped idempotency keys. Matching retries return the original event; conflicting key reuse is rejected. Keys are attached to the bounded 500-event history, so idempotency history is also bounded. This does not solve the separate durable relay cursor/acknowledgement gap.
+- Relay-generated outputs use actor-scoped idempotency keys. Matching retries return the original event reference (ID/sequence metadata, not a second payload copy); conflicting key reuse is rejected. The persisted idempotency index is bounded to 10,000 keys and survives event compaction. The separate relay cursor/acknowledgement gap is now implemented in current main; see the later cursor consolidation entry.
 - Task adapters receive stable `eventId` and `idempotencyKey`; adapters must deduplicate external side effects. Delivery is at-least-once, not exactly-once. Transient thrown adapter errors retry; explicitly blocked/permanent errors are surfaced as blocked.
 - Old `handled_event_ids` files are migrated while preserving the bounded-autonomy metadata. Because the old runtime also marked events dropped after three failures as handled, migrated IDs cannot be proven successful. This uncertainty is now surfaced through `legacy_handled_ids_unverified` and a count; old IDs are not replayed blindly.
 - State writes are serialized, owner-only temporary file permissions are set, and `.gitignore` now excludes default private memory files and local runtime databases.
