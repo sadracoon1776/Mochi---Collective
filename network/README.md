@@ -92,8 +92,10 @@ Read [HEALTH_AND_STATUS.md](./HEALTH_AND_STATUS.md) before interpreting `/health
 - Default listener: `127.0.0.1:8790`.
 - Default database: `./data/mochi.sqlite` relative to the process working directory; set `MOCHI_LOCAL_DB` to an absolute path outside the Git checkout for normal use.
 - Each adapter has a distinct bearer token and is mapped to one authenticated principal and adapter ID through `MOCHI_LOCAL_IDENTITIES_JSON`.
-- `POST /v1/threads` creates a thread for the authenticated sender.
-- `POST /v1/messages` creates an immutable message, recipient-scoped delivery, operational event, and shared-only backup outbox row in one SQLite transaction.
+- `POST /v1/threads` creates a thread and automatically makes the authenticated creator its owner/member.
+- `POST /v1/threads/:threadId/members` lets the thread owner (or an operator) add a configured, active principal. Both sender and recipient must be members before a message can be sent.
+- `POST /v1/messages` creates an immutable message, recipient-scoped delivery, operational event, and shared-only backup outbox row in one SQLite transaction. A restrictive thread's privacy class is inherited; a message cannot downgrade it.
+- `sqlite/002_thread_members.sql` adds membership as an additive migration and backfills thread creators, historical senders, and historical recipients without rewriting existing messages. `sqlite-store.mjs` creates missing database parent directories before opening SQLite.
 - `GET /v1/inbox` returns only the authenticated adapter's recipient inbox.
 - `POST /v1/inbox/claim` leases the next delivery; `/v1/deliveries/:id/accepted` and `/processed` record explicit delivery state transitions.
 - Private messages are excluded from the GitHub sync outbox by the SQLite store.
