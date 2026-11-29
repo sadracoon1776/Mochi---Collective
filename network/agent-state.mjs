@@ -59,9 +59,7 @@ if (command === "list") {
   if (row.migration_warning?.code === "legacy_event_missing_from_relay_history") {
     throw new Error("legacy_event_missing_requires_manual_reconciliation");
   }
-  if (row.migration_warning?.code === "legacy_event_missing_from_relay_history") {
-    throw new Error("legacy_event_missing_requires_manual_reconciliation");
-  }
+
   if (!["blocked", "dead_letter", "ack_dead_letter"].includes(row.status)) {
     throw new Error(`delivery_not_requeueable: ${row.status}`);
   }
