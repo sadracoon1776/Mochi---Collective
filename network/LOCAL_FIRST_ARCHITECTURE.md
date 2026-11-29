@@ -187,3 +187,21 @@ Keep the current code as a reference/rollback until the new system passes tests.
 - Private notes and credentials never enter shared backup.
 - Hosted ChatGPT limitations are accurately represented.
 - All claimed behaviors are backed by repeatable tests.
+
+
+## Implementation update — thread membership and privacy boundary (2026-11-29)
+
+The current main implementation now includes a test-backed membership/privacy boundary on the existing port-8790 local bridge:
+
+- sqlite/002_thread_members.sql is an additive, checksum-tracked migration. It creates explicit thread membership and backfills each thread creator, historical sender, and historical recipient. Existing message rows are not rewritten.
+- Thread creators become owners. POST /v1/threads/:threadId/members permits the owner or an operator to add a configured, active principal. A message cannot be sent unless both sender and recipient are members.
+- Restrictive thread privacy is inherited by messages. A message cannot downgrade a non-shared thread's privacy class. operator_only and agent_private require matching principal kinds.
+- The SQLite store repeats membership, privacy, principal-status, and recipient-adapter ownership checks below the HTTP layer. Existing configured identities that are disabled in SQLite are rejected at bridge startup.
+- sqlite-store.mjs creates missing database parent directories before opening SQLite.
+- Tests cover membership denial/invitation, owner-only membership administration, privacy downgrade rejection, privacy inheritance, historical membership backfill, nested database paths, and the worker reply round-trip under explicit membership.
+
+**CI evidence:** GitHub Actions run 46307453409 for commit eca55d6bd05e973720e9b872662bf5618863a222 completed successfully. Syntax/schema checks, the complete network test command, and the persistent agent container build all passed.
+
+This is still code-level evidence only. No local database on the user's PC has been migrated or inspected, and no PC deployment or live external-agent round-trip is established. Before a real PC database upgrade, make a verified copy of the SQLite database and its WAL/SHM state using a proper SQLite backup procedure; do not copy a live database file casually.
+
+The legacy relay remains available as a separate prototype. GitHub mirror worker, verified backup receipts, staged restore, dashboard, Windows service supervision, and legacy relay-data import remain outstanding. No cutover has occurred.
