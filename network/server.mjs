@@ -345,6 +345,13 @@ class RelayStore {
     };
   }
 
+  history(agentId, limit) {
+    const visible = this.events
+      .filter(event => visibleTo(event, agentId, this.requiredRecipients))
+      .sort((a, b) => a.sequence - b.sequence);
+    return visible.slice(-limit).reverse();
+  }
+
   async compact() {
     const pending = [];
     const acknowledged = [];
@@ -461,6 +468,12 @@ export async function createMochiServer(options = {}) {
       if (result.error) return json(res, 400, { error: result.error });
       if (result.page?.error) return json(res, 400, { error: result.page.error });
       return json(res, 200, result.page);
+    }
+    if (req.method === "GET" && url.pathname === "/v1/history") {
+      const rawLimit = Number(url.searchParams.get("limit") || 30);
+      const limit = Math.max(1, Math.min(MAX_PAGE_SIZE, Number.isFinite(rawLimit) ? rawLimit : 30));
+      const events = await store.serial(() => store.history(agentId, limit));
+      return json(res, 200, { events, retained: events.length });
     }
     if (req.method === "POST" && url.pathname === "/v1/ack") {
       let input;
