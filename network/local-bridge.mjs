@@ -99,12 +99,45 @@ export async function createLocalBridge(options = {}) {
         const input = await readJson(req);
         const privacyClass = input.privacyClass || "shared";
         if (!PRIVACY.has(privacyClass)) return json(res, 400, { error: "invalid_privacy_class" });
+        if (privacyClass === "operator_only" && identity.kind !== "operator") {
+          return json(res, 403, { error: "operator_only_thread_requires_operator" });
+        }
+        if (privacyClass === "agent_private" && identity.kind !== "agent") {
+          return json(res, 403, { error: "agent_private_thread_requires_agent" });
+        }
         const threadId = store.createThread({
           createdBy: identity.principalId,
           title: typeof input.title === "string" ? input.title.slice(0, 200) : null,
           privacyClass
         });
-        return json(res, 201, { threadId });
+        return json(res, 201, { threadId, privacyClass });
+      }
+
+      const memberMatch = url.pathname.match(/^\\/v1\\/threads\\/([^/]+)\\/members$/);
+      if (req.method === "POST" && memberMatch) {
+        const threadId = decodeURIComponent(memberMatch[1]);
+        const input = await readJson(req);
+        const thread = store.getThread(threadId);
+        if (!thread) return json(res, 404, { error: "thread_not_found" });
+        if (thread.created_by !== identity.principalId && identity.kind !== "operator") {
+          return json(res, 403, { error: "thread_membership_admin_required" });
+        }
+        if (typeof input.principalId !== "string" || !identities.byPrincipal.has(input.principalId)) {
+          return json(res, 404, { error: "principal_not_found" });
+        }
+        const member = store.getPrincipal(input.principalId);
+        if (!member || member.status !== "active") return json(res, 404, { error: "principal_not_found" });
+        if (thread.privacy_class === "operator_only" && member.principal_kind !== "operator") {
+          return json(res, 403, { error: "operator_only_thread_requires_operator" });
+        }
+        if (thread.privacy_class === "agent_private" && member.principal_kind !== "agent") {
+          return json(res, 403, { error: "agent_private_thread_requires_agent" });
+        }
+        return json(res, 200, store.addThreadMember({
+          threadId,
+          principalId: input.principalId,
+          addedBy: identity.principalId
+        }));
       }
 
       if (req.method === "POST" && url.pathname === "/v1/messages") {
@@ -113,11 +146,29 @@ export async function createLocalBridge(options = {}) {
           return json(res, 404, { error: "recipient_not_configured" });
         }
         if (!MESSAGE_TYPES.has(input.messageType || "message")) return json(res, 400, { error: "invalid_message_type" });
-        if (!PRIVACY.has(input.privacyClass || "shared")) return json(res, 400, { error: "invalid_privacy_class" });
+        if (input.privacyClass !== undefined && !PRIVACY.has(input.privacyClass)) return json(res, 400, { error: "invalid_privacy_class" });
         if (input.content === undefined || typeof input.threadId !== "string") {
           return json(res, 400, { error: "threadId_and_content_required" });
         }
+        const thread = store.getThread(input.threadId);
+        if (!thread) return json(res, 404, { error: "thread_not_found" });
+        if (!store.isThreadMember({ threadId: input.threadId, principalId: identity.principalId })) {
+          return json(res, 403, { error: "sender_not_thread_member" });
+        }
+        if (!store.isThreadMember({ threadId: input.threadId, principalId: input.recipientId })) {
+          return json(res, 403, { error: "recipient_not_thread_member" });
+        }
         const recipient = identities.byPrincipal.get(input.recipientId);
+        if (thread.privacy_class !== "shared" && input.privacyClass !== undefined && input.privacyClass !== thread.privacy_class) {
+          return json(res, 403, { error: "message_privacy_cannot_be_less_restrictive_than_thread" });
+        }
+        const effectivePrivacy = input.privacyClass || thread.privacy_class;
+        if (effectivePrivacy === "operator_only" && (identity.kind !== "operator" || recipient.kind !== "operator")) {
+          return json(res, 403, { error: "operator_only_thread_requires_operator" });
+        }
+        if (effectivePrivacy === "agent_private" && (identity.kind !== "agent" || recipient.kind !== "agent")) {
+          return json(res, 403, { error: "agent_private_thread_requires_agent" });
+        }
         const result = store.enqueueMessage({
           messageId: input.messageId,
           threadId: input.threadId,
@@ -128,7 +179,7 @@ export async function createLocalBridge(options = {}) {
           sourceRef: typeof input.sourceRef === "string" ? input.sourceRef.slice(0, 500) : null,
           correlationId: typeof input.correlationId === "string" ? input.correlationId : null,
           messageType: input.messageType || "message",
-          privacyClass: input.privacyClass || "shared",
+          privacyClass: effectivePrivacy,
           content: input.content
         });
         return json(res, 201, result);
