@@ -35,7 +35,18 @@ Open a second PowerShell window:
 
 Expected result includes status = ok and persistence = sqlite.
 
-## 4. Send a local test message
+## 4. Import the private assistant-memory seed
+
+Place the supplied `mochi-local-agent-1-memory-seed.json` file somewhere under your Windows user profile, outside the Git checkout. Then, from the repository's `network` directory, run:
+
+    $env:MOCHI_AGENT_ID = "MOCHI_LOCAL_AGENT"
+    $env:MOCHI_MEMORY_FILE = Join-Path $env:LOCALAPPDATA "Mochi\agent-private\mochi-memory-MOCHI_LOCAL_AGENT.json"
+    $env:MOCHI_MEMORY_SEED_FILE = Join-Path $env:USERPROFILE "Downloads\mochi-local-agent-1-memory-seed.json"
+    npm run memory:import
+
+The importer merges entries into that agent's private memory, skips duplicates, rejects unsafe/invalid entries, and never writes the seed or private memory into Git. Keep the seed file private and remove the downloaded copy after confirming the import if you do not want an extra copy. The agent runtime uses the same `MOCHI_MEMORY_FILE` path when launched with these environment variables.
+
+## 5. Send a local test message
 This example uses the operator adapter to create a thread and send a message to Mochi's local adapter. It reads the token from the private environment file without displaying it:
 
     $configPath = Join-Path $env:LOCALAPPDATA "Mochi\local-bridge.env"
