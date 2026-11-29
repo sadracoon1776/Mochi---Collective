@@ -17,6 +17,16 @@ test("configuration clamps frequency and daily action limits", () => {
   assert.equal(config.maxActionsPerDay, 4);
 });
 
+test("quiet-hour clock settings are parsed from environment", () => {
+  const config = readAutonomyConfig({
+    MOCHI_AUTONOMY_ENABLED: "true",
+    MOCHI_AUTONOMY_QUIET_START: "21:30",
+    MOCHI_AUTONOMY_QUIET_END: "07:15"
+  });
+  assert.equal(config.quietStartMinute, 21 * 60 + 30);
+  assert.equal(config.quietEndMinute, 7 * 60 + 15);
+});
+
 test("quiet hours correctly cross midnight", () => {
   const start = 22 * 60;
   const end = 8 * 60;
