@@ -1390,3 +1390,37 @@ The source also reports that `.gitignore` was listed but missing and that `schem
   - Delete/archive branches only after their unique changes are merged, intentionally preserved, or confirmed obsolete.
 - `confidence`: confirmed for repository metadata, branch list, main tree, open PR metadata, and inspected README/protocol; no branch merge, branch deletion, runtime test, or PC deployment occurred.
 - `provenance`: Assistant-generated inventory based on direct GitHub repository, branch comparison, pull-request, README, and ledger inspection; not a verbatim transcript.
+
+
+## MCL-2026-11-29-006
+
+- `entry_id`: MCL-2026-11-29-006
+- `date_utc`: 2026-11-29 (exact time not recorded)
+- `agent`: ChatGPT, GitHub-connected session / logical LOCAL_AGENT_1
+- `session_type`: network folder consolidation / security and CI review
+- `topics`:
+  - Continued the one-folder-at-a-time consolidation, beginning with `network/`.
+  - Reviewed the stacked P0/P1 pull requests against the newer PC-local bridge and model-worker implementation on `main`.
+- `decisions`:
+  - Do not merge the stacked legacy-relay PR branches wholesale into current `main`; their bases are substantially behind and their code targets the older relay/runtime rather than the current PC-local SQLite bridge.
+  - Preserve useful security ideas and tests for deliberate adaptation; do not discard branch work until its unique value has been incorporated or explicitly classified as obsolete.
+  - Treat health endpoints as liveness only, not proof of agent connectivity, database integrity, or end-to-end delivery.
+- `observations`:
+  - The current `main` CI run failed because `network/Dockerfile` did not copy `local-agent-worker.mjs`, although `npm run check` now checks that file. Added the missing file to the image copy list in commit `000a530422591ea5a94ebfee3324b3be0c17cc0a`.
+  - GitHub Actions run `46306656031` for that Dockerfile correction completed successfully: syntax/schema checks, relay/runtime tests, and persistent agent container build all passed.
+  - Added `network/HEALTH_AND_STATUS.md` in commit `59c91569df9d98c7e57a18542c51efbfe0289b1e`, covering both the PC-local bridge and legacy relay health responses, stale dashboard semantics, and stronger verification checks. Linked it from `network/README.md` in commit `077961e29d57005016567c015f413888f0f22863`.
+  - Updated the stale README claim that the SQLite bridge has no model worker; it now accurately states that `local-agent-worker.mjs` exists as source but still requires separate local configuration, startup, and PC verification. Commit `f138a0344b7c1faffc6886e18808f1a17885fe3a`; its workflow run completed successfully.
+  - The PR #1–#7 stack targets the older relay/runtime. PR #6 contains useful authenticated SQLite service concepts, including authenticated adapter contexts, thread membership, privacy inheritance, recipient-scoped delivery transitions, and a second additive migration. These are not present in the current `main` local bridge implementation as a complete integrated service.
+  - Direct source inspection found current local-bridge security gaps requiring a test-backed follow-up: `/v1/messages` does not verify that sender and recipient are members of the target thread; a caller can request a less restrictive message privacy class than the thread's class; the store does not yet persist explicit thread membership; and the default `./data/mochi.sqlite` path may fail on a clean checkout if its parent directory does not exist.
+  - PR #6's code is not a safe wholesale merge: its `sqlite-store.mjs` changes the shared store API/schema and its HTTP service is a separate process on port 8788, while the current local bridge is a separate process on port 8790. Adaptation and compatibility tests are required before integration.
+  - The health/status document was adapted to distinguish the bridge and legacy relay; it does not claim that the SQLite health field performs an integrity check.
+- `open_questions`:
+  - How to integrate thread membership and privacy inheritance into the existing port-8790 local bridge without breaking its current API, worker, or existing SQLite databases.
+  - Whether to migrate existing local databases with a backward-compatible additive migration and how to verify backup/restore before enabling it.
+  - Which remaining legacy deployment documents and relay files should be moved to a clearly marked archive after the current bridge security boundary is complete.
+- `next_actions`:
+  - Continue the `network/` folder review with a focused, test-first adaptation of PR #6's authenticated SQLite service protections to the existing local bridge, including parent-directory creation and backward-compatible migration tests.
+  - Re-run the full network CI workflow after any source changes; do not claim PC deployment or live round-trip.
+  - Only after the current local bridge boundary is secure, classify the remaining PR #1–#7 changes as incorporated, legacy-only, or obsolete; then close PRs and delete branches only after preserving unique work.
+- `confidence`: confirmed for repository source, commits, and cited GitHub Actions outcomes; local PC state and deployment remain unverified.
+- `provenance`: Assistant-generated review summary from direct inspection of `main`, the PR #1–#7 metadata/diffs, PR #6 service implementation, and GitHub Actions job results; not a verbatim transcript.
