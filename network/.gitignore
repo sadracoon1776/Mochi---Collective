@@ -5,3 +5,11 @@ state/
 .mochi-state-*.json
 *.log
 node_modules/
+.mochi-memory-*.json
+data/
+*.sqlite
+*.sqlite-shm
+*.sqlite-wal
+*.db
+logs/
+*.tmp
