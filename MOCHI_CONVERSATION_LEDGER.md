@@ -1331,3 +1331,32 @@ The source also reports that `.gitignore` was listed but missing and that `schem
   - Do not treat legacy relay defaults as the new local-first architecture.
 - `confidence`: confirmed for inspected repository contents and source-level defaults; local PC runtime/deployment state not established by this scan.
 - `provenance`: Assistant-generated summary from direct GitHub inspection of the merge-ready YAML, architecture proposal, handoff, autonomy policy, environment examples, relay/local-bridge source, SQLite schema, and approval policy; not a verbatim transcript.
+
+
+## MCL-2026-11-29-004
+
+- `entry_id`: MCL-2026-11-29-004
+- `date_utc`: 2026-11-29 (exact time not recorded)
+- `agent`: ChatGPT, GitHub-connected session / logical LOCAL_AGENT_1
+- `session_type`: local model-worker implementation
+- `topics`:
+  - Connecting the existing per-agent private memory core to the PC-local SQLite inbox bridge.
+- `decisions`:
+  - Keep private memory in a separate per-agent file outside the Git checkout; do not copy it into messages or the shared GitHub outbox.
+  - Keep the local worker distinct from the bridge and from hosted ChatGPT tabs.
+  - Limit this worker to processing its authenticated inbox and returning a reply; it does not execute tasks, approve changes, or modify code.
+- `observations`:
+  - Added `network/local-agent-worker.mjs`, which polls the authenticated local inbox, retrieves private and corroborated memory through `CollectiveMemory`, calls a configured model endpoint, saves filtered personal-memory candidates, and sends an idempotent reply through the bridge.
+  - Added `network/local-agent-worker.test.mjs` for an end-to-end bridge/worker test using a mocked model endpoint.
+  - Added `npm run local-agent` and test/syntax-check script coverage; documented Windows process configuration.
+  - The worker uses deterministic reply IDs so a retry after a successful reply enqueue does not create a second logical reply.
+  - Repository writes are committed; tests have not yet been observed running in CI or on the user's PC in this session.
+- `open_questions`:
+  - Which model endpoint/model should be configured locally, and has the private memory seed been imported to the intended LOCAL_AGENT_1 memory path?
+  - Whether the worker should run under a Windows service supervisor after interactive testing.
+- `next_actions`:
+  - Pull the latest repository changes, run `npm ci` and `npm test` from `network/`, then configure the private worker environment and test one shared and one private message.
+  - Verify that private messages create no GitHub outbox records and that replies preserve the incoming privacy class.
+  - Do not claim PC deployment until the user confirms the bridge and worker are running and a real round-trip succeeds.
+- `confidence`: confirmed for repository commits and source-level wiring; test/CI and PC deployment status unknown.
+- `provenance`: Assistant-generated implementation summary from direct source inspection and GitHub writes; not a verbatim transcript.
