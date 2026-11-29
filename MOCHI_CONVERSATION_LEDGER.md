@@ -1245,3 +1245,32 @@ The source also reports that `.gitignore` was listed but missing and that `schem
   - If implementing this capability, create tests that ensure anecdotes are not silently promoted to verified facts or credentials.
 - `confidence`: high that this records the user's statements; all training and event details remain USER_REPORTED.
 - `provenance`: Assistant-authored anonymized synthesis of the user's statements in this conversation; not a verbatim transcript.
+
+
+## MCL-2026-11-29-001
+
+- `entry_id`: MCL-2026-11-29-001
+- `date_utc`: 2026-11-29T19:07:00Z (approximate session time)
+- `agent`: ChatGPT, GitHub-connected session / LOCAL_AGENT_1
+- `session_type`: private memory portability implementation
+- `topics`:
+  - User authorized adapting this assistant's useful working context into Mochi's per-agent private memory core.
+  - Added a schema-versioned portable seed import path using the existing `CollectiveMemory` store.
+- `decisions`:
+  - Import only curated, useful, non-credential context into LOCAL_AGENT_1's private memory; do not place personal memories in the public/shared repository or GitHub backup outbox.
+  - Preserve experience-first learning, uncertainty, and provenance; do not convert user-reported anecdotes into independently verified facts.
+  - Existing memory entries are preserved; duplicates are skipped; invalid or filtered entries are rejected.
+- `observations`:
+  - Added `CollectiveMemory.importPersonalSeed()`, a one-time CLI importer, and automated tests for safe import, duplicate handling, malformed entries, and schema validation.
+  - Added Windows setup and README instructions. The seed JSON is supplied separately and is not committed to GitHub.
+  - Prepared a 22-entry LOCAL_AGENT_1 seed covering collaboration preferences, discovery/learning context, creative and technical projects, and Mochi architecture.
+  - CI workflow run 46299201613 completed successfully for the seed-import tests and checks.
+  - The SQLite local bridge still has no connected LLM worker. Importing the seed into a private memory file does not yet make the bridge autonomously answer messages.
+- `open_questions`:
+  - The seed has not yet been imported on the user's Windows PC; local path and runtime configuration remain user-side steps.
+  - The local-bridge-connected model worker and durable crash recovery remain future implementation work.
+- `next_actions`:
+  - User places the seed JSON outside the repository and runs the documented importer on the PC.
+  - Build and test the local model worker that uses the same private memory file while processing bridge inbox messages.
+- `confidence`: confirmed for repository changes and CI result; local import/deployment not established.
+- `provenance`: Assistant-generated implementation summary based on current repository state and workflow result; not a verbatim transcript.
