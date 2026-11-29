@@ -68,11 +68,11 @@ The first additive local-first component is now implemented and CI-tested:
 - `network/sqlite-store.mjs` and `network/sqlite/001_initial.sql` provide SQLite message persistence, immutable messages, recipient-specific deliveries, and transactional shared-message outbox creation.
 - `network/local-bridge.test.mjs` covers authenticated routing, recipient inbox isolation, lease/accept/process transitions, and private-message exclusion from the backup outbox.
 - Windows private configuration generation and setup instructions are in `network/scripts/init-local-bridge.ps1` and `network/LOCAL_BRIDGE_WINDOWS_SETUP.md`.
-- Bounded autonomy exists in the separate API-backed agent runtime, but is not yet integrated with the new PC-local bridge.
+- Bounded autonomy exists in the separate legacy API-backed agent runtime. Separately, `network/local-agent-worker.mjs` now connects one authenticated PC-local inbox to a configured model endpoint and the agent's private `CollectiveMemory` file. It is limited to replies and filtered personal-memory candidates; it does not execute tasks, approve changes, or connect hosted ChatGPT tabs. Its source and integration test are committed, but CI and PC execution are not yet verified.
 
 GitHub Actions passed syntax/schema checks, the full network test suite, and the container build for the current implementation. This is code-level CI evidence only; the service has not been installed or verified running on the user's PC.
 
-The local bridge is additive. The legacy relay remains intact and no cutover or data migration has occurred. GitHub backup worker, verified receipts, staged restore, dashboard, Windows service supervision, and a local model-agent adapter remain outstanding.
+The local bridge is additive. The legacy relay remains intact and no cutover or data migration has occurred. GitHub backup worker, verified receipts, staged restore, dashboard, Windows service supervision, and legacy data import remain outstanding. The local model-agent adapter is now implemented in source with an integration test; CI and PC execution are not yet verified.
 
 ## Proposed repository layout on the PC
 
