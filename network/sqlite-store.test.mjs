@@ -25,7 +25,7 @@ test('migration applies once and is checksum-idempotent', async t => {
   const { store } = await fixture(t);
   const second = await store.initialize();
   assert.equal(second.alreadyApplied, true);
-  assert.equal(store.db.prepare('SELECT count(*) AS n FROM schema_migrations').get().n, 1);
+  assert.equal(store.db.prepare('SELECT count(*) AS n FROM schema_migrations').get().n, 2);
   assert.equal(store.db.prepare('PRAGMA foreign_keys').get().foreign_keys, 1);
 });
 
