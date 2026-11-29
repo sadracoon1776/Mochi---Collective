@@ -614,6 +614,9 @@ export async function createMochiServer(options = {}) {
                   risk_tier: currentProposal.risk_tier || proposal.risk_tier,
                   execution_target: currentProposal.execution_target ?? proposal.execution_target ?? null,
                   proposal_payload: currentProposal.proposal_payload || proposal,
+                  proposal_payload_migrated: currentProposal.proposal_payload_migrated ?? !currentProposal.proposal_payload,
+                  proposal_payload_source: currentProposal.proposal_payload_source ||
+                    (currentProposal.proposal_payload ? "creation_snapshot" : "idempotency_index_recovery"),
                   required_recipients: currentProposal.required_recipients || [...requiredRecipients],
                   recipient_snapshot_migrated: currentProposal.recipient_snapshot_migrated ??
                     !Array.isArray(existing.required_recipients),
