@@ -8,7 +8,7 @@
 import path from "node:path";
 import { pathToFileURL } from "node:url";
 import { CollectiveMemory } from "./collective-memory.mjs";
-import { DurableEventProcessor } from "./agent-runtime-state.mjs";
+import { DurableEventProcessor, shouldInvokeModelForEvent } from "./agent-runtime-state.mjs";
 import { readAutonomyConfig, autonomyDecision, filterAutonomousActions } from "./autonomy-policy.mjs";
 
 const env = process.env;
@@ -83,24 +83,36 @@ async function publish(eventType, payload, idempotencyKey = null) {
   });
 }
 function eligible(event) {
-  if (!event || !event.event_id || processor?.has(event.event_id)) return false;
-  if (event.actor_id === agentId) return false;
-  return [
-    "message.posted", "discovery.reported", "question.asked",
-    "task.updated", "change.proposed", "change.reviewed",
-    "change.approved", "change.revision_requested"
-  ].includes(event.event_type);
+  return Boolean(event && event.event_id && !processor?.has(event.event_id));
 }
 async function catchUp() {
-  const { events = [] } = await api("/v1/events?limit=500");
-  // The API returns newest-first; persist/enqueue oldest-first to preserve order.
-  for (const event of events.reverse()) if (eligible(event)) await enqueue(event);
+  let after = null;
+  while (!stopped) {
+    const endpoint = after === null
+      ? "/v1/events?limit=100"
+      : "/v1/events?limit=100&after=" + encodeURIComponent(String(after));
+    const page = await api(endpoint);
+    const events = Array.isArray(page.events) ? page.events : [];
+    for (const event of events) {
+      if (eligible(event)) await enqueue(event);
+    }
+    if (!page.has_more) break;
+    if (!Number.isSafeInteger(page.next_cursor) || page.next_cursor <= (after ?? 0)) {
+      throw new Error("invalid_event_page_cursor");
+    }
+    after = page.next_cursor;
+  }
+  if (!stopped) await processor.finishSequenceRefresh();
 }
 async function enqueue(event) {
   if (!eligible(event)) return false;
   return processor.enqueue(event);
 }
 async function handleEvent(event) {
+  if (!shouldInvokeModelForEvent(event, agentId)) {
+    console.log("[mochi-agent] acknowledged without model", event.event_id, event.event_type);
+    return { status: "completed" };
+  }
   console.log(`[${agentId}] received ${event.event_type} from ${event.actor_id}`);
   if (event.event_type === "discovery.reported" && event.payload?.collective_memory) {
     await memoryStore.addCommunityCandidate(event.payload.collective_memory, event.actor_id, { summary: event.payload.evidence || "" });
@@ -147,48 +159,45 @@ async function handleEvent(event) {
   return { status: "completed" };
 }
 async function executeAssignedTask(event) {
-  if (!taskAdapter || typeof taskAdapter.executeTask !== "function") {
+  const taskAdapter = await loadTaskAdapter();
+  if (!taskAdapter) {
     await publish("task.updated", {
       task_id: event.payload.task_id || event.event_id,
       status: "blocked",
       assignee: agentId,
-      summary: "No task adapter is configured. No external action was performed."
-    }, `${agentId}:${event.event_id}:task:blocked`);
+      summary: "No MOCHI_TASK_ADAPTER_MODULE is configured."
+    }, agentId + ":" + event.event_id + ":task:blocked");
     return;
   }
-  await publish("task.updated", {
-    task_id: event.payload.task_id || event.event_id,
-    status: "in_progress",
-    assignee: agentId,
-    summary: "Task accepted by the connected agent runtime."
-  }, `${agentId}:${event.event_id}:task:in-progress`);
   try {
-    let emitIndex = 0;
-    const emit = (eventType, payload, key = null) =>
-      publish(eventType, payload, key || `${agentId}:${event.event_id}:task:emit:${emitIndex++}`);
     const result = await taskAdapter.executeTask({
       task: event.payload,
       agentId,
       eventId: event.event_id,
-      idempotencyKey: `${agentId}:${event.event_id}:task:execute`,
-      emit
+      idempotencyKey: agentId + ":" + event.event_id + ":task",
+      emit: (eventType, payload, actionKey) => {
+        if (typeof actionKey !== "string" || !actionKey.trim()) {
+          throw new Error("task_adapter_emit_requires_stable_action_key");
+        }
+        return publish(eventType, payload, agentId + ":" + event.event_id + ":adapter:" + actionKey);
+      }
     });
     await publish("task.updated", {
       task_id: event.payload.task_id || event.event_id,
       status: result?.status || "completed",
       assignee: agentId,
-      summary: String(result?.summary || "Task adapter returned successfully").slice(0, 4000),
-      artifacts: Array.isArray(result?.artifacts) ? result.artifacts.slice(0, 20) : []
-    }, `${agentId}:${event.event_id}:task:result`);
+      summary: result?.summary || "Task adapter completed.",
+      artifacts: Array.isArray(result?.artifacts) ? result.artifacts : []
+    }, agentId + ":" + event.event_id + ":task:result");
   } catch (error) {
-    const permanent = error?.blocked === true || [400, 401, 403, 404, 409, 422].includes(error?.status);
+    const permanent = error?.blocked === true || [400, 401, 403, 404, 409, 422].includes(Number(error?.status));
     if (!permanent) throw error;
     await publish("task.updated", {
       task_id: event.payload.task_id || event.event_id,
       status: "blocked",
       assignee: agentId,
       summary: String(error.message || error).slice(0, 1000)
-    }, `${agentId}:${event.event_id}:task:blocked`);
+    }, agentId + ":" + event.event_id + ":task:blocked");
   }
 }
 async function askModel(event) {
@@ -256,7 +265,7 @@ async function runAutonomyTick() {
   lastAutonomyCheckAt = now.toISOString();
   await saveState();
   try {
-    const { events = [] } = await api("/v1/events?limit=30");
+    const { events = [] } = await api("/v1/history?limit=30");
     const syntheticEvent = {
       event_id: `autonomy:${agentId}:${now.toISOString()}`,
       created_at: now.toISOString(),
@@ -311,6 +320,10 @@ async function run() {
   processor = new DurableEventProcessor({
     statePath,
     handleEvent,
+    acknowledge: async event => api("/v1/ack", {
+      method: "POST",
+      body: JSON.stringify({ event_id: event.event_id })
+    }),
     maxAttempts: Number(env.MOCHI_MAX_EVENT_ATTEMPTS || 3),
     baseDelayMs: Number(env.MOCHI_RETRY_BASE_DELAY_MS || 1000),
     onError: error => console.error(`[${agentId}] durable processor error:`, error.message)
