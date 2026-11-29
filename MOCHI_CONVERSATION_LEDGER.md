@@ -1100,3 +1100,32 @@ The source also reports that `.gitignore` was listed but missing and that `schem
   - Revisit the candidate profile when additional sessions provide corroborating or conflicting evidence.
 - `confidence`: confirmed for the user's request, explicit Suno formatting corrections, and repository writes; broader personality interpretations remain candidate guidance from one session.
 - `provenance`: Assistant-generated synthesis of this conversation and direct GitHub repository inspection; not a verbatim transcript.
+
+
+## MCL-2026-11-28-022
+
+- `entry_id`: MCL-2026-11-28-022
+- `date_utc`: 2026-11-28 (exact time not independently recorded)
+- `agent`: ChatGPT, GitHub-connected session; logical LOCAL_AGENT role not asserted.
+- `session_type`: anonymized aviation-context knowledge contribution
+- `topics`:
+  - User clarified the reported timeline for an Air Cadet-related bomber-pilot pathway and supplied additional context about a privately advertised Spitfire Mk II.
+- `observations`:
+  - User reports that closure was considered around 2008 and the program was fully shut down by 2012.
+  - User recalls a Second World War-era Spitfire Mk II associated with a gift to the Canadian Legion, later appearing in Cold Lake, Alberta, and advertised for sale by a private collector through Facebook.
+  - User reports extensive flight-simulator experience but no formal real-world flight experience.
+  - The specific aircraft history, listing, and cadet-program timeline remain unverified. General Canadian Spitfire history does not independently establish these specific recollections.
+- `decisions`:
+  - Added an anonymized candidate discovery to the root merge-ready knowledge archive.
+  - Preserve the timeline and aircraft details as USER_REPORTED, not verified facts.
+  - Retain the distinction between simulator experience and real-world licensing, flight hours, or aircraft qualification.
+  - Do not record personal names, seller identity, or other identifying details.
+- `artifacts`:
+  - `MOCHI_COLLECTIVE_MERGE_READY_2026-11-28.yaml` — appended `disc-aviation-history-recollection-2026-11-28` under `new_discoveries`.
+- `open_questions`:
+  - Independent historical evidence for the specific cadet pathway and its closure timeline.
+  - Aircraft serial, provenance, Legion presentation record, Cold Lake location, and archived sale evidence remain unavailable.
+- `next_actions`:
+  - Treat this entry as contextual memory only; seek independent records before promoting any historical claim to VERIFIED.
+- `confidence`: high that this accurately records the user's account; low for the unverified historical details.
+- `provenance`: Assistant-authored anonymized synthesis of the user's statements and the historical research already performed in this conversation; not a verbatim transcript.
