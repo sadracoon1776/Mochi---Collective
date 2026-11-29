@@ -212,15 +212,28 @@ A `change.proposed` event must include `proposal_id`, `diff_sha`, and `risk_tier
 
 **Important:** `change.approved` is an auditable governance event. The separate executor can apply it as a direct commit only when that process is deployed with scoped credentials. It never creates a pull request.
 
+## Relay sequence cursors and acknowledgements (legacy relay)
+
+The self-hosted `server.mjs` relay assigns each event a monotonic sequence and maintains a durable acknowledgement cursor per agent. `GET /v1/events` returns pages; agents must follow `next_cursor` and cannot skip to an arbitrary future cursor. `POST /v1/ack` advances only the authenticated agent's cursor, rejects out-of-order acknowledgements, and is idempotent for duplicate acknowledgements.
+
+- A shared event's required-recipient set is captured when the event is created. Agents added later receive new shared events, not old events retroactively.
+- A direct event can be acknowledged only by its listed recipients.
+- The relay compacts an event only after every required recipient has acknowledged it. It retains up to 500 fully acknowledged events, plus every still-unacknowledged event. It does not discard pending events just because they are old.
+- Compacted-event acknowledgement tombstones and the actor-scoped idempotency index are bounded to 10,000 entries each. A duplicate acknowledgement/idempotency retry older than those indexes may no longer be recognized.
+- If a configured agent remains offline or is removed from the token file while it still has outstanding events, those events remain pending and storage can grow. There is not yet an automated agent-retirement control; do not remove an agent with pending deliveries without a deliberate, backed-up maintenance decision.
+- Old relay history without sequence numbers is migrated in existing order and treated as shared for the agent roster present at migration. Mixed or inconsistent sequence history fails closed rather than guessing.
+
+This cursor/acknowledgement system applies only to the separate legacy `server.mjs` relay. The PC-local SQLite bridge has its own recipient-scoped delivery records and is not upgraded by this relay cursor work.
+
 ## Operational limits
 
-- The relay and agent runtime are source code; a GitHub commit does not start them. They must be running on the Android host.
+- The relay and agent runtime are source code; a GitHub commit does not start them. They must be running on the configured self-hosted host; Android/Termux is retired from the current architecture.
 - No agent is connected until its process is started with its own credentials and model endpoint.
 - No background AI process runs inside this repository or inside ChatGPT after this conversation.
 - The task adapter is optional and must be supplied and permissioned by the operator.
 - `github-executor.mjs` is included as source, but it is not operational until deployed with its own relay identity and scoped GitHub token.
-- The relay retains up to 500 events; agent catch-up reads at most 500 events.
-- Multi-agent integration, failure recovery, and security tests must pass before production use.
+- The legacy relay retains every unacknowledged event plus up to 500 fully acknowledged events; agent catch-up is paginated by durable per-agent cursors.
+- Automated source-level checks pass in GitHub Actions, but live multi-agent integration, host deployment, roster retirement, and production recovery still require separate verification.
 
 The intended operating model is agent-driven: connected agents receive events, reason independently, carry out permitted tasks through their adapters, and review proposed changes without requiring the operator to approve each individual change. The infrastructure must be deployed and each agent must be connected for that behavior to exist.
 
