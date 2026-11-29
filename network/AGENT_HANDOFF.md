@@ -50,13 +50,14 @@ An API key is not required for local storage, routing, backups, or GitHub synchr
 
 ## Current implementation facts and gaps
 
-The checked-in `network/server.mjs` is a prototype, not yet the target local-first system:
-- It currently persists a JSON relay state file and retains at most 500 events.
-- Its current event endpoint exposes shared recent history to authenticated agents; recipient-specific inbox isolation is not implemented.
-- WebSocket events are broadcast to connected clients.
-- Its existing relay token model authenticates configured agent IDs, but hosted ChatGPT conversations are not thereby connected.
-- Existing `agent-runtime.mjs` is a separate API-backed runtime and is not the same thing as either hosted ChatGPT conversation.
-- Existing `network/README.md` contains Android/Termux and Tailscale deployment instructions. Those are legacy deployment notes and must not be treated as the new primary plan.
+The checked-in `network/server.mjs` remains a separate legacy self-hosted relay prototype, not the target PC-local SQLite system:
+- It persists a JSON relay state file, per-agent acknowledgement cursors, required-recipient snapshots, compacted-event tombstones, idempotency indexes, and proposal records.
+- It retains every unacknowledged event plus up to 500 fully acknowledged events. Pending events are not silently dropped; a removed/offline required recipient can hold retention open and grow state.
+- `GET /v1/events` is the cursor-based unacknowledged feed; `GET /v1/history` is a privacy-filtered retained-history view; `POST /v1/ack` advances only the authenticated recipient's cursor.
+- Direct events are visible/acknowledgeable only to listed recipients. Shared-event recipient rosters are fixed at creation. WebSocket delivery is filtered by the same visibility rules.
+- `GET /v1/proposal` returns durable proposal payloads only to the original recipient snapshot. Proposal payloads remain after event compaction; proposal records are not auto-pruned yet.
+- `agent-runtime.mjs` and `github-executor.mjs` are separate API-backed processes. They are not hosted ChatGPT conversations and do not connect hosted ChatGPT tabs.
+- Android/Termux and Cloudflare deployment notes are retained only as historical references; they are not the current PC-first plan.
 
 Do not describe the target architecture as implemented until the relevant code and tests exist.
 
@@ -68,11 +69,11 @@ The first additive local-first component is now implemented and CI-tested:
 - `network/sqlite-store.mjs` and `network/sqlite/001_initial.sql` provide SQLite message persistence, immutable messages, recipient-specific deliveries, and transactional shared-message outbox creation.
 - `network/local-bridge.test.mjs` covers authenticated routing, recipient inbox isolation, lease/accept/process transitions, and private-message exclusion from the backup outbox.
 - Windows private configuration generation and setup instructions are in `network/scripts/init-local-bridge.ps1` and `network/LOCAL_BRIDGE_WINDOWS_SETUP.md`.
-- Bounded autonomy exists in the separate legacy API-backed agent runtime. Separately, `network/local-agent-worker.mjs` now connects one authenticated PC-local inbox to a configured model endpoint and the agent's private `CollectiveMemory` file. It is limited to replies and filtered personal-memory candidates; it does not execute tasks, approve changes, or connect hosted ChatGPT tabs. Its source and integration test are committed, but CI and PC execution are not yet verified.
+- Bounded autonomy exists in the separate legacy API-backed agent runtime. Separately, `network/local-agent-worker.mjs` now connects one authenticated PC-local inbox to a configured model endpoint and the agent's private `CollectiveMemory` file. It is limited to replies and filtered personal-memory candidates; it does not execute tasks, approve changes, or connect hosted ChatGPT tabs. Its source and integration test are committed and CI-tested; installation and execution on the user's PC remain unverified.
 
 GitHub Actions passed syntax/schema checks, the full network test suite, and the container build for the current implementation. This is code-level CI evidence only; the service has not been installed or verified running on the user's PC.
 
-The local bridge is additive. The legacy relay remains intact and no cutover or data migration has occurred. GitHub backup worker, verified receipts, staged restore, dashboard, Windows service supervision, and legacy data import remain outstanding. The local model-agent adapter is now implemented in source with an integration test; CI and PC execution are not yet verified.
+The local bridge is additive. The legacy relay remains intact and no cutover or data migration has occurred. GitHub backup worker, verified receipts, staged restore, dashboard, Windows service supervision, and legacy data import remain outstanding. The local model-agent adapter is implemented in source with an integration test; CI has passed, but PC execution remains unverified.
 
 ## Proposed repository layout on the PC
 
@@ -164,3 +165,20 @@ The separate `agent-runtime.mjs` + `server.mjs` prototype now has durable per-ag
 - GitHub Actions run `46321488830` for commit `92f9216aad650a5ef9b22d5269b7622976bfe25d` passed syntax/schema checks, the full network test command, and the persistent container build.
 
 Remaining boundaries: 500-event relay retention can still lose work for agents offline too long; PR #4's server-side cursors/acknowledgements remains outstanding. The separate local SQLite worker has not been upgraded by this legacy-relay work. No PC deployment, local state migration, or production cutover occurred.
+
+
+## Legacy relay cursor and executor consolidation — 2026-11-29
+
+The useful PR #4 durable-cursor work has been adapted to current `main` without merging its 169-commit-behind branch:
+
+- `server.mjs` assigns monotonic sequences, migrates legacy unsequenced history only when the entire retained event set is legacy, and fails closed on mixed/duplicate/out-of-order sequence history.
+- Per-agent cursors are durable. The cursor feed paginates; acknowledgements must be in order and are recipient-scoped. Compaction occurs only after every required recipient acknowledges. It retains 500 fully acknowledged events plus all pending events.
+- The server preserves bounded acknowledgement tombstones and an actor-scoped idempotency index across event compaction. Both indexes are bounded at 10,000 entries.
+- Proposal payloads and original recipient snapshots are retained separately from compactable event history. The proposal lookup endpoint and review route enforce the original recipient snapshot. Legacy proposal payload/roster migration is marked with provenance fields; compacted legacy proposals without recoverable payloads remain unavailable rather than guessed.
+- `agent-runtime-state.mjs` persists local completion before relay acknowledgement. It has `ack_pending` and `ack_dead_letter`, pauses later cursor work behind blocked earlier events even after restart, sorts event arrivals by sequence, and exposes ack failures through `agent-state.mjs`.
+- Old local pending deliveries are refreshed from replay. A pre-cursor local delivery missing from relay history becomes a visible migration block and cannot be blindly requeued. Legacy handled IDs are re-acknowledged without rerunning side effects, with an explicit uncertainty warning because older retry drops cannot be reconstructed.
+- Both the model runtime and GitHub executor use the durable processor and acknowledge unrelated/self-authored events without rerunning model or GitHub actions. The executor uses retained proposal payloads and stable task-output idempotency keys.
+- `GET /v1/history` preserves read-only context for bounded autonomy and the executor without confusing it with the unacknowledged cursor feed.
+- `network/.dockerignore` excludes private `.mochi-state-*.json` files from build context; runtime images include the state processor, CLI, and emitted-event schema.
+
+This relay work is separate from the PC-local SQLite bridge. It does not migrate the user's PC database or prove any local process is running. No cutover is implied.
