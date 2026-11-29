@@ -1498,3 +1498,45 @@ The source also reports that `.gitignore` was listed but missing and that `schem
   - Do not delete PR branches until all unique content is classified and branch deletion is supported by an authorized GitHub control.
 - `confidence`: confirmed for current main source, tests, schema, README, PR #2 closure state, and Actions run; no claim of local PC deployment or live service verification.
 - `provenance`: Assistant-generated consolidation checkpoint based on direct inspection of PR #2 file diffs, current main files, tests, and GitHub Actions.
+
+
+## MCL-2026-11-29-009
+
+- `entry_id`: MCL-2026-11-29-009
+- `date_utc`: 2026-11-29 (exact time not recorded)
+- `agent`: ChatGPT, GitHub-connected session / logical LOCAL_AGENT_1
+- `session_type`: network folder / PR #3 durable agent processing adaptation
+- `topics`:
+  - Reviewed PR #3 against the current PC-first main branch.
+  - Adapted durable per-agent queue/retry/dead-letter behavior and actor-scoped relay idempotency without merging the older stacked branch.
+- `decisions`:
+  - Keep `agent-runtime.mjs` distinct from the PC-local `local-agent-worker.mjs` and SQLite bridge. This PR's durability applies only to the legacy self-hosted relay runtime.
+  - Preserve the existing bounded-autonomy scheduler. PR #3's branch runtime was older and would have removed it if merged wholesale.
+  - Use at-least-once processing with stable idempotency keys; do not claim exactly-once external effects.
+  - Do not blindly replay legacy `handled_event_ids`: the old runtime also marked events dropped after three failed attempts as handled, so historical IDs cannot be proven successful.
+  - Keep relay idempotency retention limitation explicit: idempotency records are stored on events and bounded by the relay's 500-event history.
+  - Close PR #3 as superseded only after all unique useful content was adapted and current-main CI passed.
+- `observations`:
+  - Added `network/agent-runtime-state.mjs` with persisted delivery states, restart recovery, bounded exponential backoff, `blocked` and `dead_letter` handling, capped error history, deduplication, and explicit requeue. State writes are serialized to avoid temporary-file races; retry delay is capped at five minutes and checked in one-second intervals so shutdown can interrupt waiting.
+  - State migration preserves old `handled_event_ids` and bounded-autonomy scheduler timestamps, while surfacing `legacy_handled_ids_unverified` and a count. Malformed saved delivery states/retry timestamps and unknown handler results fail closed.
+  - Integrated the processor into the current `agent-runtime.mjs` without removing bounded autonomy. Missing model configuration returns a durable blocked result. Permanent adapter/API errors are surfaced as blocked; transient thrown task-adapter errors enter retry/dead-letter handling.
+  - Added `network/agent-state.mjs` operator commands: `list` and `requeue <event_id>`. Documentation requires stopping the matching runtime before manual state edits/requeue.
+  - Added actor-scoped relay idempotency keys to `network/server.mjs`, stable runtime action/task keys, canonical payload comparison, conflict rejection, and duplicate response handling. Proposal retries restore missing proposal state before acknowledgement; review events now persist their idempotency key.
+  - Added idempotency key schema support and tests for actor scoping, canonical object-key order, conflicting reuse, governance retries, proposal-state recovery, restart persistence, and recipient metadata conflicts.
+  - Added durable state tests for persist-before-handle, completed dedupe, blocked requeue, transient retry/restart, dead-letter requeue, interrupted processing recovery, legacy migration, CLI operation, bounded-autonomy metadata preservation, concurrent state writes, invalid handler result, and corrupt retry timestamp.
+  - Updated package checks/test scripts and Docker runtime image to include the new modules.
+  - Updated `network/.gitignore` to exclude private agent memory files, local SQLite databases, and runtime data. Durable state temp files and CLI state writes set owner-only permissions.
+  - Updated `network/README.md`, `LOCAL_FIRST_ARCHITECTURE.md`, and `AGENT_HANDOFF.md` with scope, operations, migration uncertainty, and remaining limits.
+  - GitHub Actions run `46321488830` for commit `92f9216aad650a5ef9b22d5269b7622976bfe25d` passed syntax/schema checks, the full network test command, and the persistent container build.
+  - Closed PR #3 as superseded, not merged. Its useful content is on main; stale branch remains for provenance.
+- `open_questions`:
+  - PR #4's durable per-recipient relay cursors/acknowledgements are still needed because 500-event retention can lose work for agents offline too long.
+  - Idempotency keys are only discoverable while the corresponding event remains in the 500-event history; a longer-lived key ledger may be warranted with the future durable relay store.
+  - Old legacy handled IDs cannot be reconstructed into full retryable deliveries from the old state file alone; recovery requires deliberate comparison against relay history.
+  - The local SQLite worker/bridge still does not use this legacy runtime's durable queue; it requires its own review if the user wants identical retry guarantees.
+- `next_actions`:
+  - Review PR #4 durable relay cursors and acknowledgement-aware retention, one feature at a time.
+  - Then review PR #5 governance state/audit atomicity.
+  - Keep mobile/universal loader and proposal branches for later classification; do not delete branches until unique content is classified and authorized branch deletion is available.
+- `confidence`: confirmed for current main source, tests, schema, CLI, docs, PR #3 closure state, and Actions run; local PC installation and runtime state remain unverified.
+- `provenance`: Assistant-generated consolidation checkpoint based on direct PR diff/source inspection, current-main adaptation, test additions, and GitHub Actions.
