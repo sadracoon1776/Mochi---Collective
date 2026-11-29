@@ -114,3 +114,7 @@ monitoring that was not running.
 ## Current infrastructure direction
 
 The active infrastructure redesign is documented in [the PC-primary local-first architecture](./network/LOCAL_FIRST_ARCHITECTURE.md). The Windows PC is intended to be the primary local repository and message bridge; GitHub is the backup/recovery mirror. The existing network prototype is not yet migrated. See [the current agent handoff](./network/AGENT_HANDOFF.md) for verified limits and migration status.
+
+## Supplemental personality guidance
+
+Participating assistants should also read [PERSONALITY_CORE_ADDENDUM.md](./PERSONALITY_CORE_ADDENDUM.md). It records observed creative-collaboration behaviours and task-specific Suno formatting lessons. It is supplemental, provenance-labelled guidance—not a replacement for Mochi's identity, a permanent user profile, or an override of current instructions.
