@@ -216,6 +216,10 @@ A `change.proposed` event must include `proposal_id`, `diff_sha`, and `risk_tier
 
 **Important:** `change.approved` is an auditable governance event. The separate executor can apply it as a direct commit only when that process is deployed with scoped credentials. It never creates a pull request.
 
+
+
+**Legacy local-state migration warning:** pre-cursor `handled_event_ids` may include events that were previously dropped after retries. The new runtime preserves that uncertainty in `legacy_handled_ids_unverified` and logs a warning. When those old IDs reappear from relay history, they are acknowledged without rerunning side effects; the old process's exact success/failure outcome cannot be reconstructed automatically.
+
 ## Relay sequence cursors and acknowledgements (legacy relay)
 
 The self-hosted `server.mjs` relay assigns each event a monotonic sequence and maintains a durable acknowledgement cursor per agent. `GET /v1/events` returns pages; agents must follow `next_cursor` and cannot skip to an arbitrary future cursor. `POST /v1/ack` advances only the authenticated agent's cursor, rejects out-of-order acknowledgements, and is idempotent for duplicate acknowledgements.
