@@ -116,6 +116,20 @@ export function openMochiStore({ dbPath = './state/mochi.sqlite', migrationPath 
   function addThreadMember({ threadId, principalId, addedBy, memberRole = 'member', joinedAt = now() }) {
     requiredString(threadId, 'threadId'); requiredString(principalId, 'principalId'); requiredString(addedBy, 'addedBy');
     if (!['owner', 'member'].includes(memberRole)) throw new TypeError('invalid_member_role');
+    const thread = db.prepare('SELECT created_by,privacy_class FROM threads WHERE thread_id=?').get(threadId);
+    const actor = db.prepare('SELECT principal_kind,status FROM principals WHERE principal_id=?').get(addedBy);
+    const principal = db.prepare('SELECT principal_kind,status FROM principals WHERE principal_id=?').get(principalId);
+    if (!thread) throw new Error('thread_not_found');
+    if (!actor || actor.status !== 'active' || (thread.created_by !== addedBy && actor.principal_kind !== 'operator')) {
+      throw new Error('thread_membership_admin_required');
+    }
+    if (!principal || principal.status !== 'active') throw new Error('principal_not_found');
+    if (thread.privacy_class === 'operator_only' && principal.principal_kind !== 'operator') {
+      throw new Error('operator_only_thread_requires_operator');
+    }
+    if (thread.privacy_class === 'agent_private' && principal.principal_kind !== 'agent') {
+      throw new Error('agent_private_thread_requires_agent');
+    }
     const result = db.prepare(`INSERT OR IGNORE INTO thread_members(thread_id,principal_id,member_role,joined_at,added_by)
       VALUES(?,?,?,?,?)`).run(threadId, principalId, memberRole, joinedAt, addedBy);
     return { threadId, principalId, duplicate: result.changes === 0 };
