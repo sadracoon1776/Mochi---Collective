@@ -332,6 +332,10 @@ async function run() {
   lastAutonomyCheckAt = processor.metadata.last_autonomy_check_at;
   proactiveActionTimestamps.push(...processor.metadata.proactive_action_timestamps);
   console.log(`[${agentId}] restored ${restored.restored} pending deliveries; ${restored.completed} completed IDs`);
+  if (processor.metadata.legacy_handled_ids_unverified) {
+    console.warn("[" + agentId + "] WARNING: " + processor.metadata.legacy_handled_ids_count +
+      " legacy handled IDs have uncertain completion provenance; replayed events will be acknowledged without re-running.");
+  }
   if (env.MOCHI_AGENT_TOOLS_MODULE) {
     const moduleUrl = pathToFileURL(path.resolve(env.MOCHI_AGENT_TOOLS_MODULE)).href;
     taskAdapter = await import(moduleUrl);
