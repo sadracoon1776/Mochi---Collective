@@ -156,19 +156,6 @@ export function openMochiStore({ dbPath = './state/mochi.sqlite', migrationPath 
       if (!thread) throw new Error('thread_not_found');
       const privacyClass = requestedPrivacyClass ?? thread.privacy_class;
       if (!['shared', 'operator_only', 'agent_private'].includes(privacyClass)) throw new Error('invalid_privacy_class');
-      const sender = db.prepare('SELECT principal_kind,status FROM principals WHERE principal_id=?').get(senderId);
-      const recipient = db.prepare('SELECT principal_kind,status FROM principals WHERE principal_id=?').get(recipientId);
-      const adapter = db.prepare('SELECT principal_id,status FROM adapters WHERE adapter_id=?').get(adapterId);
-      if (!sender || sender.status !== 'active' || !recipient || recipient.status !== 'active' ||
-          !adapter || adapter.status === 'disabled' || adapter.principal_id !== recipientId) {
-        throw new Error('sender_or_recipient_inactive_or_adapter_mismatch');
-      }
-      if (privacyClass === 'operator_only' && (sender.principal_kind !== 'operator' || recipient.principal_kind !== 'operator')) {
-        throw new Error('operator_only_thread_requires_operator');
-      }
-      if (privacyClass === 'agent_private' && (sender.principal_kind !== 'agent' || recipient.principal_kind !== 'agent')) {
-        throw new Error('agent_private_thread_requires_agent');
-      }
       if (!db.prepare('SELECT 1 FROM thread_members WHERE thread_id=? AND principal_id=?').get(threadId, senderId)) {
         throw new Error('sender_not_thread_member');
       }
@@ -177,6 +164,17 @@ export function openMochiStore({ dbPath = './state/mochi.sqlite', migrationPath 
       }
       if (thread.privacy_class !== 'shared' && privacyClass !== thread.privacy_class) {
         throw new Error('message_privacy_cannot_be_less_restrictive_than_thread');
+      }
+      const sender = db.prepare('SELECT principal_kind,status FROM principals WHERE principal_id=?').get(senderId);
+      const recipient = db.prepare('SELECT principal_kind,status FROM principals WHERE principal_id=?').get(recipientId);
+      if (!sender || sender.status !== 'active' || !recipient || recipient.status !== 'active') {
+        throw new Error('sender_or_recipient_inactive');
+      }
+      if (privacyClass === 'operator_only' && (sender.principal_kind !== 'operator' || recipient.principal_kind !== 'operator')) {
+        throw new Error('operator_only_thread_requires_operator');
+      }
+      if (privacyClass === 'agent_private' && (sender.principal_kind !== 'agent' || recipient.principal_kind !== 'agent')) {
+        throw new Error('agent_private_thread_requires_agent');
       }
       const existing = db.prepare('SELECT content_sha256,thread_id,sender_principal_id,recipient_principal_id,privacy_class FROM messages WHERE message_id=?').get(messageId);
       if (existing) {
@@ -188,6 +186,10 @@ export function openMochiStore({ dbPath = './state/mochi.sqlite', migrationPath 
           .get(messageId, recipientId, adapterId);
         if (!delivery) throw new Error('message_id_conflict: retry uses a different delivery adapter');
         return { messageId, deliveryId: delivery.delivery_id, duplicate: true };
+      }
+      const adapter = db.prepare('SELECT principal_id,status FROM adapters WHERE adapter_id=?').get(adapterId);
+      if (!adapter || adapter.status === 'disabled' || adapter.principal_id !== recipientId) {
+        throw new Error('recipient_adapter_mismatch_or_disabled');
       }
       db.prepare(`INSERT INTO messages(message_id,thread_id,correlation_id,sender_principal_id,recipient_principal_id,
         message_type,schema_version,content_json,content_sha256,source_adapter_id,source_ref,privacy_class,created_at,received_at)
