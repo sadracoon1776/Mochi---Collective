@@ -339,7 +339,7 @@ async function run() {
     const moduleUrl = pathToFileURL(path.resolve(env.MOCHI_AGENT_TOOLS_MODULE)).href;
     taskAdapter = await import(moduleUrl);
   }
-  await publish("agent.hello", { runtime: "node22", capabilities: ["live-events", "independent-review", ...(taskAdapter ? ["task-adapter"] : [])] });
+  await publish("agent.hello", { runtime: "node22", capabilities: ["live-events", "independent-review", ...(taskAdapter ? ["task-adapter"] : []), ...(autonomyConfig.enabled ? ["bounded-autonomy"] : [])] });
   heartbeatTimer = setInterval(() => {
     publish("agent.status", { status: "online", runtime: "node22" })
       .catch(error => console.warn(`[${agentId}] heartbeat failed:`, error.message));
