@@ -181,12 +181,14 @@ async function executeAssignedTask(event) {
       artifacts: Array.isArray(result?.artifacts) ? result.artifacts.slice(0, 20) : []
     }, `${agentId}:${event.event_id}:task:result`);
   } catch (error) {
+    const permanent = error?.blocked === true || [400, 401, 403, 404, 409, 422].includes(error?.status);
+    if (!permanent) throw error;
     await publish("task.updated", {
       task_id: event.payload.task_id || event.event_id,
-      status: "failed",
+      status: "blocked",
       assignee: agentId,
       summary: String(error.message || error).slice(0, 1000)
-    }, `${agentId}:${event.event_id}:task:failed`);
+    }, `${agentId}:${event.event_id}:task:blocked`);
   }
 }
 async function askModel(event) {
