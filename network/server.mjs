@@ -216,13 +216,19 @@ class RelayStore {
             (!proposal.proposal_payload || typeof proposal.proposal_payload !== "object" || Array.isArray(proposal.proposal_payload)))) {
         throw new Error("invalid_relay_proposal_record: " + proposalKey);
       }
+      const proposalEvent = this.events.find(event =>
+        event.event_type === "change.proposed" &&
+        proposalKey === event.payload?.proposal_id + ":" + event.payload?.diff_sha
+      );
+      if (!proposal.proposal_payload && proposalEvent) {
+        proposal.proposal_payload = proposalEvent.payload;
+        proposal.proposer = proposalEvent.actor_id;
+        proposal.risk_tier = proposalEvent.payload.risk_tier;
+        proposal.execution_target = proposalEvent.payload.execution_target || null;
+        proposal.proposal_payload_migrated = true;
+        proposal.proposal_payload_source = "legacy_event_history";
+      }
       if (!Array.isArray(proposal.required_recipients)) {
-        const proposalPayload = proposal.proposal_payload;
-        const proposalEvent = proposalPayload && this.events.find(event =>
-          event.event_type === "change.proposed" &&
-          event.payload?.proposal_id === proposalPayload.proposal_id &&
-          event.payload?.diff_sha === proposalPayload.diff_sha
-        );
         proposal.required_recipients = proposalEvent
           ? [...(this.requiredRecipients[proposalEvent.event_id] || [])]
           : [...this.agentIds];
@@ -521,7 +527,9 @@ export async function createMochiServer(options = {}) {
         risk_tier: proposal.risk_tier,
         execution_target: proposal.execution_target || null,
         recipient_snapshot_migrated: proposal.recipient_snapshot_migrated === true,
-        recipient_snapshot_source: proposal.recipient_snapshot_source || "creation_snapshot"
+        recipient_snapshot_source: proposal.recipient_snapshot_source || "creation_snapshot",
+        proposal_payload_migrated: proposal.proposal_payload_migrated === true,
+        proposal_payload_source: proposal.proposal_payload_source || "creation_snapshot"
       });
     }
     if (req.method === "GET" && url.pathname === "/v1/history") {
