@@ -29,6 +29,9 @@ test("local model worker replies through the authenticated inbox and keeps priva
     return { status: response.status, body: await response.json() };
   };
   const thread = await call(tokenA, "/v1/threads", { method: "POST", body: JSON.stringify({ title: "Worker test" }) });
+  await call(tokenA, "/v1/threads/" + thread.body.threadId + "/members", {
+    method: "POST", body: JSON.stringify({ principalId: "MOCHI_AGENT" })
+  });
   await call(tokenA, "/v1/messages", {
     method: "POST",
     body: JSON.stringify({ threadId: thread.body.threadId, recipientId: "MOCHI_AGENT", content: { text: "What is the local-first rule?" } })
