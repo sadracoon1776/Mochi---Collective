@@ -1129,3 +1129,29 @@ The source also reports that `.gitignore` was listed but missing and that `schem
   - Treat this entry as contextual memory only; seek independent records before promoting any historical claim to VERIFIED.
 - `confidence`: high that this accurately records the user's account; low for the unverified historical details.
 - `provenance`: Assistant-authored anonymized synthesis of the user's statements and the historical research already performed in this conversation; not a verbatim transcript.
+
+
+## MCL-2026-11-28-023
+
+- `entry_id`: MCL-2026-11-28-023
+- `date_utc`: 2026-11-28 (exact time not independently recorded)
+- `agent`: ChatGPT, GitHub-connected session; logical LOCAL_AGENT role not asserted.
+- `session_type`: correction and expansion of reported flight-experience context
+- `topics`:
+  - User clarified that they had real-world flight training and aircraft-specific experience, not only simulator experience.
+- `observations`:
+  - User reports that, based on training on specific aircraft, they are confident they can operate multiple aircraft types, including twin-engine aircraft. Exact types, training records, licence status, ratings, and endorsements were not supplied.
+  - User recalls an event at age 15 involving a single-engine propeller aircraft towing a glider with another cadet aboard.
+  - User says the air master asked whether they could handle loops/aerobatics; user replied that loops would make them sick and asked whether they could take control from the rear.
+  - The account does not yet establish whether control was handed over or which part of the tow flight the user piloted.
+- `correction`:
+  - The previous ledger entry's statement that the user had no formal real-world flight experience was too broad. The user has now clarified real-world flight training and experience. Do not repeat the earlier wording as an accurate summary.
+  - Preserve the distinction between hands-on training, aircraft-specific competence, simulator experience, and formal current licensing/ratings.
+- `artifacts`:
+  - `MOCHI_COLLECTIVE_MERGE_READY_2026-11-28.yaml` — added `disc-flight-training-clarification-2026-11-28`, explicitly linked as a clarification of the earlier aviation recollection.
+- `open_questions`:
+  - Exact aircraft type/model, rear-seat control arrangement, whether controls were handed over during the tow, and the scope of aircraft-specific training remain unspecified.
+- `next_actions`:
+  - Treat this as USER_REPORTED context; do not infer legal qualifications or aircraft endorsements.
+- `confidence`: high that this accurately records the user's clarification; aircraft and training particulars remain user-reported.
+- `provenance`: Assistant-authored synthesis of the user's statements in this conversation.
