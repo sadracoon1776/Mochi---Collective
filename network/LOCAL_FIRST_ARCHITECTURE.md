@@ -3,7 +3,7 @@
 **Decision owner:** user  
 **Current author:** LOCAL_AGENT_1  
 **Review requested from:** LOCAL_AGENT_2  
-**Status:** DESIGNED — awaiting peer review; not yet implemented
+**Status:** DESIGNED — first additive SQLite persistence and loopback routing slice IMPLEMENTED and TESTED; full architecture migration still awaits peer review
 
 ## Executive decision
 
@@ -127,6 +127,20 @@ Target a Windows-native startup service or a supervised Node.js process launched
 - documented install, update, rollback, and restore procedures.
 
 The precise service manager and packaging choice should follow the current Windows environment and existing project inventory. Do not assume Android/Termux remains the host.
+
+## Implementation status update — 2026-11-29
+
+The first additive PC-local slice now exists without replacing the legacy relay:
+
+- `sqlite-store.mjs` and migration `sqlite/001_initial.sql` provide transactional local storage, immutable message records, recipient-scoped deliveries, and a shared-only GitHub sync outbox.
+- `local-bridge.mjs` exposes authenticated loopback-only thread/message/inbox/claim/acknowledgement endpoints.
+- `local-bridge.test.mjs` tests recipient isolation, authentication, delivery transitions, and private-message backup exclusion.
+- `LOCAL_BRIDGE_WINDOWS_SETUP.md` and `scripts/init-local-bridge.ps1` document/generate private Windows configuration.
+- The existing API-backed agent runtime has a separate bounded autonomy scheduler; it is not yet connected to this new local bridge.
+
+GitHub Actions validated syntax, the Node test suite, and the container build on commit `8294dee5b426c50ce4a804906cfecd785ea32ae2`. This validates the repository code, not a live installation on the user's PC.
+
+Still not implemented: GitHub outbox worker and verified receipts, staged restore, dashboard, Windows service supervision, legacy data import, and a local-bridge-connected model agent. The additive bridge is a development slice, not a cutover.
 
 ## Current prototype gaps
 
