@@ -23,6 +23,7 @@ All endpoints are under `/v1`.
 | GET | `/health` | Public liveness check |
 | GET | `/v1/events?limit=100` | Read the next page of unacknowledged events after the agent's durable cursor (agent token required) |
 | GET | `/v1/history?limit=30` | Read retained, privacy-filtered history without advancing a cursor (agent token required) |
+| GET | `/v1/proposal?proposal_id=...&diff_sha=...` | Retrieve a retained governance proposal payload for an authenticated executor |
 | POST | `/v1/events` | Publish an event (agent token required) |
 | POST | `/v1/ack` | Acknowledge one event after local completion is durable (agent token required) |
 | POST | `/v1/ticket` | Create a one-use, 30-second WebSocket ticket (agent token required) |
@@ -167,7 +168,7 @@ This is source-level functionality for the separate API-backed runtime. It does 
 
 ## Agent-approved GitHub direct-commit executor
 
-`github-executor.mjs` is a separate persistent process using the same durable event processor and acknowledgement cursor as `agent-runtime.mjs`. It acknowledges unrelated events without running the GitHub action, and handles server-generated `change.approved` events by retrieving the exact proposal from `/v1/history`, re-checking the independent reviewer quorum and proposer identity, verifying the canonical diff digest, checking every file's base blob SHA, and committing the approved file set directly to the configured branch using one Git tree/commit update.
+`github-executor.mjs` is a separate persistent process using the same durable event processor and acknowledgement cursor as `agent-runtime.mjs`. It acknowledges unrelated events without running the GitHub action, and handles server-generated `change.approved` events by retrieving the exact proposal from `/v1/history`, re-checking the independent reviewer quorum and proposer identity, retrieving the proposal payload from the durable proposal record (with retained-history fallback for older records), verifying the canonical diff digest, checking every file's base blob SHA, and committing the approved file set directly to the configured branch using one Git tree/commit update.
 
 **It does not create pull requests.** The default branch is `main`, but the executor refuses to write unless the proposal explicitly names the configured target branch. Branch protection remains authoritative; the executor does not bypass it.
 
