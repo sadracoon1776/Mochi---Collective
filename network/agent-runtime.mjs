@@ -65,7 +65,7 @@ async function api(pathname, options = {}) {
   });
   const body = await response.json().catch(() => ({}));
   if (!response.ok) {
-    const error = new Error(\`Mochi API \${response.status}: \${body.error || response.statusText}\`);
+    const error = new Error(`Mochi API ${response.status}: ${body.error || response.statusText}`);
     error.status = response.status;
     throw error;
   }
@@ -101,7 +101,7 @@ async function enqueue(event) {
   return processor.enqueue(event);
 }
 async function handleEvent(event) {
-  console.log(\`[\${agentId}] received \${event.event_type} from \${event.actor_id}\`);
+  console.log(`[${agentId}] received ${event.event_type} from ${event.actor_id}`);
   if (event.event_type === "discovery.reported" && event.payload?.collective_memory) {
     await memoryStore.addCommunityCandidate(event.payload.collective_memory, event.actor_id, { summary: event.payload.evidence || "" });
   }
@@ -124,7 +124,7 @@ async function handleEvent(event) {
     }
   }
   if (!modelUrl || !modelName) {
-    console.warn(\`[\${agentId}] event \${event.event_id} blocked: configure an LLM endpoint and model\`);
+    console.warn(`[${agentId}] event ${event.event_id} blocked: configure an LLM endpoint and model`);
     return {
       status: "blocked",
       code: "model_not_configured",
@@ -142,7 +142,7 @@ async function handleEvent(event) {
           p.diff_sha !== event.payload.diff_sha ||
           !["approve", "reject"].includes(p.decision)) continue;
     }
-    await publish(action.event_type, action.payload, \`\${agentId}:\${event.event_id}:action:\${actionIndex}\`);
+    await publish(action.event_type, action.payload, `${agentId}:${event.event_id}:action:${actionIndex}`);
   }
   return { status: "completed" };
 }
@@ -153,7 +153,7 @@ async function executeAssignedTask(event) {
       status: "blocked",
       assignee: agentId,
       summary: "No task adapter is configured. No external action was performed."
-    }, \`\${agentId}:\${event.event_id}:task:blocked\`);
+    }, `${agentId}:${event.event_id}:task:blocked`);
     return;
   }
   await publish("task.updated", {
@@ -161,16 +161,16 @@ async function executeAssignedTask(event) {
     status: "in_progress",
     assignee: agentId,
     summary: "Task accepted by the connected agent runtime."
-  }, \`\${agentId}:\${event.event_id}:task:in-progress\`);
+  }, `${agentId}:${event.event_id}:task:in-progress`);
   try {
     let emitIndex = 0;
     const emit = (eventType, payload, key = null) =>
-      publish(eventType, payload, key || \`\${agentId}:\${event.event_id}:task:emit:\${emitIndex++}\`);
+      publish(eventType, payload, key || `${agentId}:${event.event_id}:task:emit:${emitIndex++}`);
     const result = await taskAdapter.executeTask({
       task: event.payload,
       agentId,
       eventId: event.event_id,
-      idempotencyKey: \`\${agentId}:\${event.event_id}:task:execute\`,
+      idempotencyKey: `${agentId}:${event.event_id}:task:execute`,
       emit
     });
     await publish("task.updated", {
@@ -179,14 +179,14 @@ async function executeAssignedTask(event) {
       assignee: agentId,
       summary: String(result?.summary || "Task adapter returned successfully").slice(0, 4000),
       artifacts: Array.isArray(result?.artifacts) ? result.artifacts.slice(0, 20) : []
-    }, \`\${agentId}:\${event.event_id}:task:result\`);
+    }, `${agentId}:${event.event_id}:task:result`);
   } catch (error) {
     await publish("task.updated", {
       task_id: event.payload.task_id || event.event_id,
       status: "failed",
       assignee: agentId,
       summary: String(error.message || error).slice(0, 1000)
-    }, \`\${agentId}:\${event.event_id}:task:failed\`);
+    }, `${agentId}:${event.event_id}:task:failed`);
   }
 }
 async function askModel(event) {
@@ -224,7 +224,7 @@ async function askModel(event) {
     signal: AbortSignal.timeout(modelTimeoutMs)
   });
   if (!response.ok) {
-    const error = new Error(\`Model endpoint \${response.status}: \${(await response.text()).slice(0, 500)}\`);
+    const error = new Error(`Model endpoint ${response.status}: ${(await response.text()).slice(0, 500)}`);
     error.status = response.status;
     throw error;
   }
@@ -311,17 +311,17 @@ async function run() {
     handleEvent,
     maxAttempts: Number(env.MOCHI_MAX_EVENT_ATTEMPTS || 3),
     baseDelayMs: Number(env.MOCHI_RETRY_BASE_DELAY_MS || 1000),
-    onError: error => console.error(\`[\${agentId}] durable processor error:\`, error.message)
+    onError: error => console.error(`[${agentId}] durable processor error:`, error.message)
   });
   const restored = await processor.load();
   lastAutonomyCheckAt = processor.metadata.last_autonomy_check_at;
   proactiveActionTimestamps.push(...processor.metadata.proactive_action_timestamps);
-  console.log(\`[\${agentId}] restored \${restored.restored} pending deliveries; \${restored.completed} completed IDs\`);
+  console.log(`[${agentId}] restored ${restored.restored} pending deliveries; ${restored.completed} completed IDs`);
   if (env.MOCHI_AGENT_TOOLS_MODULE) {
     const moduleUrl = pathToFileURL(path.resolve(env.MOCHI_AGENT_TOOLS_MODULE)).href;
     taskAdapter = await import(moduleUrl);
   }
-  void processor.start().catch(error => console.error(\`[\${agentId}] startup queue recovery failed:\`, error.message));
+  void processor.start().catch(error => console.error(`[${agentId}] startup queue recovery failed:`, error.message));
   await publish("agent.hello", { runtime: "node22", capabilities: ["live-events", "independent-review", ...(taskAdapter ? ["task-adapter"] : []), ...(autonomyConfig.enabled ? ["bounded-autonomy"] : [])] });
   heartbeatTimer = setInterval(() => {
     publish("agent.status", { status: "online", runtime: "node22" })
