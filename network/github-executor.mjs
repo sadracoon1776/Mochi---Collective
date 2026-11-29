@@ -3,10 +3,10 @@
  * Direct-commit executor for agent-approved Mochi proposals.
  * This service never creates pull requests.
  */
-import fs from "node:fs/promises";
 import path from "node:path";
 import { createHash } from "node:crypto";
 import { pathToFileURL } from "node:url";
+import { DurableEventProcessor } from "./agent-runtime-state.mjs";
 
 export const REVIEW_QUORUM = Object.freeze({ routine: 1, standard: 2, high: 3 });
 
@@ -80,8 +80,13 @@ export function validateProposal(proposal, config) {
 }
 
 export async function applyApprovedChange({ proposal, approval, config, fetchImpl = fetch }) {
-  validateApproval(proposal, approval);
-  validateProposal(proposal, config);
+  try {
+    validateApproval(proposal, approval);
+    validateProposal(proposal, config);
+  } catch (error) {
+    error.blocked = true;
+    throw error;
+  }
   const apiRoot = "https://api.github.com";
   const headers = {
     Authorization: `Bearer ${config.githubToken}`,
@@ -93,7 +98,11 @@ export async function applyApprovedChange({ proposal, approval, config, fetchImp
     const response = await fetchImpl(apiRoot + endpoint, { ...options, headers: { ...headers, ...(options.headers || {}) } });
     if (allow404 && response.status === 404) return null;
     const data = await response.json().catch(() => ({}));
-    if (!response.ok) throw new Error(`GitHub API ${response.status}: ${data.message || response.statusText}`);
+    if (!response.ok) {
+      const error = new Error(`GitHub API ${response.status}: ${data.message || response.statusText}`);
+      error.status = response.status;
+      throw error;
+    }
     return data;
   }
   const repoPath = `/repos/${config.repo}`;
@@ -166,132 +175,150 @@ export async function applyApprovedChange({ proposal, approval, config, fetchImp
 
 const env = process.env;
 const required = ["MOCHI_AGENT_ID", "MOCHI_AGENT_TOKEN", "MOCHI_NETWORK_URL", "MOCHI_GITHUB_TOKEN", "MOCHI_GITHUB_REPO", "MOCHI_GITHUB_ALLOWED_PATHS"];
-for (const key of required) if (!env[key]) throw new Error(`Missing required environment variable: ${key}`);
+for (const key of required) if (!env[key]) throw new Error("Missing required environment variable: " + key);
 if (env.MOCHI_AGENT_TOKEN.length < 32) throw new Error("Relay token must be at least 32 characters");
 if (typeof WebSocket === "undefined") throw new Error("Node.js 22+ with global WebSocket is required");
 if (!/^[^/]+\/[^/]+$/.test(env.MOCHI_GITHUB_REPO)) throw new Error("MOCHI_GITHUB_REPO must be owner/name");
 
 const agentId = env.MOCHI_AGENT_ID;
 const baseUrl = env.MOCHI_NETWORK_URL.replace(/\/+$/, "");
-const statePath = path.resolve(env.MOCHI_STATE_FILE || "./.mochi-github-executor-state.json");
+const statePath = path.resolve(env.MOCHI_STATE_FILE || ("./.mochi-state-" + agentId + ".json"));
 const config = {
   githubToken: env.MOCHI_GITHUB_TOKEN,
   repo: env.MOCHI_GITHUB_REPO,
   branch: env.MOCHI_GITHUB_BRANCH || "main",
-  allowedPaths: env.MOCHI_GITHUB_ALLOWED_PATHS.split(",").map(s => s.trim()).filter(Boolean)
+  allowedPaths: env.MOCHI_GITHUB_ALLOWED_PATHS.split(",").map(value => value.trim()).filter(Boolean)
 };
 if (!/^[A-Za-z0-9._/-]{1,100}$/.test(config.branch) || config.branch.startsWith("-")) throw new Error("Invalid target branch");
 if (!config.allowedPaths.length) throw new Error("At least one GitHub path allowlist entry is required");
 
-const handled = new Set();
 let socket = null;
 let stopped = false;
 let heartbeat = null;
-const queue = [];
-const attempts = new Map();
-let processing = false;
+let processor = null;
 
-async function loadState() {
-  try {
-    const state = JSON.parse(await fs.readFile(statePath, "utf8"));
-    for (const id of (state.handled_event_ids || []).slice(-2000)) handled.add(id);
-  } catch (error) {
-    if (error.code !== "ENOENT") throw error;
-  }
-}
-async function saveState() {
-  const temp = statePath + ".tmp";
-  await fs.mkdir(path.dirname(statePath), { recursive: true });
-  await fs.writeFile(temp, JSON.stringify({ handled_event_ids: [...handled].slice(-2000) }, null, 2), { mode: 0o600 });
-  await fs.rename(temp, statePath);
-}
 async function relay(pathname, options = {}) {
   const response = await fetch(baseUrl + pathname, {
     ...options,
-    headers: { Authorization: `Bearer ${env.MOCHI_AGENT_TOKEN}`, ...(options.headers || {}) },
+    headers: { Authorization: "Bearer " + env.MOCHI_AGENT_TOKEN, ...(options.headers || {}) },
     signal: AbortSignal.timeout(15000)
   });
   const body = await response.json().catch(() => ({}));
-  if (!response.ok) throw new Error(`Relay API ${response.status}: ${body.error || response.statusText}`);
+  if (!response.ok) {
+    const error = new Error("Relay API " + response.status + ": " + (body.error || response.statusText));
+    error.status = response.status;
+    throw error;
+  }
   return body;
 }
-async function publishTask(payload) {
+
+async function publishTask(payload, idempotencyKey) {
   await relay("/v1/events", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ event_type: "task.updated", payload })
+    body: JSON.stringify({
+      event_type: "task.updated",
+      idempotency_key: idempotencyKey,
+      payload
+    })
   });
 }
-function enqueue(event) {
-  if (!event?.event_id || event.event_type !== "change.approved" || event.payload?.execution_target !== "github" || handled.has(event.event_id) ||
-      queue.some(item => item.event_id === event.event_id)) return;
-  queue.push(event);
-  void drain();
-}
-async function execute(event) {
+
+async function executeApproved(event) {
   const approval = event.payload;
-  const { events = [] } = await relay("/v1/events?limit=500");
+  const history = await relay("/v1/history?limit=500");
+  const events = Array.isArray(history.events) ? history.events : [];
   const proposalEvent = events.find(item =>
     item.event_type === "change.proposed" &&
     item.payload?.proposal_id === approval.proposal_id &&
     item.payload?.diff_sha === approval.diff_sha
   );
-  if (!proposalEvent) throw new Error("Approved proposal payload not found in retained event history");
+  if (!proposalEvent) {
+    const error = new Error("Approved proposal payload not found in retained event history");
+    error.blocked = true;
+    throw error;
+  }
   const proposal = proposalEvent.payload;
-  if (proposal.execution_target !== "github") return;
-  if (proposalEvent.actor_id !== approval.proposer) throw new Error("Approval proposer does not match the authenticated proposal author");
-  const result = await applyApprovedChange({ proposal, approval, config });
-  await publishTask({
-    task_id: approval.proposal_id,
-    status: "completed",
-    assignee: agentId,
-    summary: result.alreadyApplied ? "Approved change was already present on the target branch." : "Approved change committed directly to the target branch.",
-    commit_sha: result.commitSha,
-    files_changed: result.filesChanged || 0,
-    pull_request_created: false
-  });
+  if (proposal.execution_target !== "github") return { skipped: true };
+  if (proposalEvent.actor_id !== approval.proposer) {
+    const error = new Error("Approval proposer does not match the authenticated proposal author");
+    error.blocked = true;
+    throw error;
+  }
+  return applyApprovedChange({ proposal, approval, config });
 }
-async function drain() {
-  if (processing) return;
-  processing = true;
+
+async function handleEvent(event) {
+  if (event.event_type !== "change.approved" || event.payload?.execution_target !== "github") {
+    return { status: "completed" };
+  }
+  const taskId = event.payload.proposal_id || event.event_id;
   try {
-    while (queue.length && !stopped) {
-      const event = queue.shift();
-      try {
-        await execute(event);
-        attempts.delete(event.event_id);
-        handled.add(event.event_id);
-        while (handled.size > 2000) handled.delete(handled.values().next().value);
-        await saveState();
-      } catch (error) {
-        const count = (attempts.get(event.event_id) || 0) + 1;
-        console.error(`[${agentId}] approved change attempt ${count} failed:`, error.message);
-        if (count >= 3) {
-          attempts.delete(event.event_id);
-          handled.add(event.event_id);
-          await saveState();
-          await publishTask({
-            task_id: event.payload?.proposal_id || event.event_id,
-            status: "failed",
-            assignee: agentId,
-            summary: String(error.message).slice(0, 1000),
-            pull_request_created: false
-          }).catch(err => console.error("Could not report executor failure:", err.message));
-        } else {
-          attempts.set(event.event_id, count);
-          await new Promise(resolve => setTimeout(resolve, 1000 * (2 ** (count - 1))));
-          queue.push(event);
-        }
-      }
-    }
-  } finally {
-    processing = false;
+    await publishTask({
+      task_id: taskId,
+      status: "in_progress",
+      assignee: agentId,
+      summary: "Validating approval and applying the approved change directly to the configured branch."
+    }, agentId + ":" + event.event_id + ":task:started");
+
+    const result = await executeApproved(event);
+    if (result?.skipped) return { status: "completed" };
+    await publishTask({
+      task_id: taskId,
+      status: "completed",
+      assignee: agentId,
+      summary: result.alreadyApplied
+        ? "Approved change was already present on the target branch."
+        : "Approved change committed directly to the target branch.",
+      commit_sha: result.commitSha,
+      files_changed: result.filesChanged || 0,
+      pull_request_created: false
+    }, agentId + ":" + event.event_id + ":task:completed");
+    return { status: "completed" };
+  } catch (error) {
+    const permanent = error?.blocked === true ||
+      [400, 401, 403, 404, 409, 422].includes(Number(error?.status));
+    if (!permanent) throw error;
+    await publishTask({
+      task_id: taskId,
+      status: "blocked",
+      assignee: agentId,
+      summary: String(error.message || error).slice(0, 1000),
+      pull_request_created: false
+    }, agentId + ":" + event.event_id + ":task:blocked");
+    return { status: "blocked", code: "github_executor_blocked", reason: String(error.message || error) };
   }
 }
-async function catchUp() {
-  const { events = [] } = await relay("/v1/events?limit=500");
-  for (const event of events.reverse()) enqueue(event);
+
+function eligible(event) {
+  return Boolean(event && event.event_id && !processor?.has(event.event_id));
 }
+
+async function enqueue(event) {
+  if (!eligible(event)) return false;
+  return processor.enqueue(event);
+}
+
+async function catchUp() {
+  let after = null;
+  while (!stopped) {
+    const endpoint = after === null
+      ? "/v1/events?limit=100"
+      : "/v1/events?limit=100&after=" + encodeURIComponent(String(after));
+    const page = await relay(endpoint);
+    const events = Array.isArray(page.events) ? page.events : [];
+    for (const event of events) {
+      if (eligible(event)) await enqueue(event);
+    }
+    if (!page.has_more) break;
+    if (!Number.isSafeInteger(page.next_cursor) || page.next_cursor <= (after ?? 0)) {
+      throw new Error("invalid_event_page_cursor");
+    }
+    after = page.next_cursor;
+  }
+  if (!stopped) await processor.finishSequenceRefresh();
+}
+
 async function connect() {
   const { websocket_url } = await relay("/v1/ticket", { method: "POST" });
   const url = new URL(websocket_url, baseUrl);
@@ -299,21 +326,43 @@ async function connect() {
   return new Promise((resolve, reject) => {
     const ws = new WebSocket(url);
     socket = ws;
-    const timeout = setTimeout(() => { try { ws.close(); } catch {} reject(new Error("WebSocket timeout")); }, 12000);
+    const timeout = setTimeout(() => {
+      try { ws.close(); } catch {}
+      reject(new Error("WebSocket timeout"));
+    }, 12000);
     ws.addEventListener("open", () => { clearTimeout(timeout); resolve(); }, { once: true });
     ws.addEventListener("message", message => {
-      try { enqueue(JSON.parse(String(message.data))); } catch {}
+      try { void enqueue(JSON.parse(String(message.data))).catch(error => console.error("Executor enqueue failed:", error.message)); }
+      catch {}
     });
-    ws.addEventListener("error", () => { clearTimeout(timeout); reject(new Error("WebSocket connection failed")); }, { once: true });
+    ws.addEventListener("error", () => {
+      clearTimeout(timeout);
+      reject(new Error("WebSocket connection failed"));
+    }, { once: true });
     ws.addEventListener("close", () => { if (socket === ws) socket = null; });
   });
 }
+
 async function run() {
-  await loadState();
+  processor = new DurableEventProcessor({
+    statePath,
+    handleEvent,
+    acknowledge: async event => relay("/v1/ack", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ event_id: event.event_id })
+    }),
+    maxAttempts: Number(env.MOCHI_MAX_EVENT_ATTEMPTS || 3),
+    baseDelayMs: Number(env.MOCHI_RETRY_BASE_DELAY_MS || 1000),
+    onError: error => console.error("[" + agentId + "] durable executor error:", error.message)
+  });
+  const restored = await processor.load();
+  console.log("[" + agentId + "] restored " + restored.restored + " pending deliveries");
+  await processor.start();
   await relay("/v1/events", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ event_type: "agent.hello", payload: { runtime: "node22", capabilities: ["approved-github-direct-commit"] } })
+    body: JSON.stringify({ event_type: "agent.hello", payload: { runtime: "node22", capabilities: ["approved-github-direct-commit", "durable-cursors"] } })
   });
   heartbeat = setInterval(() => {
     relay("/v1/events", {
@@ -322,6 +371,7 @@ async function run() {
       body: JSON.stringify({ event_type: "agent.status", payload: { status: "online", role: "github-executor" } })
     }).catch(error => console.warn("Executor heartbeat failed:", error.message));
   }, 30000);
+
   let delay = 1000;
   while (!stopped) {
     try {
@@ -345,8 +395,10 @@ async function run() {
     delay = Math.min(delay * 2, 30000);
   }
 }
+
 function shutdown() {
   stopped = true;
+  processor?.stop();
   if (heartbeat) clearInterval(heartbeat);
   try { socket?.close(1000, "executor_shutdown"); } catch {}
 }
