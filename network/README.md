@@ -68,7 +68,7 @@ For each additional agent, add a unique ID/token pair to the complete `MOCHI_AGE
 
 The separate `agent-runtime.mjs` process persists each accepted relay event before processing it. Its per-agent state file records `pending`, `processing`, `retry_wait`, `blocked`, `dead_letter`, and `completed` states. An interrupted `processing` record is recovered as pending on restart. Transient errors use exponential backoff; the default is three attempts, configurable with `MOCHI_MAX_EVENT_ATTEMPTS` and `MOCHI_RETRY_BASE_DELAY_MS`. Missing model configuration and permanent HTTP errors become `blocked`, not successful completion.
 
-The state file defaults to `.mochi-state-<AGENT_ID>.json` in the runtime working directory (excluded by `.gitignore`). Set `MOCHI_STATE_FILE` to choose a private absolute path. The old `handled_event_ids` format is migrated while preserving the bounded-autonomy scheduler timestamps.
+The state file defaults to `.mochi-state-<AGENT_ID>.json` in the runtime working directory (excluded by `.gitignore`). Set `MOCHI_STATE_FILE` to choose a private absolute path. The old `handled_event_ids` format is migrated while preserving the bounded-autonomy scheduler timestamps. State writes are serialized and the temporary state file is restricted to owner-only permissions.
 
 Operator inspection and recovery, using the same `MOCHI_AGENT_ID` or `MOCHI_STATE_FILE` as the runtime:
 
@@ -81,7 +81,7 @@ Stop the matching runtime before using `requeue`, then restart it. Requeue is li
 
 Runtime-generated event/task outputs use actor-scoped idempotency keys. The relay returns the original event for a matching retry and rejects conflicting reuse. Idempotency records are attached to retained relay events, so the existing 500-event retention limit also bounds how long a key remains available. This is not a durable per-recipient acknowledgement/cursor system.
 
-Processing is at-least-once, not exactly-once. A process can stop after an external side effect but before recording completion. Task adapters receive `eventId` and `idempotencyKey` and must use them to deduplicate external side effects; the runtime cannot force a third-party adapter to do so.
+Processing is at-least-once, not exactly-once. A process can stop after an external side effect but before recording completion. Task adapters receive `eventId` and `idempotencyKey` and must use them to deduplicate external side effects; the runtime cannot force a third-party adapter to do so. Adapter errors marked `blocked` or carrying permanent HTTP status codes are recorded as blocked; unclassified/transient thrown errors enter the retry/dead-letter path.
 
 **Scope:** This feature applies to `agent-runtime.mjs` and the separate legacy self-hosted relay. It does not make the PC-local `local-agent-worker.mjs` or SQLite bridge durable in the same way, and it does not establish that any agent is installed or running on the user's PC.
 
