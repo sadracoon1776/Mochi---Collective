@@ -936,6 +936,30 @@ complete_knowledge_archive:
         statuses or accept links until the operator approves them.
 
 new_discoveries:
+- discovery_id: disc-flight-training-and-landing-clarification-2026-11-28
+  classification: USER_REPORTED
+  source: Operator clarification in conversation dated 2026-11-28
+  supersedes_or_clarifies:
+    - disc-flight-training-clarification-2026-11-28
+  finding: >
+    The operator further clarifies that during the age-15 glider-tow flight
+    described in the preceding discovery, they also landed the aircraft.
+    They describe the landing as involving a small bounce followed by a smooth,
+    limousine-like touchdown. They recall minimal turbulence while they were
+    handling the aircraft. This adds a reported hands-on landing to the
+    experience record; it does not establish the exact aircraft model, the
+    duration or extent of control, instructor supervision details, or any
+    licence/rating status.
+  later_commercial_flight_comparison:
+    year: 2025
+    event: Operator's first reported flight as a passenger on a commercial aircraft.
+    observation: Operator recalls that the commercial aircraft's landing was rougher than the landing they had performed as a teenager.
+    interpretation_guardrail: This is a subjective comparison of two remembered landings, not an objective aircraft or pilot performance assessment.
+  interpretation_guardrails:
+    - Record the landing as USER_REPORTED, not independently verified.
+    - Do not infer current licensing, ratings, endorsements, or legal authority from this account.
+    - Preserve the distinction between the operator's reported control and landing experience, simulator experience, and formal qualifications.
+  confidence: high_that_this_records_the_operator_statement; flight_details_user_reported_not_independently_verified
 - discovery_id: disc-flight-training-clarification-2026-11-28
   classification: USER_REPORTED
   source: Operator clarification in conversation dated 2026-11-28
