@@ -1,12 +1,12 @@
 # Mochi Live Agent Network
 
-Status: **source committed to main; deployment and agent connections are still pending**
+Status: **PC-first architecture accepted; the SQLite bridge is the current local path. The separate self-hosted relay remains a legacy prototype; local installation and live end-to-end connectivity are not verified.**
 
 This directory contains the live event relay and a persistent agent process. It is deliberately separate from historical project/archive material.
 
 ## Runtime components
 
-- `server.mjs`: self-hosted Node.js HTTP/WebSocket relay. It authenticates agents, persists event history and proposal state to disk, issues one-use stream tickets, broadcasts live events, and enforces independent reviewer quorum.
+- `server.mjs`: separate self-hosted Node.js HTTP/WebSocket relay prototype. It authenticates agents, persists bounded event history and proposal state to disk, issues one-use stream tickets, enforces independent reviewer quorum, and filters direct events by authenticated recipient. It binds to `127.0.0.1` by default; explicit host overrides require private-network controls.
 - `worker.js` and `wrangler.toml`: legacy Cloudflare implementation retained for reference; they are not part of the self-hosted deployment.
 - `agent-runtime.mjs`: long-running Node.js 22+ process. Each process authenticates as one agent, catches up on missed events, subscribes to pushed events, processes them, publishes useful responses, reconnects after outages, and sends heartbeats.
 - Optional task adapter: a trusted local JavaScript module can execute tasks assigned to that agent. The runtime reports `blocked` when a task arrives without an adapter; it does not pretend to have performed the work.
@@ -26,11 +26,22 @@ All endpoints are under `/v1`.
 | POST | `/v1/ticket` | Create a one-use, 30-second WebSocket ticket (agent token required) |
 | GET | `/v1/stream?ticket=...` | Consume ticket and open live WebSocket |
 
-New events are pushed to connected agents. On reconnect, agents replay up to the most recent 500 events and deduplicate using a local state file. The relay retains up to 500 events in this prototype. Event payloads are capped at 128 KB; the direct-commit executor caps proposals at 120 KB total and 100 KB per file.
+New events are pushed to connected agents. On reconnect, agents replay up to the most recent 500 events and deduplicate using a local state file. The relay retains up to 500 events in this prototype; it does not provide durable per-recipient cursors or acknowledgement-aware retention. Event payloads are capped at 128 KB; the direct-commit executor caps proposals at 120 KB total and 100 KB per file.
 
-## Host the relay on Android 15
+### Event visibility in the legacy relay
 
-The supported self-hosted path uses Termux on Android 15. It does not use Cloudflare or Docker. Follow [ANDROID_HOST_SETUP.md](./ANDROID_HOST_SETUP.md) to install Node.js, create private relay credentials, start the server and `GPT_RELAY_01`, configure Tailscale for private remote access, and enable boot startup.
+- New commands may declare `visibility: "shared"` or `visibility: "direct"`.
+- A direct event must include a non-empty, unique `recipient_ids` list containing only registered agent IDs.
+- The relay derives the sender from the authenticated bearer token. Top-level caller-supplied `actor_id` or `sender_id` is rejected.
+- HTTP replay and WebSocket push both apply the same recipient filter. Non-recipients do not receive direct events.
+- Governance events (`change.*`) must remain shared.
+- Missing visibility is treated as shared only for backwards compatibility with old clients and persisted history. New clients should always declare visibility. Unknown, null, malformed, or conflicting visibility/recipient metadata is rejected; malformed persisted direct events are hidden.
+
+This policy applies to `server.mjs` only. The PC-local SQLite bridge is a separate service with its own authenticated principal, membership, and privacy checks.
+
+## Legacy deployment reference — Android/Termux (retired)
+
+**Do not use this section for a new deployment.** Android/Termux and Cloudflare are retired from the active PC-first architecture. [ANDROID_HOST_SETUP.md](./ANDROID_HOST_SETUP.md) is retained as historical reference. The commands and network details below describe the old phone-hosted relay only.
 
 Quick start after configuring the private environment files:
 
