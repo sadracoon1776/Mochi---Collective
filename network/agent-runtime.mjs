@@ -159,8 +159,8 @@ async function handleEvent(event) {
   return { status: "completed" };
 }
 async function executeAssignedTask(event) {
-  const taskAdapter = await loadTaskAdapter();
-  if (!taskAdapter) {
+  const adapter = taskAdapter;
+  if (!adapter) {
     await publish("task.updated", {
       task_id: event.payload.task_id || event.event_id,
       status: "blocked",
@@ -170,7 +170,7 @@ async function executeAssignedTask(event) {
     return;
   }
   try {
-    const result = await taskAdapter.executeTask({
+    const result = await adapter.executeTask({
       task: event.payload,
       agentId,
       eventId: event.event_id,
