@@ -1464,3 +1464,37 @@ The source also reports that `.gitignore` was listed but missing and that `schem
   - Once all unique content is either adapted or intentionally archived, close redundant PRs and delete obsolete branch refs through an authorized GitHub branch-delete control; no branch deletion was possible in this session.
 - `confidence`: confirmed for current main source, migration/test source, CI runs, PR states, branch names, and compare metadata; user's PC database, live bridge, and deployment remain unverified.
 - `provenance`: Assistant-generated consolidation checkpoint based on direct GitHub source inspection, PR diffs, branch comparisons, and Actions results; not a verbatim transcript.
+
+
+## MCL-2026-11-29-008
+
+- `entry_id`: MCL-2026-11-29-008
+- `date_utc`: 2026-11-29 (exact time not recorded)
+- `agent`: ChatGPT, GitHub-connected session / logical LOCAL_AGENT_1
+- `session_type`: network folder / PR #2 direct-event privacy adaptation
+- `topics`:
+  - Reviewed PR #2 (direct-event privacy) against current main.
+  - Adapted its useful security changes without merging the stale stacked branch.
+- `decisions`:
+  - Keep the self-hosted relay as a separate legacy/prototype component; the PC-local SQLite bridge remains the current local message path.
+  - Direct-event privacy applies only to `network/server.mjs`; it is not a replacement for SQLite bridge membership/privacy enforcement.
+  - Close PR #2 only after the equivalent behavior, tests, schema, docs, and CI evidence were present on main.
+  - Preserve the legacy relay's 500-event retention limitation as an explicit unresolved reliability issue; do not claim durable per-recipient acknowledgement/cursors.
+- `observations`:
+  - Adapted `network/server.mjs` from PR #2: direct events require a non-empty unique recipient list drawn from configured agent IDs; sender identity remains token-derived; top-level `actor_id`/`sender_id` are rejected; HTTP replay and WebSocket push both filter by authenticated recipient; governance events must remain shared; old events without visibility remain shared for backwards compatibility; malformed persisted direct events are hidden; default bind is loopback.
+  - Updated `network/event.schema.json` to describe the inbound visibility/recipient contract.
+  - Adapted PR #2's HTTP/WebSocket isolation, shared broadcast, invalid metadata, legacy-history, and loopback tests. Added further tests for duplicate/empty recipient lists, direct governance rejection, and malformed persisted direct events.
+  - Updated `network/README.md` to describe direct-event policy and distinguish the legacy relay from the PC-local SQLite bridge; old Android/Termux directions are marked retired.
+  - Current-main Actions run `46319946581` for commit `988803fa52bd51c03dfd4e305cc6dfd9e251d3c4` completed successfully: syntax/schema checks, full network test command, and persistent container build all passed.
+  - Closed PR #2 as superseded, not merged, after verifying the implementation and CI on main. PR body records exactly what was adapted and what remains out of scope.
+  - PR #2's stale Dockerfile was not merged; current main already contains a newer multi-stage Dockerfile and .dockerignore. Its Android guide change was already reflected on main. Its README/schema/test/server changes were adapted to current main.
+- `open_questions`:
+  - Whether the legacy relay should remain as a fallback/prototype long term, or be retired after migration of any remaining useful behavior to the SQLite bridge.
+  - The 500-event cap still permits loss of events for offline agents; PR #4's durable per-recipient cursors and acknowledgement-aware retention remains unreviewed.
+  - Explicit host overrides can expose the legacy relay beyond loopback; operators must provide appropriate private-network controls.
+- `next_actions`:
+  - Review PR #3 durable runtime queue and dead-letter recovery, feature-by-feature.
+  - Then review PR #4 durable relay cursors and PR #5 governance atomicity, keeping legacy relay concerns separate from the SQLite bridge.
+  - Do not delete PR branches until all unique content is classified and branch deletion is supported by an authorized GitHub control.
+- `confidence`: confirmed for current main source, tests, schema, README, PR #2 closure state, and Actions run; no claim of local PC deployment or live service verification.
+- `provenance`: Assistant-generated consolidation checkpoint based on direct inspection of PR #2 file diffs, current main files, tests, and GitHub Actions.
