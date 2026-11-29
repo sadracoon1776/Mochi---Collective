@@ -372,6 +372,10 @@ async function run() {
   });
   const restored = await processor.load();
   console.log("[" + agentId + "] restored " + restored.restored + " pending deliveries");
+  if (processor.metadata.legacy_handled_ids_unverified) {
+    console.warn("[" + agentId + "] WARNING: " + processor.metadata.legacy_handled_ids_count +
+      " legacy handled IDs have uncertain completion provenance; replayed events will be acknowledged without re-running.");
+  }
   await processor.start();
   await relay("/v1/events", {
     method: "POST",
