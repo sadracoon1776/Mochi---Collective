@@ -729,3 +729,92 @@ test("shared event recipient set is fixed when the event is created", async (t) 
   const afterJoin = await (await fetch(base + "/v1/events", { headers: headersC })).json();
   assert.equal(afterJoin.events.some(event => event.event_id === freshId), true);
 });
+
+
+test("legacy relay history migrates monotonically sequenced shared events", async (t) => {
+  const dir = await fs.mkdtemp(path.join(os.tmpdir(), "mochi-legacy-relay-"));
+  const stateFile = path.join(dir, "relay.json");
+  t.after(() => fs.rm(dir, { recursive: true, force: true }));
+  await fs.writeFile(stateFile, JSON.stringify({
+    events: [
+      { event_id: "legacy-1", created_at: "2026-01-01T00:00:00.000Z", actor_id: "AGENT_A", event_type: "message.posted", payload: { n: 1 } },
+      { event_id: "legacy-2", created_at: "2026-01-01T00:00:01.000Z", actor_id: "AGENT_B", event_type: "message.posted", payload: { n: 2 } }
+    ],
+    proposals: {}
+  }));
+  const relay = await createMochiServer({
+    tokensJson: JSON.stringify({ AGENT_A: "a".repeat(40), AGENT_B: "b".repeat(40) }),
+    host: "127.0.0.1", port: 0, stateFile
+  });
+  t.after(async () => relay.close());
+  const address = await relay.listen();
+  const base = `http://127.0.0.1:${address.port}`;
+  const feed = await (await fetch(base + "/v1/events", {
+    headers: { Authorization: `Bearer ${"a".repeat(40)}` }
+  })).json();
+  assert.deepEqual(feed.events.map(event => event.sequence), [1, 2]);
+  assert.ok(feed.events.every(event => event.visibility === "shared"));
+  const saved = JSON.parse(await fs.readFile(stateFile, "utf8"));
+  assert.equal(saved.next_sequence, 3);
+  assert.deepEqual(saved.required_recipients["legacy-1"], ["AGENT_A", "AGENT_B"]);
+});
+
+test("mixed legacy and sequenced relay history fails closed", async (t) => {
+  const dir = await fs.mkdtemp(path.join(os.tmpdir(), "mochi-mixed-relay-"));
+  const stateFile = path.join(dir, "relay.json");
+  t.after(() => fs.rm(dir, { recursive: true, force: true }));
+  await fs.writeFile(stateFile, JSON.stringify({
+    events: [
+      { event_id: "sequenced", sequence: 4, actor_id: "AGENT_A", event_type: "message.posted", payload: {} },
+      { event_id: "missing-sequence", actor_id: "AGENT_A", event_type: "message.posted", payload: {} }
+    ]
+  }));
+  await assert.rejects(createMochiServer({
+    tokensJson: JSON.stringify({ AGENT_A: "a".repeat(40) }),
+    host: "127.0.0.1", port: 0, stateFile
+  }), /incomplete_relay_sequence_migration/);
+});
+
+test("idempotency index still deduplicates after the original event is compacted", async (t) => {
+  const { base, headers, relay } = await fixture(t);
+  const original = await fetch(base + "/v1/events", {
+    method: "POST",
+    headers: { ...headers("AGENT_B"), "Content-Type": "application/json" },
+    body: JSON.stringify({
+      event_type: "message.posted",
+      visibility: "direct",
+      recipient_ids: ["AGENT_A"],
+      idempotency_key: "compacted-event-key",
+      payload: { text: "deduplicate beyond retained feed" }
+    })
+  });
+  assert.equal(original.status, 201);
+  const originalEvent = (await original.json()).event;
+  const ids = [originalEvent.event_id];
+  for (let index = 0; index < 500; index += 1) {
+    const event = await relay.store.serial(() => relay.store.append(
+      "message.posted", { index }, "AGENT_B", { visibility: "direct", recipientIds: ["AGENT_A"] }
+    ));
+    ids.push(event.event_id);
+  }
+  for (const id of ids) await relay.store.acknowledge("AGENT_A", id);
+  assert.equal(relay.store.events.length, 500);
+  assert.equal(relay.store.events.some(event => event.event_id === originalEvent.event_id), false);
+  assert.ok(relay.store.compactedEvents[originalEvent.event_id]);
+
+  const retry = await fetch(base + "/v1/events", {
+    method: "POST",
+    headers: { ...headers("AGENT_B"), "Content-Type": "application/json" },
+    body: JSON.stringify({
+      event_type: "message.posted",
+      visibility: "direct",
+      recipient_ids: ["AGENT_A"],
+      idempotency_key: "compacted-event-key",
+      payload: { text: "deduplicate beyond retained feed" }
+    })
+  });
+  assert.equal(retry.status, 200);
+  const retryBody = await retry.json();
+  assert.equal(retryBody.duplicate, true);
+  assert.equal(retryBody.event.event_id, originalEvent.event_id);
+});
