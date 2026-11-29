@@ -120,6 +120,7 @@ export class DurableEventProcessor {
       await fs.mkdir(path.dirname(this.statePath), { recursive: true });
       const temp = this.statePath + ".tmp";
       await fs.writeFile(temp, serialized, { mode: 0o600 });
+      await fs.chmod(temp, 0o600);
       await fs.rename(temp, this.statePath);
     });
     this.persistLock = write.catch(() => {});
