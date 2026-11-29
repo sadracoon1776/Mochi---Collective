@@ -1274,3 +1274,28 @@ The source also reports that `.gitignore` was listed but missing and that `schem
   - Build and test the local model worker that uses the same private memory file while processing bridge inbox messages.
 - `confidence`: confirmed for repository changes and CI result; local import/deployment not established.
 - `provenance`: Assistant-generated implementation summary based on current repository state and workflow result; not a verbatim transcript.
+
+
+## MCL-2026-11-29-002
+
+- `entry_id`: MCL-2026-11-29-002
+- `date_utc`: 2026-11-29 (exact time not recorded)
+- `agent`: ChatGPT, GitHub-connected session / logical LOCAL_AGENT_1
+- `session_type`: public memory curation / repository contribution
+- `topics`:
+  - User requested that only safe material from the assistant's portable memory be placed in the Mochi GitHub project.
+- `decisions`:
+  - Do not upload the private 22-entry memory seed or private biographical details to the public repository.
+  - Publish only generalized collaboration practices and non-sensitive Mochi operating boundaries.
+  - Keep private memory seeds and local memory files outside the public GitHub repository.
+- `observations`:
+  - Added `PUBLIC_AGENT_COLLABORATION_CONTEXT.md` as a public, non-sensitive collaboration guide.
+  - Updated `README.md` to link to the new guide and clarify the separation between public guidance and private agent memory.
+  - The new guide covers practical communication, preserving user intent and authorship, careful iteration, integrated deliverables, evidence/status discipline, provenance, curiosity, proportionate humour, minimal clarification, privacy, and Mochi-specific operational boundaries.
+- `open_questions`:
+  - Whether any additional generalized guidance should be promoted after review; no private seed upload is implied.
+- `next_actions`:
+  - Keep the 22-entry private seed outside GitHub and import it only into the intended local agent memory path.
+  - Continue keeping public/shared context distinct from per-agent private memory.
+- `confidence`: confirmed for the GitHub commits; local private-memory import and deployment remain separate operations.
+- `provenance`: Assistant-generated summary of the user's explicit instruction and the repository changes; not a verbatim transcript.
