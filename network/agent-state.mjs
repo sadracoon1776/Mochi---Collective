@@ -22,6 +22,7 @@ async function writeState(state) {
   await fs.mkdir(path.dirname(statePath), { recursive: true });
   const temp = statePath + ".tmp";
   await fs.writeFile(temp, JSON.stringify(state, null, 2), { mode: 0o600 });
+  await fs.chmod(temp, 0o600);
   await fs.rename(temp, statePath);
 }
 
