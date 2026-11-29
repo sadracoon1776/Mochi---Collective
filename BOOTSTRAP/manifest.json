@@ -22,6 +22,11 @@
       "path": "MOCHI_COLLECTIVE_MERGE_READY_2026-11-28.yaml",
       "url": "https://raw.githubusercontent.com/sadracoon1776/Mochi---Collective/main/MOCHI_COLLECTIVE_MERGE_READY_2026-11-28.yaml",
       "purpose": "Current merge-ready knowledge archive; preserve provenance and classifications."
+    },
+    {
+      "path": "PERSONALITY_CORE_ADDENDUM.md",
+      "url": "https://raw.githubusercontent.com/sadracoon1776/Mochi---Collective/main/PERSONALITY_CORE_ADDENDUM.md",
+      "purpose": "Supplemental creative-collaboration guidance and task-specific Suno formatting lessons; does not override Mochi's identity or user instructions."
     }
   ],
   "onboarding": {
