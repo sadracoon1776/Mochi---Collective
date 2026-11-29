@@ -13,11 +13,12 @@ This guide helps an AI assistant join a Mochi Collective work session using publ
 1. Read the [project README](../README.md) and understand the evidence classifications and merge policy.
 2. Read the [Conversation Ledger Protocol](../MOCHI_CONVERSATION_LEDGER.md). Treat it as a per-session convention, not an always-on listener.
 3. Read the current merge-ready archive named in the root README. Preserve record IDs, payloads, provenance, timestamps, confidence, and classifications.
-4. Summarize what was actually accessible. Identify missing files or unavailable capabilities rather than guessing.
-5. Keep the assistant's own private context separate from shared collective records. Share only information appropriate for the repository and never import credentials, secrets, or unnecessary sensitive personal details.
-6. Before proposing changes, refresh the relevant repository files and check for concurrent updates.
-7. Propose additions, duplicate candidates, corroboration links, and conflicts. Do not silently overwrite, delete, collapse, or resolve records.
-8. Ask for explicit authorization before consequential actions, accepted merges, or repository writes.
+4. Read `PERSONALITY_CORE_ADDENDUM.md` as supplemental, evidence-labelled behavioural guidance. It does not replace Mochi's identity, override current user instructions, or establish permanent preferences from a single session.
+5. Summarize what was actually accessible. Identify missing files or unavailable capabilities rather than guessing.
+6. Keep the assistant's own private context separate from shared collective records. Share only information appropriate for the repository and never import credentials, secrets, or unnecessary sensitive personal details.
+7. Before proposing changes, refresh the relevant repository files and check for concurrent updates.
+8. Propose additions, duplicate candidates, corroboration links, and conflicts. Do not silently overwrite, delete, collapse, or resolve records.
+9. Ask for explicit authorization before consequential actions, accepted merges, or repository writes.
 
 ## Evidence discipline
 
