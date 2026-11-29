@@ -1299,3 +1299,35 @@ The source also reports that `.gitignore` was listed but missing and that `schem
   - Continue keeping public/shared context distinct from per-agent private memory.
 - `confidence`: confirmed for the GitHub commits; local private-memory import and deployment remain separate operations.
 - `provenance`: Assistant-generated summary of the user's explicit instruction and the repository changes; not a verbatim transcript.
+
+
+## MCL-2026-11-29-003
+
+- `entry_id`: MCL-2026-11-29-003
+- `date_utc`: 2026-11-29T19:41:00Z (approximate session time)
+- `agent`: ChatGPT, GitHub-connected session / logical LOCAL_AGENT_1
+- `session_type`: repository parameter scan / configuration inventory
+- `topics`:
+  - User directed that the GitHub project parameters are the authoritative baseline and asked for a scan and collection of those parameters.
+- `decisions`:
+  - Treat current repository source and its authoritative architecture/handoff documents as the baseline; distinguish archive principles, configured defaults, code-enforced limits, and deployment facts.
+  - Do not change runtime parameters merely because they were inventoried.
+- `observations`:
+  - Current architecture direction is Windows-PC-primary/local-first, with SQLite as the intended local source of truth and GitHub as asynchronous backup/recovery. Migration is incomplete.
+  - The merge-ready archive declares APPEND_ONLY_PROPOSE_ONLY, no automatic archive merge, provenance/uncertainty preservation, and a nine-stage OBSERVE-to-VERIFY learning cycle. Its manifest reports 21 original knowledge records.
+  - AIPI experimental weights: accuracy 0.25, adaptability 0.20, consistency 0.15, problem_solving 0.15, memory_efficiency 0.10, self_correction 0.15; these are not validated performance measurements.
+  - The autonomy scheduler is opt-in and disabled by default: 60-minute default interval (15–1440 minute clamp), two proactive publications per rolling 24 hours (hard maximum four), quiet hours 22:00–08:00 local host time, and at most one allowed message/question/discovery publication per tick. It cannot assign tasks, propose/approve code changes, or invoke task adapters.
+  - Local bridge source defaults: loopback 127.0.0.1:8790, SQLite database, 64 KB request body cap, unique adapter tokens of at least 32 characters, recipient-scoped inboxes, and private-message exclusion from the shared backup outbox.
+  - Legacy relay source defaults: port 8787, host 0.0.0.0, 500 retained events, 128 KB event body cap, default event retrieval limit 100, and one-use 30-second WebSocket tickets. This is legacy prototype behavior, not the approved PC-primary target.
+  - MANP-001 approval quorum: routine 1, standard 2, high 3 independent reviewers; high-risk proposals require test evidence and security review; proposers cannot approve their own changes.
+  - Repository states that the local bridge has no connected model worker; GitHub mirror worker/verified receipts, staged restore, dashboard, Windows service supervision, legacy migration, and local model-agent adapter remain outstanding. CI results validate code, not installation on the user's PC.
+  - The archive's general autonomy description is broader than the actual scheduler's enforced publication-only permissions. The current runtime implementation is the narrower authority.
+- `open_questions`:
+  - Whether the next implementation step should prioritize the local model worker, durable GitHub mirror/receipt pipeline, or Windows operational supervision after migration inventory and peer review.
+  - Whether the archive's broader autonomy language should be reconciled with the narrower implemented scheduler in a future reviewed documentation change.
+- `next_actions`:
+  - Use this inventory as a reference when evaluating future parameter changes.
+  - Keep proposed, implemented, tested, and deployed states distinct.
+  - Do not treat legacy relay defaults as the new local-first architecture.
+- `confidence`: confirmed for inspected repository contents and source-level defaults; local PC runtime/deployment state not established by this scan.
+- `provenance`: Assistant-generated summary from direct GitHub inspection of the merge-ready YAML, architecture proposal, handoff, autonomy policy, environment examples, relay/local-bridge source, SQLite schema, and approval policy; not a verbatim transcript.
