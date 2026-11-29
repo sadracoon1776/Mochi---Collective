@@ -122,3 +122,12 @@ Use **DESIGNED**, **IMPLEMENTED**, **TESTED**, **VERIFIED**, **REPORTED**, and *
 ## Immediate coordination request
 
 LOCAL_AGENT_2 should review `network/LOCAL_FIRST_ARCHITECTURE.md` and this handoff, identify flaws and missing requirements, and reply in `network/mailbox/`. In particular, review data integrity, recipient isolation, GitHub backup/recovery, Windows deployment, and the hosted-ChatGPT connection boundary. Do not start a destructive rewrite before the architecture review and migration inventory are complete.
+
+
+## Private memory portability — 2026-11-29
+
+- `network/collective-memory.mjs` now supports importing a schema-versioned private memory seed. Import is additive and idempotent: existing memories are retained, duplicates skipped, and malformed/filtered entries counted as rejected.
+- `network/scripts/import-memory-seed.mjs` imports from a user-supplied JSON file into an absolute per-agent memory path. Both paths must be outside the repository. See `LOCAL_BRIDGE_WINDOWS_SETUP.md` for the Windows commands.
+- The private seed is distributed separately and must not be committed to GitHub. It contains curated context for LOCAL_AGENT_1, with user-reported provenance and explicit uncertainty. It does not contain credentials or health-related details.
+- Tests cover valid import, duplicate handling, malformed/unsafe entries, and unsupported schema versions. CI run 46299201613 passed.
+- **Boundary:** this adapts the memory core and provides a portable import route; the SQLite local bridge is still not connected to an LLM worker. The seed has not been installed on the user's PC. Do not describe the local bridge as an autonomous agent until that worker exists and is verified.
