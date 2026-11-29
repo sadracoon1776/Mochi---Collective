@@ -968,6 +968,8 @@ test("compacted proposal idempotency retry restores payload and recipient snapsh
   assert.equal(lookup.status, 200);
   const restored = await lookup.json();
   assert.deepEqual(restored.proposal, payload);
+  assert.equal(restored.proposal_payload_migrated, true);
+  assert.equal(restored.proposal_payload_source, "idempotency_index_recovery");
   assert.deepEqual(relay.store.proposals["P-COMPACTED-RETRY:abcdef1234567"].required_recipients, ["AGENT_A", "AGENT_B"]);
 });
 
