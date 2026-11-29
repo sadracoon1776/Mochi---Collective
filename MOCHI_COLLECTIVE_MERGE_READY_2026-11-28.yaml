@@ -936,6 +936,26 @@ complete_knowledge_archive:
         statuses or accept links until the operator approves them.
 
 new_discoveries:
+- discovery_id: disc-aviation-history-recollection-2026-11-28
+  classification: USER_REPORTED
+  source: Operator clarification in conversation dated 2026-11-28; historical claims not independently verified
+  finding: >
+    The operator reports that the decision to discontinue an Air Cadet-related bomber-pilot
+    pathway was considered around 2008 and that the program was fully shut down by 2012.
+    The operator also recalls a Second World War-era Spitfire Mk II associated with a gift
+    to the Canadian Legion, later appearing in Cold Lake, Alberta, and being advertised
+    for sale by a private collector through Facebook. The specific aircraft identity,
+    Legion gift history, Cold Lake location, sale listing, and program history remain
+    unverified. No named individuals or identifying seller details are recorded.
+  related_context:
+    - The operator reports substantial flight-simulator experience, including approximately 500 hours by the time the cadet program ended and approximately 12,000 hours overall.
+    - The operator reports no formal real-world flight experience.
+    - Simulator experience should be treated as relevant familiarity, not as a pilot licence, logged real-world flight hours, or qualification to operate a specific aircraft.
+  research_status:
+    - General Canadian Spitfire and wartime aircraft procurement history has supporting historical sources.
+    - Available research did not confirm the specific Legion-associated Mk II, its Cold Lake history, or the private Facebook sale.
+    - Available research did not independently confirm the described Air Cadet bomber-pilot pathway or its 2008-2012 closure timeline.
+  confidence: high_that_this_records_the_operator_report; low_for_unverified_historical_claims
 - discovery_id: disc-source-expanded-001
   classification: VERIFIED
   source: Library file inspected directly during export
