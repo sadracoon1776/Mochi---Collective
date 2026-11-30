@@ -1652,3 +1652,34 @@ The source also reports that `.gitignore` was listed but missing and that `schem
   - Apply the consolidated procedure in future research and review sessions; consolidate only when substantive overlap exists and preserve distinct provenance in the ledger.
 - `confidence`: confirmed for the overlap, consolidation write, and personality-file read-back; no claim is made about future behavioural effectiveness.
 - `provenance`: Assistant-generated maintenance record based on direct inspection and verified GitHub edits; not a verbatim transcript.
+
+## MCL-2026-11-30-005
+
+- `entry_id`: MCL-2026-11-30-005
+- `date_utc`: 2026-11-30 (date derived from the active session; exact time not recorded)
+- `agent`: ChatGPT, GitHub-connected session
+- `session_type`: branch inventory / repository maintenance review
+- `topics`:
+  - User asked to apply the recent consolidation/weight-reduction approach to excess branch folders in the Mochi repository.
+  - Inspected the repository README, MCLP-001 protocol and latest ledger entries, all branch names returned by paginated branch search, branch comparisons against `main`, and PR states for PRs #1–#7.
+- `decisions`:
+  - Do not delete branches solely because they are old or behind `main`; inspect whether they contain unique work and whether an open PR depends on them.
+  - Preserve the active stacked PR chain (#4, #5, #6) and its base branches until the PRs are resolved.
+  - Treat proposal and feature branches with unique files/commits as review candidates, not automatic deletion candidates.
+  - The available GitHub actions in this session expose branch search and comparison but no branch-reference deletion operation; no branch was deleted or rewritten.
+- `observations`:
+  - Branch inventory returned 14 refs total: `main` plus 13 non-main branches. Pagination was exhausted; no additional branches were returned.
+  - Closed PRs #1, #2, and #3 explicitly describe their implementation slices as superseded/adapted into current `main`; PR #7 is also closed and its health/liveness guidance is documented as adapted into current `main`.
+  - PRs #4, #5, and #6 remain open and form a stacked chain: #4 head `agent-2/p1-durable-relay-cursors` based on `agent-2/p1-runtime-durable-queue`; #5 head `agent-2/p1-governance-atomicity` based on #4's branch; #6 head `agent-2/p1-sqlite-auth-service-current` based on #5's branch. These branches must not be removed during this cleanup.
+  - `proposal/claude-memory-2026-11-28` is fully behind `main` with zero commits ahead in the compare result; it appears to be a stale ref with no unique current diff.
+  - `proposed/gemini-session-20261128-001` contains a unique session YAML and ledger additions; `proposed/mochi-live-agent-network` contains unique legacy network/proposal files; `feature/mobile-mochi-companion` and `feature/universal-mochi-loader` contain unique bootstrap/PWA assets. These need content/intent disposition before deletion.
+  - `agent-2/p1-sqlite-auth-service` is a separate older implementation branch from the open PR #6 head `agent-2/p1-sqlite-auth-service-current`; do not assume the two are interchangeable.
+  - No repository directory-tree listing action was available in the connected GitHub tool set during this review; this audit covers branch refs and their compare/PR metadata, not every folder in the `main` tree.
+- `open_questions`:
+  - Should the mobile companion, universal loader, Gemini session proposal, and legacy live-agent-network proposal be retained, selectively ported, or formally archived?
+  - A branch deletion-capable GitHub operation or user-side branch cleanup is needed to remove refs after disposition.
+- `next_actions`:
+  - Resolve the open stacked PR chain first. Then review each unique proposal/feature branch against the current product direction, preserve any useful artifacts on `main` or in an archive, and delete only branches confirmed redundant.
+  - Separately inspect the `main` directory tree for redundant folders when a tree/listing capability is available.
+- `confidence`: confirmed for the 14-branch inventory, compare results, and PR states observed; folder-level inventory and branch deletion remain unperformed.
+- `provenance`: Assistant-generated maintenance note based on direct GitHub branch searches, compare calls, PR fetches, and README/ledger inspection; no branch mutation was performed.
