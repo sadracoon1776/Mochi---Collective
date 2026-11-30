@@ -1710,3 +1710,27 @@ The source also reports that `.gitignore` was listed but missing and that `schem
   - Continue with exactly one next-oldest branch after this disposition; do not batch multiple branch cleanups.
 - `confidence`: high for the file-by-file content comparison and duplicate determination; deletion is unperformed.
 - `provenance`: Direct GitHub fetches from `agent-2/p0-docker-ci-repair` and `main`, plus closed PR #1 metadata.
+
+## MCL-2026-11-30-007
+
+- `entry_id`: MCL-2026-11-30-007
+- `date_utc`: 2026-11-30 (date derived from the active session's local timestamp; exact write time not recorded)
+- `agent`: ChatGPT, GitHub-connected session
+- `session_type`: simulated experiment / lessons extraction
+- `topics`:
+  - User-led fantasy MMORPG combat scenario used to explore tactical planning, resource use, party coordination, and adaptive action selection.
+- `decisions`:
+  - Treat the scenario as a qualitative conversational simulation, not a real combat test, benchmark, or proof of implemented Mochi capability.
+  - Preserve the extracted principles as candidate guidance; do not treat them as verified implementation requirements until reviewed and tested.
+- `observations`:
+  - The sequence used an unconventional lemon to create an opening, recruited fishermen with complementary capabilities, used nets to restrain the boss, applied a harpoon to an exposed weak point, and targeted a claw to remove an offensive capability.
+  - Candidate lessons: inventory available resources before acting; recruit complementary capabilities; control and constrain a problem before applying force; target the source of a threat or its capabilities rather than only its visible symptoms; coordinate roles and dependencies; reassess after each action; verify completion before declaring success; record outcomes and contributor roles.
+  - Important limitation: enemy statistics, damage values, status effects, loot, and victory were improvised by the assistant for entertainment. They were not produced by a deterministic combat engine or measured experiment. The scenario did not test real tool execution, multi-agent coordination, or Mochi software.
+- `open_questions`:
+  - Which principles, if any, should become explicit Mochi agent-planning guidance?
+  - Should a future deterministic tabletop/simulation harness test action selection, resource accounting, state consistency, and outcome verification?
+- `next_actions`:
+  - Review these candidate principles before adding them to canonical agent guidance.
+  - If implemented as a simulation, define explicit state, legal actions, costs, risks, transition rules, and reproducible scoring; distinguish generated narrative from engine-verified results.
+- `confidence`: confirmed that the conversation contained this simulated sequence; candidate planning principles are tentative and unvalidated.
+- `provenance`: Assistant-generated summary of the current conversation and direct repository review; not a verbatim transcript. No source code or canonical archive records were changed.
