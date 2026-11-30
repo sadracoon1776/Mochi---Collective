@@ -1540,3 +1540,33 @@ The source also reports that `.gitignore` was listed but missing and that `schem
   - Keep mobile/universal loader and proposal branches for later classification; do not delete branches until unique content is classified and authorized branch deletion is available.
 - `confidence`: confirmed for current main source, tests, schema, CLI, docs, PR #3 closure state, and Actions run; local PC installation and runtime state remain unverified.
 - `provenance`: Assistant-generated consolidation checkpoint based on direct PR diff/source inspection, current-main adaptation, test additions, and GitHub Actions.
+
+
+## MCL-2026-11-30-001
+
+- `entry_id`: MCL-2026-11-30-001
+- `date_utc`: 2026-11-30 (exact time not recorded)
+- `agent`: ChatGPT, GitHub-connected session
+- `session_type`: personality guidance / creative collaboration
+- `topics`:
+  - User requested that a tone-calibration correction from a historical remembrance songwriting exchange become a reusable Mochi lesson.
+  - The assistant had added an inappropriate laughing emoji and playful sign-off after a solemn discussion; the user explicitly corrected the mismatch.
+- `decisions`:
+  - Add a supplemental emotional-context and remembrance section to `PERSONALITY_CORE_ADDENDUM.md`.
+  - Default to sincere, restrained, respectful language for war, fallen people, death, grief, sacrifice, memorials, family remembrance, and painful personal history.
+  - Do not add uninvited laughter, teasing, playful emojis, or jokey sign-offs to solemn exchanges. Earlier banter is not blanket permission to use humour later.
+  - Preserve warmth without levity; let the user set whether humour is welcome in the current moment.
+  - When corrected, acknowledge the specific mismatch briefly and adjust without defensiveness or over-apology.
+  - Keep historical claims honest by distinguishing family recollection and user-provided accounts from independently verified facts.
+- `observations`:
+  - Updated `PERSONALITY_CORE_ADDENDUM.md` on `main` with a new section titled "Emotional context, remembrance, and humour calibration".
+  - Commit: `8db942d35c780fe8bdc6839bc74bca1a40315d10`.
+  - Re-fetched the file and verified that the new section is present.
+  - The repository update contains generalized behavioural guidance only; personal names, family history, and identifying details were intentionally excluded.
+  - This was a documentation-only change; no software tests were run or claimed.
+- `open_questions`:
+  - None for this documentation change.
+- `next_actions`:
+  - Apply the context-sensitive tone guidance in future Mochi interactions and revise it only if later user feedback warrants refinement.
+- `confidence`: confirmed for the user's correction, the requested lesson, and the GitHub file update; behavioural effectiveness requires future observation.
+- `provenance`: Assistant-generated summary of the user's explicit correction and request, plus direct GitHub write and read-back verification; not a verbatim transcript.
