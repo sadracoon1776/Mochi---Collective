@@ -1769,3 +1769,40 @@ The source also reports that `.gitignore` was listed but missing and that `schem
   - Add repeatable tests for plan consistency, action constraints, reassessment, idempotency, failure recovery, and evidence-based completion before calling the integration implemented.
 - `confidence`: high for the inspected source/documentation descriptions; deployment and end-to-end operational status remain unverified where repository documentation says so.
 - `provenance`: GitHub source review and assistant-authored architecture mapping from the current conversation; not a code implementation or runtime test.
+
+## MCL-2026-11-30-008
+
+- `entry_id`: MCL-2026-11-30-008
+- `date_utc`: 2026-11-30 (system date; exact write time not recorded)
+- `agent`: ChatGPT, GitHub-connected session
+- `session_type`: architecture review / lessons synthesis
+- `topics`:
+  - User connected the tactical lessons from the simulated Crab King encounter with the themes of the user's original song "Masters of Our Own Deception".
+  - Reviewed how both sources can inform Mochi's existing planning, memory, autonomy, runtime-state, identity, and governance capabilities without adding duplicate subsystems.
+- `decisions`:
+  - Treat the song as a source of design warnings and questions, not as literal technical requirements or evidence of system failure.
+  - Keep tactical planning and self-critique within existing orchestration and governance paths; do not create a second planner, memory engine, scheduler, approval system, or event tracker.
+  - Preserve the separation between an agent recommending a policy change and having authority to change or approve that policy.
+  - No source code, runtime policy, canonical archive, or deployment configuration was changed in this review.
+- `observations`:
+  - The crab scenario contributes adaptive problem-solving: assess context/resources, recruit complementary capabilities, constrain risks, target root causes or dangerous capabilities, coordinate dependencies, reassess after outcomes, and verify completion.
+  - "Masters of Our Own Deception" contributes safeguards against self-created failure: inspect second-order effects; question assumptions and incentives; detect repeated harmful feedback loops; make authority and ownership explicit; preserve accountability; and maintain correction/recovery paths.
+  - Existing integration points include authenticated identities/thread membership and message routing; private and corroborated community memory with provenance; bounded autonomy limits; durable event processing with retry/dead-letter states; MANP-001 exact-diff independent review; and the constrained GitHub executor.
+  - Candidate minimal planning/evaluation fields: objective, evidence and uncertainty, resources/authority, constraints and affected parties, action/dependency sequence, expected outcome, risk/side effects, stop conditions, fallback or rollback, and verification evidence.
+  - Candidate safeguards should reuse existing controls: use autonomy rate limits plus bounded retries and a circuit-breaker/stop condition for repeated failures; use existing identity and MANP-001 quorum for authority; use existing memory candidate/corroboration flow for lessons; use existing event/task records for outcomes and recovery evidence.
+  - The local worker currently only replies and proposes filtered personal-memory candidates; it does not execute general tasks or alter code/policies. Legacy relay/executor capabilities remain distinct from the PC-local SQLite bridge.
+  - Memory corroboration is not equivalent to truth. Independent evidence, provenance, counterevidence, and supersession should remain visible; repeated copies of one claim must not become independent corroboration.
+  - The assistant-generated combat narration included invented stats and outcomes; the song is authored creative material. Neither constitutes benchmark evidence about Mochi.
+- `open_questions`:
+  - Which orchestration runtime will ultimately own the shared planning step after the PC-local bridge/worker integration is validated?
+  - What is the smallest task-result/evidence schema that records actual outcomes without duplicating delivery status?
+  - Should a repeated-failure circuit breaker and explicit stop-condition fields be added to an existing policy/runtime module, and what tests should define their behavior?
+  - Which policy, identity, credential, and approval files should be explicitly protected from autonomous modification by the executor allowlist and review rules?
+- `next_actions`:
+  - Map the existing local worker, SQLite bridge, legacy runtime, autonomy policy, and MANP-001 executor before selecting a single orchestration path.
+  - Draft a minimal plan/result contract and map every field to an existing component; add only fields with no existing authoritative home.
+  - Add tests for repeated failure stopping, side-effect/idempotency handling, authority separation, contradictory evidence, rollback/recovery, and evidence-based completion.
+  - Keep the design review-only until tests and deployment evidence support implementation claims.
+- `confidence`: high for the inspected source-level boundaries and architecture mapping; proposed safeguards remain design candidates and are not implemented or validated.
+- `provenance`: Assistant-generated summary of the current conversation, user-supplied original song lyrics, and direct GitHub source review; not a verbatim transcript.
+
