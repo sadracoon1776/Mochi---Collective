@@ -1683,3 +1683,30 @@ The source also reports that `.gitignore` was listed but missing and that `schem
   - Separately inspect the `main` directory tree for redundant folders when a tree/listing capability is available.
 - `confidence`: confirmed for the 14-branch inventory, compare results, and PR states observed; folder-level inventory and branch deletion remain unperformed.
 - `provenance`: Assistant-generated maintenance note based on direct GitHub branch searches, compare calls, PR fetches, and README/ledger inspection; no branch mutation was performed.
+
+## MCL-2026-11-30-006
+
+- `entry_id`: MCL-2026-11-30-006
+- `date_utc`: 2026-11-30 (date derived from the active session; exact time not recorded)
+- `agent`: ChatGPT, GitHub-connected session
+- `session_type`: one-branch-at-a-time cleanup / code disposition
+- `topics`:
+  - User directed cleanup to proceed one branch at a time, starting with the oldest; consolidate useful code onto the current batch/main, exclude obsolete or conflicting code, then remove the old branch.
+  - First reviewed branch: `agent-2/p0-docker-ci-repair`, associated with closed PR #1, created 2026-11-28T09:13:12Z.
+- `decisions`:
+  - Do not cherry-pick or copy the old Dockerfile or .dockerignore: current `main` contains the later adapted versions and includes additional current runtime files and broader exclusions.
+  - The branch's mailbox work-order response is already byte-for-byte identical on `main`; no duplicate copy is needed.
+  - No old branch code was added to main because this branch's useful work is already represented by the newer main implementation; the old Dockerfile would omit newer runtime modules if restored.
+  - Mark this branch as cleanup-ready, but do not claim it has been deleted: the connected GitHub tool set exposes no branch-reference deletion operation.
+- `observations`:
+  - Compared `network/.dockerignore`, `network/Dockerfile`, and `network/mailbox/2026-11-28-local-agent-2-work-order-response.md` between the old branch and `main`.
+  - The mailbox response is identical (6,015 characters; same blob SHA).
+  - The old `.dockerignore` is narrower than main and omits current exclusions for data, logs, DB files, and private memory/state artifacts.
+  - The old Dockerfile omits newer runtime modules now copied by main, including agent-runtime state, autonomy policy, local bridge/worker, and emitted-event schema assets.
+  - No source files or runtime behavior were changed in this pass. No tests were run because no code was modified.
+- `open_questions`:
+  - Branch reference deletion requires a GitHub branch-delete capability or the user deleting it through GitHub's branch UI.
+- `next_actions`:
+  - Continue with exactly one next-oldest branch after this disposition; do not batch multiple branch cleanups.
+- `confidence`: high for the file-by-file content comparison and duplicate determination; deletion is unperformed.
+- `provenance`: Direct GitHub fetches from `agent-2/p0-docker-ci-repair` and `main`, plus closed PR #1 metadata.
