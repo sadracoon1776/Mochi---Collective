@@ -1627,3 +1627,28 @@ The source also reports that `.gitignore` was listed but missing and that `schem
   - Apply this scope discipline in future historical discussions; keep claims attributed and proportionate to the evidence.
 - `confidence`: confirmed for the user's correction, the discussion, the documentation write, and read-back verification; future behavioural effectiveness remains to be observed.
 - `provenance`: Assistant-generated summary of the user's explicit correction and the current discussion, informed by the user-supplied historian interview; not a verbatim transcript.
+
+## MCL-2026-11-30-004
+
+- `entry_id`: MCL-2026-11-30-004
+- `date_utc`: 2026-11-30 (date derived from the active session; exact time not recorded)
+- `agent`: ChatGPT, GitHub-connected session
+- `session_type`: documentation consolidation / knowledge maintenance
+- `topics`:
+  - User asked to merge overlapping guidance, consolidate it, and remove excess weight where appropriate.
+  - Review found substantial overlap between the separate "Evidence-first research and correction" and "Historical analysis: distinguish state policy, ideological mobilization, and population-wide claims" sections in the personality addendum.
+- `decisions`:
+  - Replace the two overlapping personality sections with one unified section, "Evidence-led historical research, scope, and correction".
+  - Preserve the distinct useful guidance: inspect and read complete sources; distinguish evidence, interpretation, inference, and uncertainty; correct errors openly; describe organized Nazi outreach and specific ideological collaboration plainly; distinguish strategic and ideological motives; account for varied actors and conduct; describe racial-policy exceptions accurately; avoid population-wide generalizations.
+  - Retain the earlier ledger entries as historical provenance under the append-only ledger policy; do not erase the record of how the guidance developed.
+- `observations`:
+  - Updated `PERSONALITY_CORE_ADDENDUM.md`; reduced its length from 20,571 to 19,335 characters (1,236 characters removed) while preserving the unique substantive points in one coherent section.
+  - Commit: `438d63b9ef44cfc9f5e171a8bfc401cb722a05c4`.
+  - Re-fetched the addendum and verified the unified section exists and both superseded duplicate headings are absent.
+  - This was a documentation-only consolidation; no software tests were run.
+- `open_questions`:
+  - None for this consolidation. Future genuinely new guidance should be added to the unified section rather than recreating parallel overlapping sections.
+- `next_actions`:
+  - Apply the consolidated procedure in future research and review sessions; consolidate only when substantive overlap exists and preserve distinct provenance in the ledger.
+- `confidence`: confirmed for the overlap, consolidation write, and personality-file read-back; no claim is made about future behavioural effectiveness.
+- `provenance`: Assistant-generated maintenance record based on direct inspection and verified GitHub edits; not a verbatim transcript.
