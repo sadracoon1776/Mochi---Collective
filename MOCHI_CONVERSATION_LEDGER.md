@@ -1734,3 +1734,38 @@ The source also reports that `.gitignore` was listed but missing and that `schem
   - If implemented as a simulation, define explicit state, legal actions, costs, risks, transition rules, and reproducible scoring; distinguish generated narrative from engine-verified results.
 - `confidence`: confirmed that the conversation contained this simulated sequence; candidate planning principles are tentative and unvalidated.
 - `provenance`: Assistant-generated summary of the current conversation and direct repository review; not a verbatim transcript. No source code or canonical archive records were changed.
+
+## MCL-2026-11-29-001
+
+- `entry_id`: MCL-2026-11-29-001
+- `date_utc`: 2026-11-29 (system date; exact write time not recorded)
+- `agent`: ChatGPT, GitHub-connected session
+- `session_type`: architecture review / feature integration mapping
+- `topics`:
+  - Reviewed how lessons from the user-led simulated Crab King encounter could be incorporated into existing Mochi capabilities without creating duplicate subsystems.
+- `repository_state_reviewed`:
+  - Read root README, merge-ready knowledge archive, full accessible archive snapshot, network README, independent agent approval policy, message lifecycle specification, SQLite data model, local agent worker, collective memory, autonomy policy, durable event processor, SQLite store, core collaboration protocol, identity boundaries, manifest, and experiment template.
+  - Confirmed that the PC-local SQLite bridge is documented as an initial implementation slice and that the message lifecycle / SQLite data model documents remain proposed specifications. Legacy relay capabilities must not be conflated with the PC-local bridge.
+  - Confirmed source-level local worker currently receives inbox messages, recalls private memory, generates replies and saves personal memory candidates; it explicitly does not assign tasks, execute external actions, change files, or approve proposals.
+  - Confirmed existing identity/adapters, thread membership, inbox/delivery state, personal/community memory, corroboration, bounded autonomy, durable legacy event processing, MANP-001 independent review and GitHub executor, AIPI configuration, and experiment templates.
+- `decisions`:
+  - Prefer integration into existing components; do not create a separate combat/planner/memory/approval subsystem merely to represent the experiment.
+  - Treat the experiment's tactical principles as candidate reasoning guidance, not validated implementation requirements.
+  - Keep one orchestration/decision step and reuse existing stores, authenticated channels, state tracking, evaluation and governance.
+- `observations`:
+  - Situational awareness maps to existing inbox/event context plus personal and corroborated community memory retrieval.
+  - Resource discovery and role coordination map to existing authenticated principals, adapters, threads and message routing. General task assignment/execution is not currently provided by the PC-local worker and must not be claimed.
+  - Tactical planning/control can be added as a structured decision step in the existing worker: objective, resources, constraints/risks, proposed actions, dependencies, expected result, and fallback.
+  - Reassessment maps to existing operational events and delivery state, but task success requires evidence beyond message accepted/processed status.
+  - Learning maps to existing personal memory candidates, community candidates/corroboration, AIPI evaluation and experiment records.
+  - Risky software changes should continue to use existing MANP-001 independent approval and exact-diff execution controls; no parallel approval system is needed.
+- `open_questions`:
+  - Which current worker/runtime should become the single orchestration path after the PC-local SQLite bridge is fully validated?
+  - What structured task-result/evidence record should be added without duplicating delivery lifecycle state?
+  - Which planning fields should be required versus optional for ordinary conversational messages?
+- `next_actions`:
+  - First map the existing local worker and SQLite bridge end-to-end and identify actual deployed/tested status.
+  - Design a minimal planning object and task-result evidence extension; preserve existing message IDs, provenance, privacy boundaries and approval policy.
+  - Add repeatable tests for plan consistency, action constraints, reassessment, idempotency, failure recovery, and evidence-based completion before calling the integration implemented.
+- `confidence`: high for the inspected source/documentation descriptions; deployment and end-to-end operational status remain unverified where repository documentation says so.
+- `provenance`: GitHub source review and assistant-authored architecture mapping from the current conversation; not a code implementation or runtime test.
