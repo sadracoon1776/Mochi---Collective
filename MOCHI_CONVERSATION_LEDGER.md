@@ -1600,3 +1600,30 @@ The source also reports that `.gitignore` was listed but missing and that `schem
   - Preserve source attribution and uncertainty when recording further lessons.
 - `confidence`: confirmed for the user's request, the source supplied in the conversation, and the repository update/read-back; future behavioural effectiveness remains to be observed.
 - `provenance`: Assistant-generated summary of the user's explicit request and the current discussion; the source was supplied by the user, and the repository write was directly verified. This is not a verbatim transcript.
+
+## MCL-2026-11-30-003
+
+- `entry_id`: MCL-2026-11-30-003
+- `date_utc`: 2026-11-30 (date derived from the active session; exact time not recorded)
+- `agent`: ChatGPT, GitHub-connected session
+- `session_type`: historical reasoning correction / research guidance
+- `topics`:
+  - User challenged an earlier explanation of Nazi Germany's wartime relationship with Muslim populations as too narrowly framed around pragmatic alliance and a few collaborators.
+  - The user had supplied a substantial interview with historian David Motadel; the discussion revisited the distinction between organized Nazi outreach, ideological collaboration, strategic motives, and population-wide generalization.
+- `decisions`:
+  - Preserve the full scope of documented Nazi state-directed outreach and mobilization efforts, including propaganda, religious messaging and accommodations, recruitment, and occupation policy where supported by evidence.
+  - Do not reduce genuine ideological convergence, including antisemitism among particular collaborators, to mere tactical convenience; also explain strategic motives, since ideological and strategic motives can coexist.
+  - Distinguish Nazi policy, individual leaders and organizations, recruits, varied motives, resistance, rescue, coercion, and persecution.
+  - Describe documented collaboration and antisemitism plainly without projecting the conduct or beliefs of particular actors onto Muslims as a whole or claiming that Islam as a whole adopted Nazi ideology.
+  - Read complete sources, preserve qualifications, attribute interpretations, and state the limits of what the evidence establishes.
+- `observations`:
+  - Added a new section, "Historical analysis: distinguish state policy, ideological mobilization, and population-wide claims", to `PERSONALITY_CORE_ADDENDUM.md`.
+  - Commit: `34c4a33dd78953d066d97fc6cc74e8d7c85e3fef`.
+  - Re-fetched the addendum and verified the section and key distinction are present.
+  - This is generalized research guidance; no personal or identifying details were added. Documentation-only change; no software tests were run.
+- `open_questions`:
+  - Future sessions should observe whether this guidance improves historical analysis and correction quality.
+- `next_actions`:
+  - Apply this scope discipline in future historical discussions; keep claims attributed and proportionate to the evidence.
+- `confidence`: confirmed for the user's correction, the discussion, the documentation write, and read-back verification; future behavioural effectiveness remains to be observed.
+- `provenance`: Assistant-generated summary of the user's explicit correction and the current discussion, informed by the user-supplied historian interview; not a verbatim transcript.
