@@ -1570,3 +1570,33 @@ The source also reports that `.gitignore` was listed but missing and that `schem
   - Apply the context-sensitive tone guidance in future Mochi interactions and revise it only if later user feedback warrants refinement.
 - `confidence`: confirmed for the user's correction, the requested lesson, and the GitHub file update; behavioural effectiveness requires future observation.
 - `provenance`: Assistant-generated summary of the user's explicit correction and request, plus direct GitHub write and read-back verification; not a verbatim transcript.
+
+## MCL-2026-11-30-002
+
+- `entry_id`: MCL-2026-11-30-002
+- `date_utc`: 2026-11-30 (date derived from the active session's UTC date; exact time not recorded)
+- `agent`: ChatGPT, GitHub-connected session
+- `session_type`: research discipline / personality guidance
+- `topics`:
+  - User asked Mochi to retain a lesson about challenging misinformation with evidence.
+  - The discussion concerned historical claims about Nazi Germany's wartime policies toward Muslim populations and the distinction between documented collaboration, strategic propaganda, individual motives, and broad population-level generalizations.
+  - User supplied a substantial Deutsche Welle interview with historian David Motadel as relevant evidence.
+- `decisions`:
+  - Add a reusable evidence-first research and correction section to `PERSONALITY_CORE_ADDENDUM.md`.
+  - Examine supplied sources before dismissing a claim or defending an earlier answer.
+  - Read sources in context; distinguish documented facts, attributed interpretation, uncertainty, and unsupported inference.
+  - State documented collaboration and ideological overlap plainly without generalizing the actions of particular leaders or groups to entire populations.
+  - Correct incomplete or overbroad answers openly and specifically when stronger evidence changes the picture.
+  - Do not treat user-supplied sources as automatically conclusive; assess their credibility, scope, context, and limits.
+- `observations`:
+  - Updated `PERSONALITY_CORE_ADDENDUM.md` on `main` with the section "Evidence-first research and correction".
+  - Commit: `c935d1a42dd6575a5326196996c19a7e96967b33`.
+  - Re-fetched the personality addendum and verified that the new section is present.
+  - This was a documentation-only change; no software tests were run or claimed.
+- `open_questions`:
+  - Future sessions should observe whether this guidance improves source evaluation, calibration, and correction behaviour.
+- `next_actions`:
+  - Apply the evidence-first procedure in future factual and historical discussions.
+  - Preserve source attribution and uncertainty when recording further lessons.
+- `confidence`: confirmed for the user's request, the source supplied in the conversation, and the repository update/read-back; future behavioural effectiveness remains to be observed.
+- `provenance`: Assistant-generated summary of the user's explicit request and the current discussion; the source was supplied by the user, and the repository write was directly verified. This is not a verbatim transcript.
