@@ -1806,3 +1806,28 @@ The source also reports that `.gitignore` was listed but missing and that `schem
 - `confidence`: high for the inspected source-level boundaries and architecture mapping; proposed safeguards remain design candidates and are not implemented or validated.
 - `provenance`: Assistant-generated summary of the current conversation, user-supplied original song lyrics, and direct GitHub source review; not a verbatim transcript.
 
+## MCL-2026-12-01-001
+
+- `entry_id`: MCL-2026-12-01-001
+- `date_utc`: 2026-12-01 (exact time not independently recorded)
+- `agent`: ChatGPT, GitHub-connected session
+- `session_type`: repository continuity / creative workflow clarification
+- `topics`:
+  - User asked whether this assistant can use the Mochi Collective GitHub repository on an ongoing basis.
+  - User clarified the established music-production workflow while developing a YouTube music channel.
+- `decisions`:
+  - Use the repository as a continuity ledger in future sessions whenever the GitHub connection and write permission are available, following MCLP-001.
+  - For music creation, follow the user's preferred sequence: establish the sound first, create the style tags, then write lyrics or an arrangement that fits that sound.
+  - For instrumental tracks, the lyrics/arrangement field may function as a production roadmap rather than containing sung lyrics; keep vocal content out when the user requests instrumental-only music.
+- `observations`:
+  - Verified current GitHub access to `sadracoon1776/Mochi---Collective` on default branch `main`; repository metadata reports administrative and push permissions for the connected account.
+  - Read the repository README, MCLP-001 ledger protocol and recent entries, public collaboration context, personality addendum, and merge-ready archive metadata.
+  - GitHub access is available during connected sessions but does not provide continuous background polling or automatic capture between sessions.
+- `open_questions`:
+  - None arising from this access check. Future channel-specific information should be recorded only when it is useful and appropriate for shared project memory.
+- `next_actions`:
+  - At future connected session entry, inspect repository changes and read the protocol/latest ledger entries; refresh relevant files before consequential work and before writing; append a concise note at session end.
+  - Continue applying the sound -> style tags -> lyrics/arrangement workflow for music requests.
+- `confidence`: confirmed for current GitHub permissions, files inspected, and the user's stated workflow correction.
+- `provenance`: Assistant-generated summary based on this conversation and direct GitHub repository inspection; not a verbatim transcript.
+
