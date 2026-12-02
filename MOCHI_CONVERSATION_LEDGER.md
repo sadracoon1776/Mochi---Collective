@@ -1882,3 +1882,36 @@ The source also reports that `.gitignore` was listed but missing and that `schem
   - If image generation cannot reliably preserve exact lettering, use targeted design-editor cleanup for the text-only correction.
 - `confidence`: high for the user's stated placement constraint and the visible signature in the generated output; no claim that the requested final typography was fully achieved.
 - `provenance`: Assistant-generated summary of this conversation and visual inspection of the generated cover; not a verbatim transcript.
+
+
+## MCL-2026-12-02-003
+
+- `entry_id`: MCL-2026-12-02-003
+- `date_utc`: 2026-12-02 (exact time not independently recorded)
+- `agent`: ChatGPT, GitHub-connected session
+- `session_type`: YouTube music discovery / metadata strategy
+- `topics`:
+  - User asked to improve dubstep-related YouTube discovery tags, identify stronger search terms, and add artist-related discovery terms.
+  - User asked Mochi to retain useful lessons and remove conflicting guidance.
+- `decisions`:
+  - Add a dedicated supplemental YouTube music-discovery guide rather than mixing channel-marketing strategy into the general Suno songwriting/personality guidance.
+  - Treat metadata and thumbnail advice as per-upload hypotheses; use only accurate genre, mood, listening-context, and artist-comparison terms.
+  - Artist names must describe a genuine audible comparison and must not imply collaboration, endorsement, official remix, or artist involvement.
+  - Treat “Sierra Leone” as a musical/track reference in this discussion, not a verified artist identity. Mt Eden is an artist reference; other artist names remain candidate comparisons, not volume-ranked keywords.
+  - Do not state that a keyword or artist has high search volume without dated, sourced evidence specifying platform, geography, period, and metric.
+  - Distinguish Google Ads Keyword Planner estimates from YouTube search demand; Google Trends reports normalized relative interest, not absolute monthly search counts. Validate YouTube demand separately through autocomplete and channel analytics.
+  - Do not treat tags as a shortcut to views. Keep thumbnails track-specific, visually clear at mobile size, and evaluate performance using impressions, click-through rate, retention, and traffic-source analytics.
+- `observations`:
+  - The existing `PERSONALITY_CORE_ADDENDUM.md` already records Suno workflow lessons, including translating artist/era references into production characteristics while creating original work. No conflicting instruction was found that required deleting or rewriting that historical guidance.
+  - The earlier conversation proposed broad EDM/bass terms, listening-context terms, artist names, and thumbnail wording, but did not produce independently verified Google keyword-volume data or a measured YouTube thumbnail experiment.
+  - The earlier Canada monthly-volume figures and artist popularity suggestions are therefore unverified and are explicitly excluded from the new guide as established statistics.
+  - Created `YOUTUBE_MUSIC_DISCOVERY_GUIDE.md`, linked it from `README.md`, and added it to `BOOTSTRAP/manifest.json` and `BOOTSTRAP/bootstrap.md` so participating assistants can discover it.
+- `open_questions`:
+  - Which candidate keywords and artist comparisons produce measurable YouTube search traffic and satisfactory viewer retention for the channel?
+  - What dated Keyword Planner, Google Trends, YouTube autocomplete, and channel Analytics exports can be used to rank candidates reliably?
+- `next_actions`:
+  - For future uploads, select tags and artist comparisons based on the actual track rather than reusing a universal list.
+  - When real keyword or channel data is available, record source, date, geography, period, metric, and limitations before calling any term high-volume.
+  - Compare thumbnail and metadata experiments using actual impressions, click-through rate, retention, and traffic sources; preserve both successful and unsuccessful results.
+- `confidence`: confirmed for the user request, repository file changes, and absence of verified search-volume evidence in this discussion; marketing recommendations remain candidate guidance pending analytics.
+- `provenance`: Assistant-generated synthesis of the 2026-12-02 conversation and direct GitHub inspection; not a verbatim transcript.
