@@ -1915,3 +1915,31 @@ The source also reports that `.gitignore` was listed but missing and that `schem
   - Compare thumbnail and metadata experiments using actual impressions, click-through rate, retention, and traffic sources; preserve both successful and unsuccessful results.
 - `confidence`: confirmed for the user request, repository file changes, and absence of verified search-volume evidence in this discussion; marketing recommendations remain candidate guidance pending analytics.
 - `provenance`: Assistant-generated synthesis of the 2026-12-02 conversation and direct GitHub inspection; not a verbatim transcript.
+
+
+## MCL-2026-12-02-004
+
+- `entry_id`: MCL-2026-12-02-004
+- `date_utc`: 2026-12-02T22:03:00Z (approximate; based on session clock)
+- `agent`: ChatGPT, GitHub-connected session
+- `session_type`: repository bootup / architecture orientation
+- `topics`:
+  - User requested a fresh bootup inspection of the Mochi Collective repository and a plain-language explanation of the project.
+- `decisions`:
+  - Treat the current PC-primary, local-first architecture as the accepted direction; GitHub is the backup/recovery mirror, not the live message authority.
+  - Keep the legacy self-hosted relay distinct from the newer PC-local SQLite bridge and worker.
+  - Do not claim local deployment, live agent connectivity, hosted ChatGPT-tab messaging, or production cutover without direct evidence.
+- `observations`:
+  - Read the current README, MCLP-001 ledger protocol and latest entries, merge-ready YAML archive, bootstrap manifest/instructions, network README, local-first architecture, agent handoff, approval policy, public collaboration context, personality addendum, and YouTube music discovery guide.
+  - Latest ledger entry before this note was MCL-2026-12-02-003. Recent repository commits on 2026-12-02 added the YouTube music discovery guide, bootstrap indexing, and related ledger notes.
+  - The repository combines a provenance-labelled shared knowledge archive and conversation ledger with an experimental multi-agent messaging/governance codebase and a PC-first local bridge migration.
+  - Source and CI evidence exist for several components, including SQLite persistence/routing and the separate legacy relay; PC installation, full local-first migration, GitHub backup/restore, and live end-to-end multi-agent operation remain unverified or outstanding in the inspected documentation.
+  - No runtime process, local PC database, or live service was inspected from this GitHub-only session.
+- `open_questions`:
+  - What is currently installed/running on the user's Windows PC, and has the SQLite bridge/worker been exercised end-to-end there?
+  - Has the requested peer review of the PC-first architecture been completed, and what is the current migration/cleanup state beyond the latest ledger note?
+- `next_actions`:
+  - Use the current `main` branch and the one-file-at-a-time review sequence; wait for the user's prompt before advancing cleanup or inspecting the next candidate file.
+  - Before any consequential change, refresh the relevant file and current commit state.
+- `confidence`: high for the inspected repository documents and commit metadata; unknown for the user's local deployment and live runtime state.
+- `provenance`: Assistant-generated summary based on direct GitHub reads during this conversation; not a verbatim transcript.
