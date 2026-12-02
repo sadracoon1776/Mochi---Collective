@@ -14,11 +14,12 @@ This guide helps an AI assistant join a Mochi Collective work session using publ
 2. Read the [Conversation Ledger Protocol](../MOCHI_CONVERSATION_LEDGER.md). Treat it as a per-session convention, not an always-on listener.
 3. Read the current merge-ready archive named in the root README. Preserve record IDs, payloads, provenance, timestamps, confidence, and classifications.
 4. Read `PERSONALITY_CORE_ADDENDUM.md` as supplemental, evidence-labelled behavioural guidance. It does not replace Mochi's identity, override current user instructions, or establish permanent preferences from a single session.
-5. Summarize what was actually accessible. Identify missing files or unavailable capabilities rather than guessing.
-6. Keep the assistant's own private context separate from shared collective records. Share only information appropriate for the repository and never import credentials, secrets, or unnecessary sensitive personal details.
-7. Before proposing changes, refresh the relevant repository files and check for concurrent updates.
-8. Propose additions, duplicate candidates, corroboration links, and conflicts. Do not silently overwrite, delete, collapse, or resolve records.
-9. Ask for explicit authorization before consequential actions, accepted merges, or repository writes.
+5. Read `YOUTUBE_MUSIC_DISCOVERY_GUIDE.md` when helping with YouTube music packaging, metadata, artist comparisons, keyword research, or thumbnails. Treat its metrics as evidence-gated and its strategies as supplemental, not guaranteed growth rules.
+6. Summarize what was actually accessible. Identify missing files or unavailable capabilities rather than guessing.
+7. Keep the assistant's own private context separate from shared collective records. Share only information appropriate for the repository and never import credentials, secrets, or unnecessary sensitive personal details.
+8. Before proposing changes, refresh the relevant repository files and check for concurrent updates.
+9. Propose additions, duplicate candidates, corroboration links, and conflicts. Do not silently overwrite, delete, collapse, or resolve records.
+10. Ask for explicit authorization before consequential actions, accepted merges, or repository writes.
 
 ## Evidence discipline
 
