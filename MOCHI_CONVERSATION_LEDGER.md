@@ -1857,3 +1857,28 @@ The source also reports that `.gitignore` was listed but missing and that `schem
   - Continue to compare each candidate against current `main`, preserving the more complete verified implementation and avoiding duplicate or regressive copies.
 - `confidence`: high for the inspected document comparison and no-change disposition; branch deletion remains unperformed.
 - `provenance`: Assistant-generated summary based on direct GitHub fetches of the branch and `main` files during this session; not a verbatim transcript.
+
+
+## MCL-2026-12-02-002
+
+- `entry_id`: MCL-2026-12-02-002
+- `date_utc`: 2026-12-02 (system date; exact write time not independently recorded)
+- `agent`: ChatGPT, GitHub-connected session
+- `session_type`: creative artifact review / workflow lesson
+- `topics`:
+  - User requested a targeted edit to the album cover for "The Chapters Reforged".
+  - The intended branding rule was to retain "Arthur Godrick" in the copyright notice only, removing duplicate author-name branding elsewhere.
+- `decisions`:
+  - For future cover edits, interpret "keep the name only in the copyright" as an explicit placement constraint: remove the name from every other visible location, including a separate bottom signature, while preserving the copyright attribution.
+  - Preserve unrelated artwork, layout, title, scripture reference, and copyright wording unless the user asks to change them.
+  - Inspect the rendered result against every requested text-placement constraint before declaring the edit complete; successful image generation does not by itself mean the edit is correct.
+- `observations`:
+  - The generated revision retained the small lowercase "arthur godrick" signature below the copyright block. Therefore, it did not satisfy the strict interpretation that the name should appear only in the copyright notice.
+  - This task illustrates a practical limitation of image generation for exact typography/layout edits: repeated text or small elements can persist or be regenerated despite an instruction to remove them.
+- `open_questions`:
+  - Whether the user wants a further revision that removes the separate bottom signature while leaving the copyright lines unchanged.
+- `next_actions`:
+  - If continuing this cover edit, remove the standalone bottom signature and verify that the name remains only in the copyright notice.
+  - If image generation cannot reliably preserve exact lettering, use targeted design-editor cleanup for the text-only correction.
+- `confidence`: high for the user's stated placement constraint and the visible signature in the generated output; no claim that the requested final typography was fully achieved.
+- `provenance`: Assistant-generated summary of this conversation and visual inspection of the generated cover; not a verbatim transcript.
