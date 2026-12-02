@@ -1831,3 +1831,29 @@ The source also reports that `.gitignore` was listed but missing and that `schem
 - `confidence`: confirmed for current GitHub permissions, files inspected, and the user's stated workflow correction.
 - `provenance`: Assistant-generated summary based on this conversation and direct GitHub repository inspection; not a verbatim transcript.
 
+## MCL-2026-12-02-001
+
+- `entry_id`: MCL-2026-12-02-001
+- `date_utc`: 2026-12-02 (exact time not independently recorded)
+- `agent`: ChatGPT, GitHub-connected session
+- `session_type`: branch cleanup / documentation review
+- `topics`:
+  - Continued the user-directed one-branch-at-a-time cleanup with the next review block, `agent-2/docs-health-liveness`.
+  - Compared `network/HEALTH_AND_STATUS.md` on that branch with the current `main` version and checked the current `network/README.md` context.
+- `decisions`:
+  - Retain the current `main` versions; do not copy the branch document over them.
+  - Treat the branch's health/liveness guidance as superseded because `main` already contains the core guidance plus additional context for both local services, SQLite integrity, authenticated checks, controlled end-to-end verification, and the PC-first/legacy boundary.
+  - Continue one file/review step at a time and wait for the user's prompt before advancing.
+  - Do not claim branch deletion or source changes that were not performed. The available GitHub connector still exposes no branch-reference deletion action.
+- `observations`:
+  - The branch document correctly distinguishes a successful `GET /health` response (process liveness at request time) from agent connectivity, authentication, queue progress, database health, message acknowledgement, and end-to-end delivery.
+  - It recommends explicit online, unreachable, and stale/unknown dashboard states; timestamps health polls; suggests a configurable stale threshold; and keeps health polling read-only.
+  - The current `main` document preserves those principles and expands the checks. Its `network/README.md` links to the health document and describes the PC-local SQLite bridge and legacy relay as distinct components.
+  - No source files or runtime behavior were changed in this review; no tests were run because no code was modified.
+- `open_questions`:
+  - The branch reference remains to be removed after its contents are fully dispositioned; branch deletion is not available through the current connector.
+- `next_actions`:
+  - On the user's next prompt, continue the next requested file/review step in Block 2; do not skip ahead or batch additional files.
+  - Continue to compare each candidate against current `main`, preserving the more complete verified implementation and avoiding duplicate or regressive copies.
+- `confidence`: high for the inspected document comparison and no-change disposition; branch deletion remains unperformed.
+- `provenance`: Assistant-generated summary based on direct GitHub fetches of the branch and `main` files during this session; not a verbatim transcript.
