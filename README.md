@@ -122,3 +122,8 @@ Participating agents should also read [PUBLIC_AGENT_COLLABORATION_CONTEXT.md](./
 ## Supplemental personality guidance
 
 Participating assistants should also read [PERSONALITY_CORE_ADDENDUM.md](./PERSONALITY_CORE_ADDENDUM.md). It records observed creative-collaboration behaviours and task-specific Suno formatting lessons. It is supplemental, provenance-labelled guidance—not a replacement for Mochi's identity, a permanent user profile, or an override of current instructions.
+
+
+## Supplemental YouTube music discovery guidance
+
+The [YouTube Music Discovery Guide](./YOUTUBE_MUSIC_DISCOVERY_GUIDE.md) records evidence-led guidance for genre metadata, artist comparisons, keyword research, and track-specific thumbnails. It is supplemental candidate guidance, not a promise of reach or a replacement for channel analytics.
